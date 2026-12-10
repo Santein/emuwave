@@ -84,7 +84,7 @@ or Edge, press **POWER** and play (plug in your MPK Mini first, or use the compu
    work there.
 3. Press **POWER**. When the browser asks for MIDI access, allow it.
 
-**As a Mac app**: see [the native Mac app](#the-native-mac-app-xcode) below.
+**As a Mac app**: download it from the [latest release](https://github.com/Santein/emuwave/releases/latest), or see [the native Mac app](#the-native-mac-app-xcode) below.
 
 **Computer keyboard**: A W S E D F T G Y H U J K O L P play notes, Z / X change octave, Space is PLAY, 1–0 are FX …
 SEQ, and the arrow keys and , . turn the encoders.
@@ -129,8 +129,13 @@ which runs at 240 MHz with room to spare.
 fm1-emu's AArch64 JIT), running at the FM-1's own 240 MHz with room to spare. There's no browser and no server,
 CoreMIDI picks up the MPK Mini with no permission prompt, and it keeps playing in the background.
 
-You need the sources of the emulator (see [Getting the sources](#getting-the-sources)), Xcode and Rust (`rustup`).
-Open `native/Emuwave.xcodeproj` in Xcode and press **Run** (⌘R); the first build compiles the Rust core
+**Download it**: get `Emuwave-macOS-AppleSilicon.zip` from the [latest release](https://github.com/Santein/emuwave/releases/latest),
+unzip it and drag **Emuwave.app** to Applications. It needs a Mac with Apple silicon (M1 or later) and macOS 14 or
+later. The app isn't signed with an Apple Developer ID, so the first time **right-click it → Open**, then **Open**
+again; if macOS still refuses, click **Open Anyway** in **System Settings → Privacy & Security**.
+
+**Or build it yourself**: you need the sources of the emulator (see [Getting the sources](#getting-the-sources)),
+Xcode and Rust (`rustup`). Open `native/Emuwave.xcodeproj` in Xcode and press **Run** (⌘R); the first build compiles the Rust core
 (`native/core`) as a pre-build step. Or build it from a terminal:
 
 ```bash
