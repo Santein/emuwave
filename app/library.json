@@ -11,6 +11,35 @@
  },
  "carts": [
   {
+   "id": "citypop",
+   "title": "Tokyo Twilight",
+   "by": "Emuwave",
+   "kind": "keys",
+   "description": "A Japanese City Pop machine: an eight-voice FM electric piano in the DX manner with its tine ping and an analog layer for brass, strings and pads; CHORD, so one key plays a major 9th, a minor 9th or a 13th, lightly strummed; the AUTO BASS, an FM bass that slaps, funks and walks under the lowest key you hold; LinnDrum-style drums with swing and a half-time shuffle; chorus and a ping-pong echo. It boots with a resort at sunset panning across the bay to the city.",
+   "voices": "8 (poly), and the auto bass",
+   "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
+   "tags": [
+    "fm",
+    "electric piano",
+    "city pop",
+    "chords",
+    "bass line",
+    "drums"
+   ],
+   "accent": "#3cdcd7",
+   "version": "1",
+   "original": "",
+   "license": "GPL-3.0-only",
+   "package": "firmware/fm1-dock-1.1.2.fwsc",
+   "script": "carts/citypop.txt",
+   "builtin": false,
+   "own": true,
+   "shot": "shots/screen_citypop.png",
+   "effects": true,
+   "flash": "carts/citypop.flash",
+   "module": "TOKYO TWILIGHT"
+  },
+  {
    "id": "effin",
    "title": "Effin Guitars",
    "by": "Emuwave",

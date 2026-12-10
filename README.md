@@ -59,7 +59,7 @@ the FM-1 is in the bag.
 | **Stock** | FM-1 Stock V15, M-VAVE's DX7-style FM synth, as the FM-1 ships (it listens on MIDI channel 2; Emuwave moves your keys there) |
 | **Analog** | ROBOTIQUE, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
 | **Digital** | FM-1 SID, GATOR, FM6, ARTIHIVE, VECTOR37 (with its wavetable pack), ESQ-1 |
-| **Keys** | FiMba-1, B3 ORGAN, KEYS |
+| **Keys** | TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
 | **Ambient** | AMB-1, FoMni, MONK-1, DUB-1, Niagara Drift |
 | **Utility** | SINE |
 
@@ -218,6 +218,7 @@ Mini" is Akai Professional's.
 
 `instruments/` holds synths made for Emuwave as fm1-dock modules: the first is **ROBOTIQUE**, a French-touch robot
 synth (see `instruments/robotique/README.md`). **EFFIN GUITARS** is an electric guitar: six plucked strings, real
-pickups, a pedalboard, an amp and a cab, with ALGORITHM as the bend (see `instruments/effin/README.md`). `tools/build_instrument.sh NAME` compiles one (it needs JieLi's
+pickups, a pedalboard, an amp and a cab, with ALGORITHM as the bend (see `instruments/effin/README.md`). **TOKYO TWILIGHT** is Japanese City Pop: a DX-style FM electric piano, one-key ninth and
+thirteenth chords, a slapping FM auto bass and LinnDrum-style grooves (see `instruments/citypop/README.md`). `tools/build_instrument.sh NAME` compiles one (it needs JieLi's
 toolchain, `vendor/fm1-dock/tools/get_toolchain.sh`, and Docker on a Mac); `tools/build_carts.py` puts every
 instrument with an `instrument.json` at the top of the library.
