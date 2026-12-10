@@ -1,0 +1,14 @@
+{
+ "title": "Effin Guitars",
+ "module": "EFFIN GUITARS",
+ "by": "Emuwave",
+ "kind": "analog",
+ "version": "1",
+ "license": "GPL-3.0-only",
+ "voices": "6 strings (poly, power chords, octaves), or 1 (legato, with hammer-ons)",
+ "description": "An electric guitar: six plucked strings with real pickups (neck to bridge, humbuckers), into a pedalboard (COMP, WAH, DRIVE, PHASER, FLANGER, CHORUS, TREMOLO, DELAY, REVERB), a two-stage amp with BASS MID TREBLE and a cabinet. ALGORITHM bends the notes you hold, SELECT is the wah pedal, REC held palm-mutes, PLAY is the solo boost. Twelve styles from CLEAN to HEAVY METAL. It opens on the guitar of the Money For Nothing visual, lit by its own lick.",
+ "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
+ "tags": ["guitar", "electric", "distortion", "bend", "pedalboard", "amp"],
+ "accent": "#ff5a28",
+ "screenshot": "screen_effin.png"
+}

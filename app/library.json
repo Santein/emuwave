@@ -11,6 +11,35 @@
  },
  "carts": [
   {
+   "id": "effin",
+   "title": "Effin Guitars",
+   "by": "Emuwave",
+   "kind": "analog",
+   "description": "An electric guitar: six plucked strings with real pickups (neck to bridge, humbuckers), into a pedalboard (COMP, WAH, DRIVE, PHASER, FLANGER, CHORUS, TREMOLO, DELAY, REVERB), a two-stage amp with BASS MID TREBLE and a cabinet. ALGORITHM bends the notes you hold, SELECT is the wah pedal, REC held palm-mutes, PLAY is the solo boost. Twelve styles from CLEAN to HEAVY METAL. It opens on the guitar of the Money For Nothing visual, lit by its own lick.",
+   "voices": "6 strings (poly, power chords, octaves), or 1 (legato, with hammer-ons)",
+   "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
+   "tags": [
+    "guitar",
+    "electric",
+    "distortion",
+    "bend",
+    "pedalboard",
+    "amp"
+   ],
+   "accent": "#ff5a28",
+   "version": "1",
+   "original": "",
+   "license": "GPL-3.0-only",
+   "package": "firmware/fm1-dock-1.1.2.fwsc",
+   "script": "carts/effin.txt",
+   "builtin": false,
+   "own": true,
+   "shot": "shots/screen_effin.png",
+   "effects": true,
+   "flash": "carts/effin.flash",
+   "module": "EFFIN GUITARS"
+  },
+  {
    "id": "gigique",
    "title": "La Disco Gigique",
    "by": "Emuwave",

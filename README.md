@@ -217,6 +217,7 @@ Mini" is Akai Professional's.
 ## Emuwave's own instruments
 
 `instruments/` holds synths made for Emuwave as fm1-dock modules: the first is **ROBOTIQUE**, a French-touch robot
-synth (see `instruments/robotique/README.md`). `tools/build_instrument.sh NAME` compiles one (it needs JieLi's
+synth (see `instruments/robotique/README.md`). **EFFIN GUITARS** is an electric guitar: six plucked strings, real
+pickups, a pedalboard, an amp and a cab, with ALGORITHM as the bend (see `instruments/effin/README.md`). `tools/build_instrument.sh NAME` compiles one (it needs JieLi's
 toolchain, `vendor/fm1-dock/tools/get_toolchain.sh`, and Docker on a Mac); `tools/build_carts.py` puts every
 instrument with an `instrument.json` at the top of the library.
