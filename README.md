@@ -1,6 +1,6 @@
 <h1 align="center">EMUWAVE</h1>
 
-<p align="center"><b>The M-VAVE FM-1 on your computer: 37 synths running on the real firmware, played from an Akai MPK Mini.</b></p>
+<p align="center"><b>The M-VAVE FM-1 on your computer: 40 synths running on the real firmware, played from an Akai MPK Mini.</b></p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0--only-blue" alt="Licence: GPL-3.0-only"></a>
@@ -29,7 +29,7 @@ the FM-1 is in the bag.
 
 ## Highlights
 
-- **37 instruments, one click each**: M-VAVE's stock FM synth, every synth in the [fm1-dock](https://github.com/joakimeriksson/fm1-dock) catalog and ROBOTIQUE, Emuwave's own.
+- **40 instruments, one click each**: M-VAVE's stock FM synth, every synth in the [fm1-dock](https://github.com/joakimeriksson/fm1-dock) catalog and four of Emuwave's own: ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE and TOKYO TWILIGHT.
 - **The real thing**: the original firmware on an emulated FM-1, down to the screen, the keys and the eight effects.
 - **Made for the Akai MPK Mini**: knobs, pads, keys, joystick and sustain mapped out of the box, with MIDI learn for everything.
 - **Two ways to run it**: in Chrome or Edge (nothing to install), or as a native Mac app at the FM-1's own 240 MHz.
@@ -59,7 +59,7 @@ the FM-1 is in the bag.
 | Kind | Instruments |
 | --- | --- |
 | **Stock** | FM-1 Stock V15, M-VAVE's DX7-style FM synth, as the FM-1 ships (it listens on MIDI channel 2; Emuwave moves your keys there) |
-| **Analog** | ROBOTIQUE, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
+| **Analog** | ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
 | **Digital** | FM-1 SID, GATOR, FM6, ARTIHIVE, VECTOR37 (with its wavetable pack), ESQ-1 |
 | **Keys** | TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
 | **Ambient** | AMB-1, FoMni, MONK-1, DUB-1, Niagara Drift |
@@ -79,7 +79,7 @@ On a Mac you can also [download the app](https://github.com/Santein/emuwave/rele
 **In the browser, from your own copy** (macOS, Windows or Linux):
 
 1. Plug in the MPK Mini (optional: the computer keyboard plays too).
-2. On a Mac, double-click **`run.command`** (if macOS blocks it the first time: right-click → Open). Anywhere else:
+2. On a Mac, double-click **`run.command`** (if macOS blocks it the first time: System Settings → Privacy & Security → Open Anyway). Anywhere else:
    ```bash
    cd app && python3 -m http.server 8765
    ```
@@ -129,7 +129,11 @@ which runs at 240 MHz with room to spare.
 ## The Mac app
 
 <a href="https://github.com/Santein/emuwave/releases/latest/download/Emuwave.dmg"><b>⬇ Download Emuwave for Mac</b></a>: open it, drag Emuwave to Applications, play.
-The first time, right-click Emuwave → Open. Apple silicon (M1 or later), macOS 14 or later.
+Apple silicon (M1 or later), macOS 14 or later.
+
+**The first time** macOS says it can't check Emuwave (it isn't from the App Store). Click **Done**, open
+**System Settings → Privacy & Security**, scroll down to *"Emuwave" was blocked* and click **Open Anyway**, then
+confirm with your password. After that it opens normally.
 
 **⌘[ / ⌘]** step through the instruments, **⌘.** is all notes off. Your sounds are kept between sessions.
 
@@ -201,7 +205,9 @@ Mini" is Akai Professional's.
 
 `instruments/` holds synths made for Emuwave as fm1-dock modules: the first is **ROBOTIQUE**, a French-touch robot
 synth (see `instruments/robotique/README.md`). **EFFIN GUITARS** is an electric guitar: six plucked strings, real
-pickups, a pedalboard, an amp and a cab, with ALGORITHM as the bend (see `instruments/effin/README.md`). **TOKYO TWILIGHT** is Japanese City Pop: a DX-style FM electric piano, one-key ninth and
+pickups, a pedalboard, an amp and a cab, with ALGORITHM as the bend (see `instruments/effin/README.md`). **LA DISCO GIGIQUE** is Italodisco: a supersaw polysynth, an AUTO
+BASS that runs Hi-NRG lines under your lowest key, an arpeggiator, LinnDrum and Simmons-style drums and a mirror-ball
+opening (see `instruments/gigique/`). **TOKYO TWILIGHT** is Japanese City Pop: a DX-style FM electric piano, one-key ninth and
 thirteenth chords, a slapping FM auto bass and LinnDrum-style grooves (see `instruments/citypop/README.md`). `tools/build_instrument.sh NAME` compiles one (it needs JieLi's
 toolchain, `vendor/fm1-dock/tools/get_toolchain.sh`, and Docker on a Mac); `tools/build_carts.py` puts every
 instrument with an `instrument.json` at the top of the library.
