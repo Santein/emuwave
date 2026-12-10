@@ -1013,13 +1013,14 @@ static void leds(void)
     }
 }
 /* ------------------------------------------------------------------------------------------------ the opening */
-/* Four seconds when the module starts, any key, button or knob skips it:
+/* Four and a half seconds when the module starts, any key, button or knob skips it:
  *   0.0  dark; a red line lights across where the visor will be (the robot waking up)
  *   0.7  the helmet comes down into place, light rays turning behind it; a chord rises out of a closed filter,
  *        the talk box wobbling, the keys' lights chasing along the keyboard
  *   1.7  the robot says its name: the mouth on the visor shapes RO-BO-TI-QUE as the letters appear under it
  *   2.9  the visor turns to a rainbow wave, the disco floor lights up from the middle out
- *   3.5  a kick and a white flash, and the synth's own screen */
+ *   3.45 the whole picture holds for half a second
+ *   3.95 a kick and a white flash, and the synth's own screen */
 static const patch_t INTRO = {W_SUPER, 40, 30, 0, 4, 62, 20, 60, 30, 60, 90, 55, 45, 60, MV_LFO, 22, 60, 70, 20, 0,
                               ARP_OFF, 120, 95, 0, "ROBOTIQUE"};
 static const uint8_t INTRO_CHORD[6] = {41, 53, 56, 60, 63, 67};   /* F minor, wide open */
@@ -1099,16 +1100,16 @@ static void intro_draw(uint32_t full)
         intro_stage |= 1u;
         for (i = 0; i < 6u; i++) push(EV_ON, INTRO_CHORD[i], 96);
     }
-    if (t >= 600u && t < 3450u) {
+    if (t >= 600u && t < 3950u) {
         uint32_t cut = 4u + (uint32_t)(82.0f * ease((float)(t - 600u) / 2800.0f));
         if (cut != P.cutoff) { P.cutoff = (uint8_t)cut; patch_rev++; }
     }
-    if (t >= 3450u && !(intro_stage & 2u)) {
+    if (t >= 3950u && !(intro_stage & 2u)) {
         intro_stage |= 2u;
         push(EV_KICK, 0, 0);
         for (i = 0; i < 6u; i++) push(EV_OFF, INTRO_CHORD[i], 0);
     }
-    if (t >= 3800u) { intro_end(); return; }
+    if (t >= 4300u) { intro_end(); return; }
     if (full) { H->fill(0, 0, 240, 240, C_BLACK); intro_letters = 0; intro_stage &= 3u; }
     if (t < 700u) {                             /* the line wakes up */
         int32_t w = (int32_t)(200.0f * ease((float)t / 650.0f)), yc = 36 + VY + VR * 2;
@@ -1117,11 +1118,11 @@ static void intro_draw(uint32_t full)
         H->fill(120 - w / 2, yc, w, 1, C_RED);
         return;
     }
-    if (t >= 3450u && t < 3600u) {              /* the flash */
+    if (t >= 3950u && t < 4100u) {              /* the flash */
         if (!(intro_stage & 4u)) { intro_stage |= 4u; H->fill(0, 0, 240, 240, C_WHITE); }
         return;
     }
-    if (t >= 3600u) {
+    if (t >= 4100u) {
         if (!(intro_stage & 8u)) { intro_stage |= 8u; H->fill(0, 0, 240, 240, C_BLACK); }
         return;
     }

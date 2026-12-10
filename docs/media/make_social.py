@@ -34,7 +34,9 @@ size, gap = 172, 22
 total = len(shots) * size + (len(shots) - 1) * gap
 sx = (W - total) // 2
 for i, s in enumerate(shots):
-    im = Image.open(root / f"app/shots/screen_{s}.png").convert("RGB").resize((size, size), Image.NEAREST)
+    # ROBOTIQUE as the last frame of its opening (captured with native/core/examples/frames.rs)
+    shot = root / ("docs/media/robotique_opening.png" if s == "robotique" else f"app/shots/screen_{s}.png")
+    im = Image.open(shot).convert("RGB").resize((size, size), Image.NEAREST)
     px = sx + i * (size + gap)
     d.rounded_rectangle((px - 4, 386, px + size + 4, 386 + size + 8), radius=10, fill="#1c1d21", outline="#2c2d33")
     img.paste(im, (px, 390))
