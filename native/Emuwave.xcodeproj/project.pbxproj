@@ -10,6 +10,7 @@
 		2861DD1E38D8B81CB8853304 /* PanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F42163A6F1D18DF7DED3375D /* PanelView.swift */; };
 		355FB05DE6BEEA2C401CC2EB /* shots in Resources */ = {isa = PBXBuildFile; fileRef = FB04C09B8309FC4A4DE641F1 /* shots */; };
 		459080E34FDA04F6B55F9574 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D032A1DAA5FF63959092ED95 /* ContentView.swift */; };
+		4DBC4711D45427DA1F98AA6E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A518B147E477B4AEB44AA6CB /* Assets.xcassets */; };
 		6F4726F99F8640186797BCD3 /* EmuwaveApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63BF2C0ED05F0E786F8BAD08 /* EmuwaveApp.swift */; };
 		7574FD5E1E7C708E7DC41B1C /* library.json in Resources */ = {isa = PBXBuildFile; fileRef = A4492E28E6760E55527940A7 /* library.json */; };
 		92B3515DCB4ACE24D0BC0523 /* firmware in Resources */ = {isa = PBXBuildFile; fileRef = E77407AAC1637FA2C354B1C7 /* firmware */; };
@@ -29,6 +30,7 @@
 		82704A4D45336C6009A2D2E3 /* Emuwave.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Emuwave.entitlements; sourceTree = "<group>"; };
 		9A22F1B765C82E5B3BBE3C92 /* Style.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Style.swift; sourceTree = "<group>"; };
 		A4492E28E6760E55527940A7 /* library.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = library.json; sourceTree = "<group>"; };
+		A518B147E477B4AEB44AA6CB /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B18599DE344E43169BF9E873 /* carts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = carts; path = ../app/carts; sourceTree = SOURCE_ROOT; };
 		B4E4B71F535CC934DF1AE910 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		D032A1DAA5FF63959092ED95 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -70,6 +72,7 @@
 		60FA6CC745E904CD65F34E6E /* Emuwave */ = {
 			isa = PBXGroup;
 			children = (
+				A518B147E477B4AEB44AA6CB /* Assets.xcassets */,
 				D032A1DAA5FF63959092ED95 /* ContentView.swift */,
 				44959B72D5E544818B6A12F1 /* Emulator.swift */,
 				1C8C6991C9C2101594187D08 /* Emuwave-Bridging-Header.h */,
@@ -151,6 +154,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4DBC4711D45427DA1F98AA6E /* Assets.xcassets in Resources */,
 				AED1C9DEF179748941486885 /* carts in Resources */,
 				92B3515DCB4ACE24D0BC0523 /* firmware in Resources */,
 				7574FD5E1E7C708E7DC41B1C /* library.json in Resources */,

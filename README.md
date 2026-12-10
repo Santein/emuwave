@@ -11,6 +11,8 @@
 
 <p align="center">
   <a href="https://santein.github.io/emuwave/"><b>▶ Play it in your browser</b></a> (Chrome or Edge, nothing to install)
+  ·
+  <a href="https://github.com/Santein/emuwave/releases/latest"><b>⬇ Download for Mac</b></a> (Apple silicon)
 </p>
 
 <p align="center">
@@ -72,6 +74,7 @@ are there too.
 
 **Right now, nothing to install**: open **[santein.github.io/emuwave](https://santein.github.io/emuwave/)** in Chrome
 or Edge, press **POWER** and play (plug in your MPK Mini first, or use the computer keyboard).
+On a Mac you can also [download the app](https://github.com/Santein/emuwave/releases/latest).
 
 **In the browser, from your own copy** (macOS, Windows or Linux):
 
@@ -84,7 +87,7 @@ or Edge, press **POWER** and play (plug in your MPK Mini first, or use the compu
    work there.
 3. Press **POWER**. When the browser asks for MIDI access, allow it.
 
-**As a Mac app**: download it from the [latest release](https://github.com/Santein/emuwave/releases/latest), or see [the native Mac app](#the-native-mac-app-xcode) below.
+**As a Mac app**: [download Emuwave for Mac](https://github.com/Santein/emuwave/releases/latest), unzip it, drag it to Applications and right-click → Open the first time (see [the Mac app](#the-mac-app)).
 
 **Computer keyboard**: A W S E D F T G Y H U J K O L P play notes, Z / X change octave, Space is PLAY, 1–0 are FX …
 SEQ, and the arrow keys and , . turn the encoders.
@@ -123,37 +126,24 @@ Lower **CLOCK** (the real chip runs at 240 MHz; 200 is the default). The **LOAD*
 thread the emulator takes. Keep the Emuwave tab in front: browsers slow down background tabs. Or use the Mac app,
 which runs at 240 MHz with room to spare.
 
-## The native Mac app (Xcode)
+## The Mac app
 
-`native/` is Emuwave as a real macOS app: the same emulator core compiled to native Apple silicon code (with
-fm1-emu's AArch64 JIT), running at the FM-1's own 240 MHz with room to spare. There's no browser and no server,
-CoreMIDI picks up the MPK Mini with no permission prompt, and it keeps playing in the background.
+<a href="https://github.com/Santein/emuwave/releases/latest"><b>⬇ Download Emuwave for Mac</b></a> (Apple silicon, macOS 14 or later)
 
-**Download it**: get `Emuwave-macOS-AppleSilicon.zip` from the [latest release](https://github.com/Santein/emuwave/releases/latest),
-unzip it and drag **Emuwave.app** to Applications. It needs a Mac with Apple silicon (M1 or later) and macOS 14 or
-later. The app isn't signed with an Apple Developer ID, so the first time **right-click it → Open**, then **Open**
-again; if macOS still refuses, click **Open Anyway** in **System Settings → Privacy & Security**.
+Emuwave as a real Mac app: the same emulator compiled to native Apple silicon code, running at the FM-1's own
+240 MHz with room to spare. There's no browser and no server, it finds the MPK Mini by itself, and it keeps playing
+in the background.
 
-**Or build it yourself**: you need the sources of the emulator (see [Getting the sources](#getting-the-sources)),
-Xcode and Rust (`rustup`). Open `native/Emuwave.xcodeproj` in Xcode and press **Run** (⌘R); the first build compiles the Rust core
-(`native/core`) as a pre-build step. Or build it from a terminal:
-
-```bash
-cd native && xcodebuild -project Emuwave.xcodeproj -scheme Emuwave -configuration Release -derivedDataPath build build
-```
-
-then open `native/build/Build/Products/Release/Emuwave.app` (drag it to Applications if you like).
+1. Download `Emuwave-macOS-AppleSilicon.zip` from the [latest release](https://github.com/Santein/emuwave/releases/latest) and unzip it.
+2. Drag **Emuwave.app** to Applications.
+3. The first time, **right-click it → Open**, then **Open** again (the app isn't signed with an Apple Developer ID,
+   so macOS blocks a plain double-click once). If macOS still refuses, click **Open Anyway** in
+   **System Settings → Privacy & Security**.
 
 - **CLOCK**: 240 MHz (the real chip) by default. **LATENCY**: Low (≈12 ms), Normal (≈23 ms) or Safe (≈46 ms).
 - Same library, same MPK mapping and MIDI learn (right-click a knob or pad to choose its target), same keyboard keys.
   **⌘[ / ⌘]** step through the instruments, **⌘.** is all notes off, **⌘R** reboots.
 - Saves live in `~/Library/Application Support/Emuwave/saves/`, one file per instrument.
-- The project is generated from `native/project.yml` with XcodeGen (`cd native && xcodegen generate`). The app
-  carries `app/library.json`, `app/carts`, `app/firmware` and `app/shots` as resources, so rebuild the library
-  first (`tools/build_carts.py`) and the app picks it up on its next build.
-- `native/core` is the Rust side: the FM-1 machine on its own thread a little ahead of the audio device, the panel
-  drawing, and a C API (`native/core/include/emuwave_core.h`). `cargo run --release --example smoke -- ../../app
-  firmware/fm1-dock-1.1.2.fwsc carts/cs1.flash` boots a synth without the app and reports its sound and load.
 
 ## How it works
 
@@ -194,6 +184,25 @@ git -C vendor/fm1-dock pull && python3 tools/build_carts.py
 
 `tools/build_carts.py` uses fm1-dock's own deploy layout (`tools/tryit.py`). The emulator in `app/engine/` was built
 from fm1-emu (`vendor/fm1-emu`, `web/build.sh`). ROBOTIQUE's source is in `instruments/robotique/`.
+
+## Building the Mac app
+
+Only needed to change the app: everyone else can [download it](#the-mac-app). You need the sources of the emulator
+(see [Getting the sources](#getting-the-sources)), Xcode and Rust (`rustup`). Open `native/Emuwave.xcodeproj` and
+press **Run** (⌘R); the first build compiles the Rust core (`native/core`) as a pre-build step. Or from a terminal:
+
+```bash
+cd native && xcodebuild -project Emuwave.xcodeproj -scheme Emuwave -configuration Release -derivedDataPath build build
+```
+
+and the app is `native/build/Build/Products/Release/Emuwave.app`.
+
+- The project is generated from `native/project.yml` with XcodeGen (`cd native && xcodegen generate`). The app
+  carries `app/library.json`, `app/carts`, `app/firmware` and `app/shots` as resources, so rebuild the library
+  first (`tools/build_carts.py`) and the app picks it up on its next build. Its icon is `native/Emuwave/Assets.xcassets`.
+- `native/core` is the Rust side: the FM-1 machine on its own thread a little ahead of the audio device, the panel
+  drawing, and a C API (`native/core/include/emuwave_core.h`). `cargo run --release --example smoke -- ../../app
+  firmware/fm1-dock-1.1.2.fwsc carts/cs1.flash` boots a synth without the app and reports its sound and load.
 
 ## Contributing
 
