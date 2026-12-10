@@ -39,6 +39,12 @@ the FM-1 is in the bag.
 
 <table>
   <tr>
+    <td align="center"><img src="app/shots/screen_citypop.png" width="120"><br><b>TOKYO TWILIGHT</b><br><sub>Emuwave</sub></td>
+    <td align="center"><img src="app/shots/screen_effin.png" width="120"><br><b>EFFIN GUITARS</b><br><sub>Emuwave</sub></td>
+    <td align="center"><img src="app/shots/screen_gigique.png" width="120"><br><b>LA DISCO GIGIQUE</b><br><sub>Emuwave</sub></td>
+    <td align="center"><img src="app/shots/screen_robotique.png" width="120"><br><b>ROBOTIQUE</b><br><sub>Emuwave</sub></td>
+  </tr>
+  <tr>
     <td align="center"><img src="app/shots/screen_fm106.png" width="120"><br><b>FM-106</b><br><sub>PatttF</sub></td>
     <td align="center"><img src="app/shots/screen_prophet.png" width="120"><br><b>PROPHET</b><br><sub>Kerem Kilic</sub></td>
     <td align="center"><img src="app/shots/screen_fm1sid.png" width="120"><br><b>FM-1 SID</b><br><sub>Joakim Eriksson</sub></td>
