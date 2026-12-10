@@ -172,10 +172,21 @@ final class Emulator: ObservableObject {
         UserDefaults.standard.set(pot, forKey: "pot")
     }
 
-    func midi(_ bytes: [UInt8]) { bytes.withUnsafeBufferPointer { ew_midi($0.baseAddress, $0.count) } }
+    /// MIDI channels (0..15) note-ons went out on, for panic().
+    private var playedOn = Set<UInt8>()
 
+    func midi(_ bytes: [UInt8]) {
+        if let s = bytes.first, s & 0xF0 == 0x90 { playedOn.insert(s & 0x0F) }
+        bytes.withUnsafeBufferPointer { ew_midi($0.baseAddress, $0.count) }
+    }
+
+    /// All Notes Off and sustain off on every channel, and, as not every firmware honours CC 123 (M-VAVE's stock one
+    /// does not), a note-off for each of the 128 notes on every channel a note was played on (MIDI IN runs at 31250
+    /// baud: 384 bytes, about 0.12 s a channel).
     func panic() {
         for ch in 0..<16 { midi([0xB0 | UInt8(ch), 123, 0, 0xB0 | UInt8(ch), 64, 0]) }
+        for ch in playedOn { midi((0..<128).flatMap { [0x80 | ch, UInt8($0), 0] }) }
+        playedOn.removeAll()
         for i in 0..<41 where holds[i] > 0 { holds[i] = 1; release(i) }
     }
 

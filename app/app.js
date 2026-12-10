@@ -267,8 +267,18 @@ $("reset").onclick = async () => {
   await dropSave(current.id);
   if (node) boot(current);
 };
+// Panic: All Notes Off and sustain off on every channel, and, as not every firmware honours CC 123 (M-VAVE's stock
+// one does not), a note-off for each of the 128 notes on every channel a note was played on (MIDI IN runs at 31250
+// baud: 384 bytes, about 0.12 s a channel).
+const playedOn = new Set();                // MIDI channels (0..15) note-ons went out on
 function panic() {
   for (let ch = 0; ch < 16; ch++) send({ type: "midi", bytes: [0xb0 | ch, 123, 0, 0xb0 | ch, 64, 0] });
+  for (const ch of playedOn) {
+    const off = [];
+    for (let n = 0; n < 128; n++) off.push(0x80 | ch, n, 0);
+    send({ type: "midi", bytes: off });
+  }
+  playedOn.clear();
   for (let i = 0; i < 64; i++) if (down[i]) { holds[i] = 0; setKey(i, false); }
 }
 $("panic").onclick = panic;
@@ -500,6 +510,7 @@ function midiMessage(e) {
   // everything else (keys, joystick, sustain, aftertouch) into the FM-1's MIDI IN jack
   const want = chSel.value === "auto" ? current.midiChannel || 0 : Number(chSel.value);
   if (want) d[0] = (d[0] & 0xf0) | (want - 1);
+  if ((d[0] & 0xf0) === 0x90) playedOn.add(d[0] & 0x0f);
   send({ type: "midi", bytes: d });
 }
 
