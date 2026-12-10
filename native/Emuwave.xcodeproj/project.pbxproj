@@ -1,0 +1,412 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		2861DD1E38D8B81CB8853304 /* PanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F42163A6F1D18DF7DED3375D /* PanelView.swift */; };
+		355FB05DE6BEEA2C401CC2EB /* shots in Resources */ = {isa = PBXBuildFile; fileRef = FB04C09B8309FC4A4DE641F1 /* shots */; };
+		459080E34FDA04F6B55F9574 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D032A1DAA5FF63959092ED95 /* ContentView.swift */; };
+		6F4726F99F8640186797BCD3 /* EmuwaveApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63BF2C0ED05F0E786F8BAD08 /* EmuwaveApp.swift */; };
+		7574FD5E1E7C708E7DC41B1C /* library.json in Resources */ = {isa = PBXBuildFile; fileRef = A4492E28E6760E55527940A7 /* library.json */; };
+		92B3515DCB4ACE24D0BC0523 /* firmware in Resources */ = {isa = PBXBuildFile; fileRef = E77407AAC1637FA2C354B1C7 /* firmware */; };
+		9E106F26E180BC83168A58CE /* Style.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A22F1B765C82E5B3BBE3C92 /* Style.swift */; };
+		A9F647DB565BD4C28C7CEC08 /* MPK.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04CC8C7BFE3D1E9BD115BD62 /* MPK.swift */; };
+		AED1C9DEF179748941486885 /* carts in Resources */ = {isa = PBXBuildFile; fileRef = B18599DE344E43169BF9E873 /* carts */; };
+		B270E5D1D2D1F7835E5D4CF2 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4E4B71F535CC934DF1AE910 /* Library.swift */; };
+		CBE65B33AE5E196F493BE977 /* Emulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44959B72D5E544818B6A12F1 /* Emulator.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		04CC8C7BFE3D1E9BD115BD62 /* MPK.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MPK.swift; sourceTree = "<group>"; };
+		1C8C6991C9C2101594187D08 /* Emuwave-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Emuwave-Bridging-Header.h"; sourceTree = "<group>"; };
+		3B3FFAA00AAFF2CCF9D790EB /* Emuwave.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Emuwave.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		44959B72D5E544818B6A12F1 /* Emulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Emulator.swift; sourceTree = "<group>"; };
+		63BF2C0ED05F0E786F8BAD08 /* EmuwaveApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmuwaveApp.swift; sourceTree = "<group>"; };
+		82704A4D45336C6009A2D2E3 /* Emuwave.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Emuwave.entitlements; sourceTree = "<group>"; };
+		9A22F1B765C82E5B3BBE3C92 /* Style.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Style.swift; sourceTree = "<group>"; };
+		A4492E28E6760E55527940A7 /* library.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = library.json; sourceTree = "<group>"; };
+		B18599DE344E43169BF9E873 /* carts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = carts; path = ../app/carts; sourceTree = SOURCE_ROOT; };
+		B4E4B71F535CC934DF1AE910 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+		D032A1DAA5FF63959092ED95 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		E77407AAC1637FA2C354B1C7 /* firmware */ = {isa = PBXFileReference; lastKnownFileType = folder; name = firmware; path = ../app/firmware; sourceTree = SOURCE_ROOT; };
+		F42163A6F1D18DF7DED3375D /* PanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelView.swift; sourceTree = "<group>"; };
+		FB04C09B8309FC4A4DE641F1 /* shots */ = {isa = PBXFileReference; lastKnownFileType = folder; name = shots; path = ../app/shots; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		081717CDE2C485D05C2AA589 = {
+			isa = PBXGroup;
+			children = (
+				60FA6CC745E904CD65F34E6E /* Emuwave */,
+				52A58CC1207A105E920B5AE2 /* Emuwave */,
+				9A6EA78782543B89E51AFB5E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		16A60E2BD1B085964D4F1AD3 /* app */ = {
+			isa = PBXGroup;
+			children = (
+				B18599DE344E43169BF9E873 /* carts */,
+				E77407AAC1637FA2C354B1C7 /* firmware */,
+				A4492E28E6760E55527940A7 /* library.json */,
+				FB04C09B8309FC4A4DE641F1 /* shots */,
+			);
+			path = app;
+			sourceTree = "<group>";
+		};
+		52A58CC1207A105E920B5AE2 /* Emuwave */ = {
+			isa = PBXGroup;
+			children = (
+				16A60E2BD1B085964D4F1AD3 /* app */,
+			);
+			name = Emuwave;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		60FA6CC745E904CD65F34E6E /* Emuwave */ = {
+			isa = PBXGroup;
+			children = (
+				D032A1DAA5FF63959092ED95 /* ContentView.swift */,
+				44959B72D5E544818B6A12F1 /* Emulator.swift */,
+				1C8C6991C9C2101594187D08 /* Emuwave-Bridging-Header.h */,
+				82704A4D45336C6009A2D2E3 /* Emuwave.entitlements */,
+				63BF2C0ED05F0E786F8BAD08 /* EmuwaveApp.swift */,
+				B4E4B71F535CC934DF1AE910 /* Library.swift */,
+				04CC8C7BFE3D1E9BD115BD62 /* MPK.swift */,
+				F42163A6F1D18DF7DED3375D /* PanelView.swift */,
+				9A22F1B765C82E5B3BBE3C92 /* Style.swift */,
+			);
+			path = Emuwave;
+			sourceTree = "<group>";
+		};
+		9A6EA78782543B89E51AFB5E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3B3FFAA00AAFF2CCF9D790EB /* Emuwave.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		785BAF8BF02B188BB4DF5218 /* Emuwave */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9664D7DD17C15DE98DCB8489 /* Build configuration list for PBXNativeTarget "Emuwave" */;
+			buildPhases = (
+				DFD4EA949DDF31DE211CCC9B /* Build the Rust core */,
+				D1E5A2600D01DF6C9C788FB6 /* Sources */,
+				D51F88EE4AB64888EB2C2BC2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Emuwave;
+			packageProductDependencies = (
+			);
+			productName = Emuwave;
+			productReference = 3B3FFAA00AAFF2CCF9D790EB /* Emuwave.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2FBEC58E142F8546D318FA78 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					785BAF8BF02B188BB4DF5218 = {
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 54EBAC4A609CBA6D1DF0E2F8 /* Build configuration list for PBXProject "Emuwave" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 081717CDE2C485D05C2AA589;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 9A6EA78782543B89E51AFB5E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				785BAF8BF02B188BB4DF5218 /* Emuwave */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D51F88EE4AB64888EB2C2BC2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AED1C9DEF179748941486885 /* carts in Resources */,
+				92B3515DCB4ACE24D0BC0523 /* firmware in Resources */,
+				7574FD5E1E7C708E7DC41B1C /* library.json in Resources */,
+				355FB05DE6BEEA2C401CC2EB /* shots in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		DFD4EA949DDF31DE211CCC9B /* Build the Rust core */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build the Rust core";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PROJECT_DIR}/build_core.sh\"";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D1E5A2600D01DF6C9C788FB6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				459080E34FDA04F6B55F9574 /* ContentView.swift in Sources */,
+				CBE65B33AE5E196F493BE977 /* Emulator.swift in Sources */,
+				6F4726F99F8640186797BCD3 /* EmuwaveApp.swift in Sources */,
+				B270E5D1D2D1F7835E5D4CF2 /* Library.swift in Sources */,
+				A9F647DB565BD4C28C7CEC08 /* MPK.swift in Sources */,
+				2861DD1E38D8B81CB8853304 /* PanelView.swift in Sources */,
+				9E106F26E180BC83168A58CE /* Style.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4CEFF9078B1C2F5CB811B5B7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Emuwave/Emuwave.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Emuwave;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "fm1-emu (MIT), fm1-dock and its modules (GPL-3.0), M-VAVE FM-1 V15 (Apache-2.0)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = "$(PROJECT_DIR)/core/target/aarch64-apple-darwin/release";
+				OTHER_LDFLAGS = "-lemuwave_core";
+				PRODUCT_BUNDLE_IDENTIFIER = local.emuwave.app;
+				PRODUCT_NAME = Emuwave;
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = "Emuwave/Emuwave-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		61A743CB1F835260D80CA475 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C5B3FD658B9FDFFDC5F83742 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		E50B493D01B8E3F5A627B5FE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Emuwave/Emuwave.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Emuwave;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "fm1-emu (MIT), fm1-dock and its modules (GPL-3.0), M-VAVE FM-1 V15 (Apache-2.0)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = "$(PROJECT_DIR)/core/target/aarch64-apple-darwin/release";
+				OTHER_LDFLAGS = "-lemuwave_core";
+				PRODUCT_BUNDLE_IDENTIFIER = local.emuwave.app;
+				PRODUCT_NAME = Emuwave;
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = "Emuwave/Emuwave-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		54EBAC4A609CBA6D1DF0E2F8 /* Build configuration list for PBXProject "Emuwave" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				61A743CB1F835260D80CA475 /* Debug */,
+				C5B3FD658B9FDFFDC5F83742 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9664D7DD17C15DE98DCB8489 /* Build configuration list for PBXNativeTarget "Emuwave" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4CEFF9078B1C2F5CB811B5B7 /* Debug */,
+				E50B493D01B8E3F5A627B5FE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 2FBEC58E142F8546D318FA78 /* Project object */;
+}

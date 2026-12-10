@@ -1,0 +1,23 @@
+[package]
+name = "emuwave-core"
+description = "Emuwave's emulator core: fm1-emu's FM-1 machine and panel behind a C API for the Swift app"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+fm1-core = { path = "../../vendor/fm1-emu/crates/fm1-core" }
+fm1-soc = { path = "../../vendor/fm1-emu/crates/fm1-soc" }
+rtrb = "0.3"
+
+# its own workspace (not fm1-emu's)
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"

@@ -1,0 +1,51 @@
+name: Emuwave
+options:
+  bundleIdPrefix: local.emuwave
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Emuwave:
+    type: application
+    platform: macOS
+    sources:
+      - path: Emuwave
+      - path: ../app/library.json
+        buildPhase: resources
+      - path: ../app/carts
+        type: folder
+        buildPhase: resources
+      - path: ../app/firmware
+        type: folder
+        buildPhase: resources
+      - path: ../app/shots
+        type: folder
+        buildPhase: resources
+    preBuildScripts:
+      - name: Build the Rust core
+        script: '"${PROJECT_DIR}/build_core.sh"'
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.emuwave.app
+        PRODUCT_NAME: Emuwave
+        SWIFT_VERSION: "5.0"
+        ARCHS: arm64
+        SWIFT_OBJC_BRIDGING_HEADER: Emuwave/Emuwave-Bridging-Header.h
+        LIBRARY_SEARCH_PATHS: $(PROJECT_DIR)/core/target/aarch64-apple-darwin/release
+        OTHER_LDFLAGS: -lemuwave_core
+        CODE_SIGN_ENTITLEMENTS: Emuwave/Emuwave.entitlements
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_HARDENED_RUNTIME: NO
+        ENABLE_APP_SANDBOX: NO
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Emuwave
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
+        INFOPLIST_KEY_NSHumanReadableCopyright: "fm1-emu (MIT), fm1-dock and its modules (GPL-3.0), M-VAVE FM-1 V15 (Apache-2.0)"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        DEAD_CODE_STRIPPING: YES

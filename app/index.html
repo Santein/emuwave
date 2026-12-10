@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emuwave · FM-1 sound station</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="chassis">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">EMUWAVE</span>
+      <span class="sub">FM-1 SOUND STATION</span>
+    </div>
+    <div class="top-controls">
+      <label class="silk">CLOCK
+        <select id="mhz" title="The emulated CPU clock. The real FM-1 runs at 240 MHz; lower it if the sound breaks up.">
+          <option value="120">120 MHz</option><option value="160">160 MHz</option>
+          <option value="200">200 MHz</option><option value="240">240 MHz</option>
+        </select>
+      </label>
+      <label class="silk">PANEL
+        <select id="theme"></select>
+      </label>
+      <div class="meter" title="Emulator load: the share of the audio thread's time the emulator takes. Over 100% the sound breaks up.">
+        <span class="silk">LOAD</span><span class="bar"><i id="loadbar"></i></span><span id="loadtxt" class="mono">--</span>
+      </div>
+      <button id="power" class="rubber power"><span class="led" id="powerled"></span>POWER</button>
+    </div>
+  </header>
+
+  <main class="deck">
+    <section class="stage">
+      <div class="now">
+        <div class="now-title">
+          <span class="silk dim">NOW LOADED</span>
+          <h1 id="now-name">—</h1>
+          <span id="now-by" class="dim"></span>
+        </div>
+        <div class="now-actions">
+          <button id="reset" class="rubber small" title="Erase what this synth saved in this browser and boot it fresh">RESET SAVES</button>
+          <button id="panic" class="rubber small red" title="All notes off">PANIC</button>
+        </div>
+      </div>
+      <div class="device">
+        <canvas id="panel" aria-label="The FM-1's front panel"></canvas>
+        <div id="splash" class="splash">
+          <div class="splash-in">
+            <div class="splash-logo">FM-1</div>
+            <p>Press <b>POWER</b> to start the emulator.</p>
+            <p class="dim">Chrome or Edge is needed for your MPK Mini (Web MIDI).</p>
+          </div>
+        </div>
+      </div>
+      <div class="status mono" id="status">ready</div>
+      <div class="hint dim">
+        Computer keys: <b>A W S E D F T G Y H U J K O L P</b> play · <b>Z X</b> octave · <b>Space</b> PLAY ·
+        <b>1–0</b> FX…SEQ · <b>arrows , .</b> encoders · drag or scroll the knobs on the panel.
+        In fm1-dock, <b>hold HOME</b> for the synth picker and OPTIONS (effects, EQ).
+      </div>
+      <div class="about-card" id="about"></div>
+    </section>
+
+    <aside class="side">
+      <section class="block">
+        <div class="block-head">
+          <h2 class="silk">MPK MINI</h2>
+          <span class="led" id="midiled"></span>
+          <span id="midiname" class="dim small-txt">not connected</span>
+        </div>
+        <div class="row">
+          <label class="silk">INPUT
+            <select id="midiin"><option value="*">All inputs</option></select>
+          </label>
+          <label class="silk">KEYS TO
+            <select id="keysmode">
+              <option value="midi">MIDI IN (synth's own)</option>
+              <option value="panel">FM-1 keys</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label class="silk">KEYS CH
+            <select id="keysch"><option value="auto">Auto</option></select>
+          </label>
+          <label class="silk">KNOBS
+            <select id="knobmode">
+              <option value="abs">Absolute (factory)</option>
+              <option value="rel64">Relative (64 = still)</option>
+              <option value="rel2c">Relative (1 / 127)</option>
+            </select>
+          </label>
+        </div>
+        <div class="mpk">
+          <div class="mpk-knobs" id="mpk-knobs"></div>
+          <div class="mpk-pads">
+            <div class="bank-switch">
+              <button class="rubber tiny on" data-bank="A">BANK A</button>
+              <button class="rubber tiny" data-bank="B">BANK B</button>
+            </div>
+            <div class="pads" id="mpk-pads"></div>
+          </div>
+        </div>
+        <p class="dim small-txt">Click any knob or pad above, then move or hit it on your MPK Mini to re-map it (MIDI learn).
+          Right-click to choose its FM-1 control. <button id="mapreset" class="link">Restore defaults</button></p>
+      </section>
+
+      <section class="block lib">
+        <div class="block-head">
+          <h2 class="silk">SOUND LIBRARY</h2>
+          <span class="dim small-txt" id="libcount"></span>
+        </div>
+        <input id="search" class="search" type="search" placeholder="Search synths…">
+        <div class="chips" id="chips"></div>
+        <div class="cards" id="cards"></div>
+        <p class="dim small-txt">Every synth runs on fm1-dock 1.1.2 (CS-1, Scintilla, OberVave and SINE built in) with
+          the chosen add-on and all eight effects (CHORUS, FLANGER, DELAY, TRIO, PHASER, TREMOLO, DRIVE, CRUSH) installed.
+          Edits you SAVE on the device are kept in this browser, per synth.</p>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="pick">
+    <form method="dialog">
+      <h3 class="silk">ASSIGN <span id="pick-src"></span></h3>
+      <select id="pick-to" size="12"></select>
+      <div class="row end"><button class="rubber small" value="cancel">CANCEL</button><button class="rubber small blue" id="pick-ok" value="ok">ASSIGN</button></div>
+    </form>
+  </dialog>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
