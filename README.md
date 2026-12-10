@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://santein.github.io/emuwave/"><b>▶ Play it in your browser</b></a> (Chrome or Edge, nothing to install)
+</p>
+
+<p align="center">
   <img src="docs/media/hero.png" alt="Emuwave playing FM-106, a Juno-106 for the FM-1: the panel, the MPK Mini mapping and the sound library">
 </p>
 
@@ -66,7 +70,10 @@ are there too.
 
 ## Quick start
 
-**In the browser** (macOS, Windows or Linux):
+**Right now, nothing to install**: open **[santein.github.io/emuwave](https://santein.github.io/emuwave/)** in Chrome
+or Edge, press **POWER** and play (plug in your MPK Mini first, or use the computer keyboard).
+
+**In the browser, from your own copy** (macOS, Windows or Linux):
 
 1. Plug in the MPK Mini (optional: the computer keyboard plays too).
 2. On a Mac, double-click **`run.command`** (if macOS blocks it the first time: right-click → Open). Anywhere else:
