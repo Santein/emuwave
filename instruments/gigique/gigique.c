@@ -16,7 +16,7 @@
  *   FX            CHORUS, ECHO, FEEDBACK, VIBRATO
  *   SEQ BEAT      ARP (OFF UP DOWN OCTAVE STAB), TEMPO, DRUMS (OFF DISCO ITALO HI-NRG SIMMONS LENTO), KIT
  *   PLAY          the drums run or stop; ARP: the next arpeggio; REC: HOLD (latch); SCL: the laser
- *   PRESETS       twelve sounds, then USER 1-4; SAVE: the sound into a USER slot
+ *   PRESETS       thirteen sounds, then USER 1-4; SAVE: the sound into a USER slot
  * MIDI: notes, the pitch wheel, CC 1 vibrato, CC 74 cutoff, CC 71 reso, CC 64 hold, CC 7 volume, PC the sound;
  * start / continue / stop and the clock (F8) run the drums in time.
  *
@@ -48,7 +48,7 @@ typedef struct {
     uint8_t arp, tempo, drums, kit;
     char name[13];
 } patch_t;
-#define N_PRESETS 12
+#define N_PRESETS 13
 #define N_USER 4
 static const patch_t PRESETS[N_PRESETS] = {
     /*  wave      det sub gli  cut res env dec  atk dec sus rel  bass line        ton snp  cho ech fbk vib  arp       bpm drums       kit */
@@ -64,6 +64,7 @@ static const patch_t PRESETS[N_PRESETS] = {
     {W_PWM,    25, 0,  0,  50, 20, 25, 45,  10, 60, 80, 45, 75, L_WALK,     40, 40,  80, 40, 40, 5,  ARP_OFF,  108, DR_LENTO,   75, "NOTTE ROSA"},
     {W_SAW,    18, 20, 20, 65, 30, 30, 40,  2, 50, 85, 30,  0,  L_OCTAVE,   45, 35,  40, 45, 45, 30, ARP_OFF,  120, DR_OFF,     0,  "LEAD 1984"},
     {W_SUPER,  35, 15, 0,  50, 20, 25, 45,  8, 55, 85, 40,  80, L_ROLL,     45, 30,  70, 40, 40, 0,  ARP_OFF,  126, DR_SIMMONS, 80, "AMORE MIO"},
+    {W_SUPER,  30, 10, 12, 60, 25, 40, 22,  0, 45, 70, 18,  75, L_OCTAVE,   50, 30,  40, 50, 45, 0,  ARP_OFF,  140, DR_ITALO,   75, "CAPTAIN"},
 };
 
 /* ------------------------------------------------------------------------------------------------ small maths */

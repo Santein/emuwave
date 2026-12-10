@@ -7,7 +7,7 @@
  "license": "GPL-3.0-only",
  "voices": "6 (poly), or 1 (mono with glide), and the auto bass",
  "description": "An Italodisco machine: a six-voice polysynth with a supersaw, the AUTO BASS that runs octave, gallop and Hi-NRG lines under the lowest key you hold, an arpeggiator, LinnDrum and Simmons-style drums with a gated snare and the syndrum laser (SCL), a Juno-style chorus and a ping-pong echo. It boots with a seventies disco logo and a mirror ball.",
- "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
+ "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the thirteen). Edits are kept by themselves.",
  "tags": ["synth", "poly", "italodisco", "bass line", "drums", "arpeggio"],
  "accent": "#ff3caa",
  "screenshot": "screen_gigique.png"
