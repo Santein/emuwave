@@ -16,7 +16,7 @@
  *   FX            PHASER, CHORUS, DRIVE, PUMP
  *   SEQ BEAT      ARP (OFF UP OCTAVE SEQ STAB), TEMPO, KICK, PERC
  *   PLAY          the beat runs or stops (and with it the pump); ARP: the next arpeggio; REC: HOLD (latch)
- *   PRESETS       twelve sounds, then USER 1-4; SAVE: the sound into a USER slot
+ *   PRESETS       thirteen sounds, then USER 1-4; SAVE: the sound into a USER slot
  * MIDI: notes, the pitch wheel, CC 1 the vowel (the mod wheel opens the robot's mouth), CC 74 cutoff, CC 71 reso,
  * CC 64 hold, CC 7 volume, PC the sound; start / continue / stop and the clock (F8) run the beat in time.
  *
@@ -47,7 +47,7 @@ typedef struct {
     char name[13];
 } patch_t;
 #define N_FIELDS 24
-#define N_PRESETS 12
+#define N_PRESETS 13
 #define N_USER 4
 static const patch_t PRESETS[N_PRESETS] = {
     /*  wave      det sub gli  cut res env dec  atk dec sus rel  tlk vow move     rate  pha cho drv pmp  arp      bpm kck prc */
@@ -63,6 +63,7 @@ static const patch_t PRESETS[N_PRESETS] = {
     {W_SQUARE, 15, 35, 0,  68, 25, 25, 30,  0, 50, 80, 12,  0, 50, MV_HAND, 30,  0, 10, 95, 0,   ARP_OFF,  112, 0, 0,   "CRUNCH RIFF"},
     {W_PWM,    30, 0,  0,  55, 10, 10, 50,  40, 60, 85, 60, 0, 50, MV_HAND, 30,  25, 100, 0, 0,  ARP_OFF,  110, 0, 0,   "STRINGS 79"},
     {W_SUPER,  40, 35, 0,  40, 60, 40, 40,  0, 50, 80, 30,  55, 40, MV_STEP, 50, 45, 60, 20, 65, ARP_UP,   126, 85, 60, "PYRAMID"},
+    {W_SUPER,  38, 30, 0,  34, 60, 20, 40,  0, 45, 85, 30,  70, 40, MV_LFO,  22,  30, 55, 20, 85, ARP_STAB, 123, 90, 50, "LA BOUCHE"},
 };
 
 /* ------------------------------------------------------------------------------------------------ small maths */
@@ -142,7 +143,7 @@ static struct {
 } D;
 
 /* the event queue: the main loop writes, render reads */
-enum { EV_ON = 1, EV_OFF, EV_ALLOFF, EV_RUN, EV_HOLD, EV_ARP };
+enum { EV_ON = 1, EV_OFF, EV_ALLOFF, EV_RUN, EV_HOLD, EV_ARP, EV_KICK };
 static struct { uint8_t k, a, b; } evq[64];
 static volatile uint32_t evw, evr;
 static void push(uint32_t k, uint32_t a, uint32_t b)
@@ -399,6 +400,9 @@ static void events(void)
         case EV_RUN:
             run = a;
             if (a) { step = 15u; step_ph = 0.999f; }
+            break;
+        case EV_KICK:                           /* the opening's last hit */
+            k_ph = 0.0f; k_pe = 1.0f; k_amp = 1.0f; k_click = 1.0f; vis_beat = 1.0f;
             break;
         case EV_ALLOFF:
             all_voices_off();
@@ -1008,9 +1012,157 @@ static void leds(void)
         H->led(HB_LED_KEY(i), on ? 2u : 0u);
     }
 }
+/* ------------------------------------------------------------------------------------------------ the opening */
+/* Four seconds when the module starts, any key, button or knob skips it:
+ *   0.0  dark; a red line lights across where the visor will be (the robot waking up)
+ *   0.7  the helmet comes down into place, light rays turning behind it; a chord rises out of a closed filter,
+ *        the talk box wobbling, the keys' lights chasing along the keyboard
+ *   1.7  the robot says its name: the mouth on the visor shapes RO-BO-TI-QUE as the letters appear under it
+ *   2.9  the visor turns to a rainbow wave, the disco floor lights up from the middle out
+ *   3.5  a kick and a white flash, and the synth's own screen */
+static const patch_t INTRO = {W_SUPER, 40, 30, 0, 4, 62, 20, 60, 30, 60, 90, 55, 45, 60, MV_LFO, 22, 60, 70, 20, 0,
+                              ARP_OFF, 120, 95, 0, "ROBOTIQUE"};
+static const uint8_t INTRO_CHORD[6] = {41, 53, 56, 60, 63, 67};   /* F minor, wide open */
+static uint32_t intro_on, t_intro, intro_stage, intro_letters;
+FI float ease(float x) { x = clampf(x, 0.0f, 1.0f); return x * x * (3.0f - 2.0f * x); }
+static void draw(uint32_t full);
+static void intro_end(void)
+{
+    uint32_t i;
+    if (!intro_on) return;
+    intro_on = 0;
+    if (intro_stage & 1u && !(intro_stage & 2u)) for (i = 0; i < 6u; i++) push(EV_OFF, INTRO_CHORD[i], 0);
+    P = set.p;
+    P.name[12] = 0;
+    patch_rev++;
+    for (i = 0; i < 27u; i++) H->led(HB_LED_KEY(i), 0);
+    draw(1);
+}
+static void intro_canvas(uint32_t t)
+{
+    int32_t yoff = t < 1500u ? -100 + (int32_t)(100.0f * ease((float)((int32_t)t - 700) / 800.0f)) : 0, y, r, c;
+    uint32_t k;
+    H->cv_begin(CV_W, CV_H, C_BLACK);
+    if (t >= 900u)                              /* the rays, turning */
+        for (k = 0; k < 12u; k++) {
+            float a = (float)k * (1.0f / 12.0f) + (float)t * 0.00006f, fx, fy;
+            a -= (float)(int32_t)a;
+            fx = fsin1(wrap1(a + 0.25f));
+            fy = fsin1(a);
+            H->cv_line(120, 50 + yoff, 120 + (int32_t)(fx * 200.0f), 50 + yoff + (int32_t)(fy * 200.0f),
+                       dimc(FLOOR_C[(k + t / 200u) & 15u], t < 1500u ? 1u + (t - 900u) / 200u : 4u));
+        }
+    for (y = 0; y < CV_H; y++) {                /* the shell, coming down */
+        int32_t hw = shell_hw[y], x0 = 120 - hw, cy = y + yoff;
+        if (!hw || cy < 0 || cy >= CV_H) continue;
+        H->cv_rect(x0, cy, 2 * hw, 1, shell_c[y][0]);
+        H->cv_rect(x0 + 4, cy, 2 * hw - 8, 1, shell_c[y][1]);
+        if (y > 6 && y < 88) H->cv_rect(x0 + hw / 3, cy, hw / 6 + 2, 1, shell_c[y][2]);
+    }
+    H->cv_rect(VX - 4, VY - 4 + yoff, VC * 4 + 8, VR * 4 + 8, C_BLACK);
+    for (r = 0; r < VR; r++) for (c = 0; c < VC; c++) led[r][c] = 0;
+    if (t < 1700u) {                            /* a scan across the visor */
+        int32_t sc = (int32_t)((t / 18u) % (2u * VC));
+        if (sc >= VC) sc = 2 * VC - 1 - sc;
+        for (r = 0; r < VR; r++)
+            for (c = sc - 3; c <= sc; c++)
+                if (c >= 0 && c < VC) { led[r][c] = (uint8_t)(8 - 2 * (sc - c)); led_c[r][c] = C_RED; }
+    } else if (t < 2800u) {                     /* RO - BO - TI - QUE */
+        static const float SYL_V[4] = {1.0f, 1.0f, 4.0f, 3.0f};
+        uint32_t i = (t - 1700u) / 260u, ph = (t - 1700u) % 260u;
+        float open = i < 4u ? fsin1((float)ph * (0.5f / 260.0f)) : 0.0f;
+        visor_mouth(SYL_V[i < 4u ? i : 3u], open);
+    } else                                      /* the rainbow wave */
+        for (c = 0; c < VC; c++) {
+            float a = (float)c * (1.0f / 23.0f) + (float)t * 0.0012f, w;
+            a -= (float)(int32_t)a;
+            w = fsin1(a);
+            int32_t h = 6 + (int32_t)(w * 5.0f);
+            for (r = VR - 1; r >= VR - h && r >= 0; r--) { led[r][c] = 8; led_c[r][c] = FLOOR_C[((uint32_t)c / 3u + t / 60u) & 15u]; }
+        }
+    for (r = 0; r < VR; r++)
+        for (c = 0; c < VC; c++) {
+            uint32_t q = led[r][c];
+            int32_t yy = VY + r * 4 + yoff;
+            if ((r == 0 || r == VR - 1) && (c == 0 || c == VC - 1)) continue;
+            if (yy < 0 || yy + 3 > CV_H) continue;
+            H->cv_rect(VX + c * 4, yy, 3, 3, q ? dimc(led_c[r][c], q) : HB_RGB(34, 6, 6));
+        }
+    H->cv_blit(0, 36);
+}
+static void intro_draw(uint32_t full)
+{
+    uint32_t t = H->ms() - t_intro, i;
+    static const char NAME[] = "ROBOTIQUE";
+    /* the sound */
+    if (t >= 600u && !(intro_stage & 1u)) {
+        intro_stage |= 1u;
+        for (i = 0; i < 6u; i++) push(EV_ON, INTRO_CHORD[i], 96);
+    }
+    if (t >= 600u && t < 3450u) {
+        uint32_t cut = 4u + (uint32_t)(82.0f * ease((float)(t - 600u) / 2800.0f));
+        if (cut != P.cutoff) { P.cutoff = (uint8_t)cut; patch_rev++; }
+    }
+    if (t >= 3450u && !(intro_stage & 2u)) {
+        intro_stage |= 2u;
+        push(EV_KICK, 0, 0);
+        for (i = 0; i < 6u; i++) push(EV_OFF, INTRO_CHORD[i], 0);
+    }
+    if (t >= 3800u) { intro_end(); return; }
+    if (full) { H->fill(0, 0, 240, 240, C_BLACK); intro_letters = 0; intro_stage &= 3u; }
+    if (t < 700u) {                             /* the line wakes up */
+        int32_t w = (int32_t)(200.0f * ease((float)t / 650.0f)), yc = 36 + VY + VR * 2;
+        H->fill(0, yc - 3, 240, 7, C_BLACK);
+        H->fill(120 - w / 2 - 6, yc - 1, w + 12, 3, HB_RGB(90, 10, 10));
+        H->fill(120 - w / 2, yc, w, 1, C_RED);
+        return;
+    }
+    if (t >= 3450u && t < 3600u) {              /* the flash */
+        if (!(intro_stage & 4u)) { intro_stage |= 4u; H->fill(0, 0, 240, 240, C_WHITE); }
+        return;
+    }
+    if (t >= 3600u) {
+        if (!(intro_stage & 8u)) { intro_stage |= 8u; H->fill(0, 0, 240, 240, C_BLACK); }
+        return;
+    }
+    if (t - t_frame < 33u && !full) return;
+    t_frame = t;
+    intro_canvas(t);
+    /* the name, a letter a syllable's quarter */
+    if (t >= 1700u) {
+        uint32_t n = (t - 1700u) / 110u + 1u, gold = t >= 2900u;
+        int32_t x0 = 120 - H->text_w(1, NAME) / 2;
+        if (n > 9u) n = 9u;
+        if (gold && !(intro_stage & 16u)) { intro_stage |= 16u; intro_letters = 0; }
+        for (; intro_letters < n; intro_letters++) {
+            char pre[10], one[2];
+            for (i = 0; i < intro_letters; i++) pre[i] = NAME[i];
+            pre[intro_letters] = 0;
+            one[0] = NAME[intro_letters];
+            one[1] = 0;
+            H->text(x0 + (intro_letters ? H->text_w(1, pre) : 0), 142, 40, 1, one,
+                    gold ? C_GOLD : FLOOR_C[(intro_letters * 2u) & 15u], 0);
+        }
+    }
+    if (t >= 3000u && !(intro_stage & 32u)) {
+        intro_stage |= 32u;
+        H->text(0, 180, 240, 0, "FRENCH TOUCH ROBOT SYNTH", C_GREY, 1);
+    }
+    if (t >= 2900u)                             /* the floor, from the middle out */
+        for (i = 0; i < 16u; i++) {
+            int32_t d = (int32_t)i * 2 - 15;
+            uint32_t lit = (uint32_t)(d < 0 ? -d : d) <= (t - 2900u) / 20u;
+            H->fill((int32_t)i * 15, 208, 14, 14, lit ? dimc(FLOOR_C[(i + t / 80u) & 15u], 8u) : C_BLACK);
+        }
+    /* the lights: a chase along the keys while the chord rises */
+    for (i = 0; i < 27u; i++) H->led(HB_LED_KEY(i), ((t / 45u) % 27u) == i || ((t / 45u + 13u) % 27u) == i ? 1u : 0u);
+    for (i = 0; i < 14u; i++) if (i != HB_BTN_SEL && i != HB_BTN_HOME) H->led(i, ((t / 120u) + i) % 4u == 0u ? 1u : 0u);
+}
+
 static void draw(uint32_t full)
 {
     uint32_t now = H->ms(), info;
+    if (intro_on) { intro_draw(full); return; }
     hb_key0(H, (int32_t)(53u + 12u * set.oct) - 24);
     if (full) { H->fill(0, 0, 240, 240, C_BLACK); drawn_head = drawn_page = drawn_info = drawn_step = ~0u; t_frame = 0; }
     if (drawn_head != set.preset + (patch_rev << 8)) { drawn_head = set.preset + (patch_rev << 8); draw_head(); }
@@ -1064,6 +1216,10 @@ static void key_play(uint32_t note, uint32_t vel) { push(vel ? EV_ON : EV_OFF, n
 static void ui(uint32_t ev, int32_t arg)
 {
     uint32_t id = HB_EV_ID(ev);
+    if (intro_on) {                             /* the opening: anything pressed or turned skips it */
+        if (HB_EV_KIND(ev) == HB_EV_BTN_DOWN || HB_EV_KIND(ev) == HB_EV_KEY_DOWN || HB_EV_KIND(ev) == HB_EV_ENC) intro_end();
+        return;
+    }
     switch (HB_EV_KIND(ev)) {
     case HB_EV_KEY_DOWN: key_down(id, (uint32_t)arg); return;
     case HB_EV_KEY_UP: key_up(id); return;
@@ -1123,6 +1279,7 @@ static void ui(uint32_t ev, int32_t arg)
 }
 static void midi(uint32_t st, uint32_t d1, uint32_t d2)
 {
+    if (intro_on && (st & 0xF0u) == 0x90u && d2) intro_end();   /* (not from the audio interrupt: notes come in the main loop) */
     switch (st & 0xF0u) {
     case 0x90: push(d2 ? EV_ON : EV_OFF, d1 & 127u, d2); break;
     case 0x80: push(EV_OFF, d1 & 127u, 0); break;
@@ -1180,9 +1337,18 @@ static int init(const hb_host_t *h)
     derive();
     derived_rev = patch_rev;
     run = 0; hold = 0; n_held = 0; n_phys = 0; dirty = 0;
-    helmet_gold = ~0u;
     t_name = H->ms();
     show_name();
+    /* the opening plays its own sound, then hands the synth back its own */
+    shell_colours(1u);                          /* the opening's helmet is gold */
+    intro_on = 1;
+    intro_stage = 0;
+    intro_letters = 0;
+    t_intro = H->ms();
+    t_frame = 0;
+    P = INTRO;
+    D.arp = ARP_OFF;
+    patch_rev++;
     H->log("robotique: ready");
     return 0;
 }

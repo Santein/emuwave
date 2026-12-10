@@ -7,7 +7,7 @@
  "license": "GPL-3.0-only",
  "voices": "6 (poly), or 1 (mono with glide)",
  "description": "A French-touch robot synth: a Juno-style six-voice synth through one big resonant filter, a talk box that sings U O A E I, phaser, chorus, drive and the side-chain pump, an arpeggiator (disco octaves, chord stabs) and a 909-style beat. Its helmet's visor talks.",
- "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
+ "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the thirteen). Edits are kept by themselves.",
  "tags": ["synth", "poly", "vocoder", "filter house", "beat", "arpeggio"],
  "accent": "#ecba48",
  "screenshot": "screen_robotique.png"

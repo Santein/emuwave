@@ -14,6 +14,11 @@ compressor pumping on the kick, talk boxes and vocoders), not any one record.
 - **The screen**: a helmet whose LED visor talks (the mouth follows the vowel), shows the voices as bars or scrolls
   the sound's name; a disco floor lights up with the steps. Gold and chrome helmets take turns
 
+**The opening** (about 4 s, each time ROBOTIQUE starts; any key, button or knob skips it): a red line wakes up
+where the visor will be, the gold helmet comes down with light rays turning behind it while a chord rises out of a
+closed filter, the robot says its name (the mouth shapes RO-BO-TI-QUE as the letters appear), the visor turns to a
+rainbow wave and the disco floor lights from the middle out, then a kick, a white flash, and the synth.
+
 | Button | Page | KNOB1 | KNOB2 | KNOB3 | KNOB4 |
 | --- | --- | --- | --- | --- | --- |
 | EDIT | OSC | WAVE | DETUNE | SUB | GLIDE (0 = poly) |
