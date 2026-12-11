@@ -1,0 +1,14 @@
+{
+ "title": "Nastro",
+ "module": "NASTRO",
+ "by": "Emuwave",
+ "kind": "ambient",
+ "version": "1",
+ "license": "GPL-3.0-only",
+ "voices": "6 (poly), and the tape loop",
+ "description": "A tape-loop instrument: a 1970s reel-to-reel deck that records what you play (FM piano, felt piano, organ, tape strings or a music-box bell) into a 7.3-second loop and plays it round while you layer more on. WEAR ages the tape every pass: the top end goes, hiss creeps in, the sound drops out here and there. FREEZE, REVERSE, HALF SPEED, wow and flutter, a tape echo; the joystick runs the tape faster or slower. It boots with the deck in the afternoon sun.",
+ "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). The loop itself is not kept.",
+ "tags": ["tape", "looper", "lo-fi", "ambient", "electric piano"],
+ "accent": "#e27a3a",
+ "screenshot": "screen_nastro.png"
+}
