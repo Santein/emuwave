@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* EFFIN GUITARS' picture: the guitar of the Money For Nothing visual, 360 x 240 in 16 colours (two pixels a
+/* EFFIN GUITARS' picture: a painted electric guitar, 360 x 240 in 16 colours (two pixels a
  * byte, the left one in the high nibble), the zones that light up, their neon, and the edge points the arcs
  * jump between. Made by art/make_art.py from art/guitar_source.png: do not edit. */
 #define ART_W 360

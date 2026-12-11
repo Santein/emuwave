@@ -28,11 +28,11 @@ rainbow wave and the disco floor lights from the middle out, the whole picture h
 | FX | FX | PHASER | CHORUS | DRIVE | PUMP |
 | SEQ | BEAT | ARP | TEMPO | KICK | PERC |
 
-Twelve sounds on PRESETS: FILTER DISCO, ROBOT VOX, TALK SOLO, ACID FUNK, OCTAVE DISCO, SEQUENCE 77, DIGI SOLO,
-HELMET BRASS, PHASE CHORDS, CRUNCH RIFF, STRINGS 79, PYRAMID; then USER 1-4 (SAVE stores the sound there).
+Thirteen sounds on PRESETS: FILTER DISCO, ROBOT VOX, TALK SOLO, ACID FUNK, OCTAVE DISCO, SEQUENCE 77, DIGI SOLO,
+HELMET BRASS, PHASE CHORDS, CRUNCH RIFF, STRINGS 79, PYRAMID, LA BOUCHE; then USER 1-4 (SAVE stores the sound there).
 MIDI: CC 1 vowel, CC 74 cutoff, CC 71 reso, CC 64 hold, CC 7 volume, PC the sound; MIDI clock and start/stop run the beat.
 
-`demo.wav` is the emulator playing all twelve (a chord, a riff, then the beat) at the FM-1's own 240 MHz.
+`demo.wav` is the emulator playing the first twelve (a chord, a riff, then the beat) at the FM-1's own 240 MHz.
 
 Build: `tools/build_instrument.sh robotique` (JieLi's toolchain, Docker on a Mac), then `python3 tools/build_carts.py`
 and rebuild the app. It is a regular fm1-dock module, so `robotique.dock` also installs on a real FM-1 with

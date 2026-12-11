@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Turns the guitar painting of the Money For Nothing visual into effin_art.h: what EFFIN GUITARS draws on the FM-1.
+"""Turns the guitar painting into effin_art.h: what EFFIN GUITARS draws on the FM-1.
 
 The painting (guitar.png, flat posterised areas) goes down to 360 x 240 in 16 colours, four bits a pixel, so it
-lives in the module's flash (43 KB) and the FM-1 reads it in place. As in the video, the colours are grouped into
+lives in the module's flash (43 KB) and the FM-1 reads it in place. The colours are grouped into
 "zones" that light up in neon, the darkest one (the background) never; the points with the strongest edges are where
 the electric arcs jump between.
 
@@ -35,7 +35,7 @@ def kmeans(x, k, w, it=30, seed=1):
 
 
 def neon(r, g, b):
-    """the zone's colour lit: its hue, saturated and bright (greys become cyan), as the video's boostCol"""
+    """the zone's colour lit: its hue, saturated and bright (greys become cyan), in neon"""
     mx, mn = max(r, g, b), min(r, g, b)
     h = 0.0
     if mx != mn:
@@ -75,7 +75,7 @@ def main():
     for zi, j in enumerate(order):
         zone_of[lab == j] = zi
     neons = [neon(*cz[j]) for j in order]
-    # the edge points: strong luminance edges, brighter ones first (the video's edgePts)
+    # the edge points: strong luminance edges, brighter ones first (where the arcs jump)
     L = (0.3 * pal[px][..., 0] + 0.59 * pal[px][..., 1] + 0.11 * pal[px][..., 2]) / 255.0
     gx = np.zeros_like(L); gy = np.zeros_like(L)
     gx[:, 1:-1] = L[:, 2:] - L[:, :-2]
@@ -98,7 +98,7 @@ def main():
     packed = (px[:, 0::2] << 4 | px[:, 1::2]).astype(np.uint8).ravel()
     out = [
         "/* SPDX-License-Identifier: GPL-3.0-only */",
-        "/* EFFIN GUITARS' picture: the guitar of the Money For Nothing visual, 360 x 240 in 16 colours (two pixels a",
+        "/* EFFIN GUITARS' picture: a painted electric guitar, 360 x 240 in 16 colours (two pixels a",
         " * byte, the left one in the high nibble), the zones that light up, their neon, and the edge points the arcs",
         " * jump between. Made by art/make_art.py from art/guitar_source.png: do not edit. */",
         f"#define ART_W {W}", f"#define ART_H {H}", f"#define ART_NZ {NZ}", f"#define ART_NE {NE}",

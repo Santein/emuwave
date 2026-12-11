@@ -1,7 +1,7 @@
 # EFFIN GUITARS
 
-An electric guitar for the FM-1 (an fm1-dock module), made for Emuwave. It opens on the guitar of the Money For
-Nothing visual: the painting lights up zone by zone with the lick it plays, electric arcs run over it, then the title
+An electric guitar for the FM-1 (an fm1-dock module), made for Emuwave. It opens on a painted electric guitar:
+the painting lights up zone by zone with the lick it plays, electric arcs run over it, then the title
 drops in on the big chord. Any key skips it.
 
 - **Six strings**: plucked-string models (a delay line a period long, a loop filter, the pick's shape and where it

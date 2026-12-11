@@ -23,7 +23,7 @@
  * MIDI: notes, the pitch wheel (+-2), CC 1 vibrato, CC 4 / CC 11 the wah pedal, CC 64 let ring, CC 7 volume,
  * channel pressure vibrato, PC the style.
  *
- * The screen: at power-on the guitar of the Money For Nothing visual lights up zone by zone with the lick it plays,
+ * The screen: at power-on a painted electric guitar lights up zone by zone with the lick it plays,
  * electric arcs run over it, then EFFIN GUITARS (any key skips it). Then the guitar again, lit by the notes, with
  * arcs as hot as the gain, the bend, and the pedalboard.
  *
