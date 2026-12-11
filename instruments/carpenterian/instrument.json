@@ -1,0 +1,14 @@
+{
+ "title": "Carpenterian",
+ "module": "CARPENTERIAN",
+ "by": "Emuwave",
+ "kind": "analog",
+ "version": "1",
+ "license": "GPL-3.0-only",
+ "voices": "8 (poly), and the pulse",
+ "description": "A night synthesizer in the manner of the one-man horror and action scores of the late seventies and eighties: an eight-voice polysynth of detuned saws, squares and PWM with a piano doubling every note, a slow resonant filter and analog drift; THE PULSE, a sequenced bass or piano ostinato under the lowest key you hold (eighths, sixteenths, octaves, 3+2 in 5/4, half-steps, gallops); DMX-style drums (heartbeat, ticking clock, stalk, march, drive); the STINGER, a jump-scare cluster with a boom; a big dark hall, an echo and a chorus. It opens with its title coming at you out of the black, and a foggy street at night that your notes light like headlights.",
+ "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
+ "tags": ["polysynth", "horror", "film score", "5/4", "sequencer", "drums"],
+ "accent": "#ff6418",
+ "screenshot": "screen_carpenterian.png"
+}
