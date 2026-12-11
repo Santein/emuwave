@@ -1,0 +1,14 @@
+{
+ "title": "KILT",
+ "module": "KILT",
+ "by": "Emuwave",
+ "kind": "analog",
+ "version": "1",
+ "license": "GPL-3.0-only",
+ "voices": "1 chanter (up to 4 pipers in unison), and 3 drones",
+ "description": "The Highland bagpipes: a bright, nasal chanter (or up to four pipers) over two tenor drones and a bass drone, on the pipe scale (just against the drones, with the flat high G) or chromatic; the gracenotes a piper plays between notes (G, D, E, doublings, strikes, birls, or AUTO by the interval); drones that strike in with a groan and die with the famous moan; WIND on ALGORITHM and the keys' pressure, gusts and a big gust on SELECT; a pipe band (snare rolls, tenor and bass drum) in march, jig, strathspey, reel, slow air and retreat; a glen's reverb. It opens with a red tartan kilt whose apron opens on its name, then the wind blows the kilt about in the glen, all the way up to the heart-print boxers. Twelve presets, twelve tartans.",
+ "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
+ "tags": ["bagpipes", "drones", "gracenotes", "pipe band", "scottish", "drums"],
+ "accent": "#d0182c",
+ "screenshot": "screen_kilt.png"
+}
