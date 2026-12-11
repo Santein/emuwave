@@ -29,7 +29,7 @@ the FM-1 is in the bag.
 
 ## Highlights
 
-- **40 instruments, one click each**: M-VAVE's stock FM synth, every synth in the [fm1-dock](https://github.com/joakimeriksson/fm1-dock) catalog and four of Emuwave's own: ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE and TOKYO TWILIGHT.
+- **42 instruments, one click each**: M-VAVE's stock FM synth, every synth in the [fm1-dock](https://github.com/joakimeriksson/fm1-dock) catalog and six of Emuwave's own: ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, TOKYO TWILIGHT, CARPENTERIAN and COSMIQUE.
 - **The real thing**: the original firmware on an emulated FM-1, down to the screen, the keys and the eight effects.
 - **Made for the Akai MPK Mini**: knobs, pads, keys, joystick and sustain mapped out of the box, with MIDI learn for everything.
 - **Two ways to run it**: in Chrome or Edge (nothing to install), or as a native Mac app at the FM-1's own 240 MHz.
@@ -39,6 +39,8 @@ the FM-1 is in the bag.
 
 <table>
   <tr>
+    <td align="center"><img src="app/shots/screen_cosmique.png" width="120"><br><b>COSMIQUE</b><br><sub>Emuwave</sub></td>
+    <td align="center"><img src="app/shots/screen_carpenterian.png" width="120"><br><b>CARPENTERIAN</b><br><sub>Emuwave</sub></td>
     <td align="center"><img src="app/shots/screen_citypop.png" width="120"><br><b>TOKYO TWILIGHT</b><br><sub>Emuwave</sub></td>
     <td align="center"><img src="app/shots/screen_effin.png" width="120"><br><b>EFFIN GUITARS</b><br><sub>Emuwave</sub></td>
     <td align="center"><img src="app/shots/screen_gigique.png" width="120"><br><b>LA DISCO GIGIQUE</b><br><sub>Emuwave</sub></td>
@@ -65,7 +67,7 @@ the FM-1 is in the bag.
 | Kind | Instruments |
 | --- | --- |
 | **Stock** | FM-1 Stock V15, M-VAVE's DX7-style FM synth, as the FM-1 ships (it listens on MIDI channel 2; Emuwave moves your keys there) |
-| **Analog** | ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
+| **Analog** | COSMIQUE, CARPENTERIAN, ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
 | **Digital** | FM-1 SID, GATOR, FM6, ARTIHIVE, VECTOR37 (with its wavetable pack), ESQ-1 |
 | **Keys** | TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
 | **Ambient** | AMB-1, FoMni, MONK-1, DUB-1, Niagara Drift |
@@ -214,6 +216,11 @@ synth (see `instruments/robotique/README.md`). **EFFIN GUITARS** is an electric 
 pickups, a pedalboard, an amp and a cab, with ALGORITHM as the bend (see `instruments/effin/README.md`). **LA DISCO GIGIQUE** is Italodisco: a supersaw polysynth, an AUTO
 BASS that runs Hi-NRG lines under your lowest key, an arpeggiator, LinnDrum and Simmons-style drums and a mirror-ball
 opening (see `instruments/gigique/`). **TOKYO TWILIGHT** is Japanese City Pop: a DX-style FM electric piano, one-key ninth and
-thirteenth chords, a slapping FM auto bass and LinnDrum-style grooves (see `instruments/citypop/README.md`). `tools/build_instrument.sh NAME` compiles one (it needs JieLi's
+thirteenth chords, a slapping FM auto bass and LinnDrum-style grooves (see `instruments/citypop/README.md`). **CARPENTERIAN** is the
+night synthesizer of the one-man horror scores: detuned Prophet-style pads with a piano on top, THE PULSE (a sequenced
+bass or piano ostinato in 4/4, 5/4 or 6/8), heartbeat and march drums, a jump-scare STINGER and a big dark hall (see
+`instruments/carpenterian/README.md`). **COSMIQUE** is space disco: a string machine with an ensemble and a phaser, a whistling
+lead that sings the top note, a sequenced octave bass, twinkling STARS, four-on-the-floor drums with the syndrum's pew and
+a LIFTOFF riser (see `instruments/cosmique/README.md`). `tools/build_instrument.sh NAME` compiles one (it needs JieLi's
 toolchain, `vendor/fm1-dock/tools/get_toolchain.sh`, and Docker on a Mac); `tools/build_carts.py` puts every
 instrument with an `instrument.json` at the top of the library.
