@@ -26,7 +26,7 @@ cx = x
 for ch in "EMUWAVE":
     d.text((cx, 92), ch, font=title, fill="#e9ebf1")
     cx += d.textlength(ch, font=title) + 14
-d.text((x + 4, 222), "The FM-1 sound station: 39 synths on the real firmware", font=sub, fill="#7b93ff")
+d.text((x + 4, 222), "The FM-1 sound station", font=sub, fill="#7b93ff")
 d.text((x + 4, 266), "Mac app  ·  browser  ·  Akai MPK Mini", font=small, fill="#80848f")
 
 shots = ["citypop", "effin", "gigique", "robotique", "fm106", "prophet"]
