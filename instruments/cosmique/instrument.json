@@ -1,0 +1,14 @@
+{
+ "title": "Cosmique",
+ "module": "COSMIQUE",
+ "by": "Emuwave",
+ "kind": "analog",
+ "version": "1",
+ "license": "GPL-3.0-only",
+ "voices": "8 (poly), the lead, the bass and the stars",
+ "description": "A space disco machine, in the manner of the late-seventies records that sent a string machine and a sequenced bass into orbit: an eight-voice orchestra (STRINGS, BRASS, GLASS, VOX) with 16' and 4' layers, a three-phase ENSEMBLE and a resonant filter; THE LEAD, a whistling synth that sings the top note you hold, with glide and a late vibrato; THE BASS, a sequenced line under the lowest key (octaves, sequence, gallop, off-beat, orbit, pedal); STARS, a bell twinkling your notes two octaves up; four-on-the-floor drums with the syndrum's pew; LIFTOFF, a riser into a boom and a laser; a phaser, a ping-pong echo and a hall the size of space. It opens at warp speed, COSMIQUE in chrome, and a ringed planet, a mirror ball and a neon floor that lights up under your notes.",
+ "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
+ "tags": ["polysynth", "space disco", "string machine", "bass line", "drums", "lead"],
+ "accent": "#b45cff",
+ "screenshot": "screen_cosmique.png"
+}
