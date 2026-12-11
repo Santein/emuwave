@@ -156,6 +156,35 @@
    "module": "LA DISCO GIGIQUE"
   },
   {
+   "id": "hollyjolly",
+   "title": "Holly Jolly Xmas",
+   "by": "Emuwave",
+   "kind": "keys",
+   "description": "A machine to write Christmas songs on: an eight-voice orchestra (CELESTA, CHOIR, STRINGS, BRASS, church ORGAN) with 16' and 4' layers, an ensemble and a resonant filter; one-key chords (MAJOR, MAJ6, MAJ7, DOM7, MINOR); THE TOP, a flute, a glockenspiel or the chimes singing the top note you hold; THE BASS, a line under the lowest key (oom-pah, walking, polka, boogie, octaves, pedal) that hears a minor chord; SNOW, a celesta twinkling your notes two octaves up; a beat of sleigh bells, hooves and brushes (SLEIGH, JINGLE, ROCKIN and SWING with the eighths swung, WALTZ in three, MARCH); MAGIC, a whip crack and a bell tree; an old record's crackle, a warm valve drive, an echo and a church. It opens in the snow with Jingle Bells, over a painted Christmas village whose windows and tree lights glow under your notes.",
+   "voices": "8 (poly), the top voice, the bass and the snow",
+   "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
+   "tags": [
+    "christmas",
+    "celesta",
+    "sleigh bells",
+    "bass line",
+    "drums",
+    "chords"
+   ],
+   "accent": "#e8333a",
+   "version": "1",
+   "original": "",
+   "license": "GPL-3.0-only",
+   "package": "firmware/fm1-dock-1.1.2.fwsc",
+   "script": "carts/hollyjolly.txt",
+   "builtin": false,
+   "own": true,
+   "shot": "shots/screen_hollyjolly.png",
+   "effects": true,
+   "flash": "carts/hollyjolly.flash",
+   "module": "HOLLY JOLLY XMAS"
+  },
+  {
    "id": "kilt",
    "title": "KILT",
    "by": "Emuwave",

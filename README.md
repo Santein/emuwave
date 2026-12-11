@@ -29,7 +29,7 @@ the FM-1 is in the bag.
 
 ## Highlights
 
-- **42 instruments, one click each**: M-VAVE's stock FM synth, every synth in the [fm1-dock](https://github.com/joakimeriksson/fm1-dock) catalog and six of Emuwave's own: ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, TOKYO TWILIGHT, CARPENTERIAN and COSMIQUE.
+- **43 instruments, one click each**: M-VAVE's stock FM synth, every synth in the [fm1-dock](https://github.com/joakimeriksson/fm1-dock) catalog and seven of Emuwave's own: ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, TOKYO TWILIGHT, CARPENTERIAN, COSMIQUE and HOLLY JOLLY XMAS.
 - **The real thing**: the original firmware on an emulated FM-1, down to the screen, the keys and the eight effects.
 - **Made for the Akai MPK Mini**: knobs, pads, keys, joystick and sustain mapped out of the box, with MIDI learn for everything.
 - **Two ways to run it**: in Chrome or Edge (nothing to install), or as a native Mac app at the FM-1's own 240 MHz.
@@ -39,6 +39,7 @@ the FM-1 is in the bag.
 
 <table>
   <tr>
+    <td align="center"><img src="app/shots/screen_hollyjolly.png" width="120"><br><b>HOLLY JOLLY XMAS</b><br><sub>Emuwave</sub></td>
     <td align="center"><img src="app/shots/screen_cosmique.png" width="120"><br><b>COSMIQUE</b><br><sub>Emuwave</sub></td>
     <td align="center"><img src="app/shots/screen_carpenterian.png" width="120"><br><b>CARPENTERIAN</b><br><sub>Emuwave</sub></td>
     <td align="center"><img src="app/shots/screen_citypop.png" width="120"><br><b>TOKYO TWILIGHT</b><br><sub>Emuwave</sub></td>
@@ -69,7 +70,7 @@ the FM-1 is in the bag.
 | **Stock** | FM-1 Stock V15, M-VAVE's DX7-style FM synth, as the FM-1 ships (it listens on MIDI channel 2; Emuwave moves your keys there) |
 | **Analog** | COSMIQUE, CARPENTERIAN, ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
 | **Digital** | FM-1 SID, GATOR, FM6, ARTIHIVE, VECTOR37 (with its wavetable pack), ESQ-1 |
-| **Keys** | TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
+| **Keys** | HOLLY JOLLY XMAS, TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
 | **Ambient** | AMB-1, FoMni, MONK-1, DUB-1, Niagara Drift |
 | **Utility** | SINE |
 
@@ -221,6 +222,9 @@ night synthesizer of the one-man horror scores: detuned Prophet-style pads with 
 bass or piano ostinato in 4/4, 5/4 or 6/8), heartbeat and march drums, a jump-scare STINGER and a big dark hall (see
 `instruments/carpenterian/README.md`). **COSMIQUE** is space disco: a string machine with an ensemble and a phaser, a whistling
 lead that sings the top note, a sequenced octave bass, twinkling STARS, four-on-the-floor drums with the syndrum's pew and
-a LIFTOFF riser (see `instruments/cosmique/README.md`). `tools/build_instrument.sh NAME` compiles one (it needs JieLi's
+a LIFTOFF riser (see `instruments/cosmique/README.md`). **HOLLY JOLLY XMAS** is for writing Christmas songs: celesta, choir,
+strings, brass and church organ with one-key chords, a glockenspiel or chimes on the top note, an oom-pah, walking or
+boogie bass, sleigh-bell beats (one a waltz, two swung) and MAGIC, a whip crack and a bell tree (see
+`instruments/hollyjolly/README.md`). `tools/build_instrument.sh NAME` compiles one (it needs JieLi's
 toolchain, `vendor/fm1-dock/tools/get_toolchain.sh`, and Docker on a Mac); `tools/build_carts.py` puts every
 instrument with an `instrument.json` at the top of the library.
