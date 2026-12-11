@@ -15,9 +15,9 @@
   <a href="https://github.com/Santein/emuwave/releases/latest/download/Emuwave.dmg"><b>⬇ Download for Mac</b></a> (Apple silicon)
 </p>
 
-<p align="center">
-  <img src="docs/media/hero.png" alt="Emuwave playing FM-106, a Juno-106 for the FM-1: the panel, the MPK Mini mapping and the sound library">
-</p>
+https://github.com/user-attachments/assets/8fa2e9b0-7387-404c-8d8c-b24f5444836f
+
+<p align="center"><sub>Emuwave's own seven instruments in 85 seconds, recorded straight from the emulator: the real firmware's sound and screen. <a href="docs/media/emuwave-demo.mp4">Download the video</a>.</sub></p>
 
 Emuwave turns your computer into an FM-1 sound station. It doesn't imitate the sounds: it boots the **real
 firmware** on an emulated FM-1 chip ([fm1-emu](https://github.com/joakimeriksson/fm1-emu)), so every synth sounds,
@@ -26,6 +26,10 @@ your MPK Mini, your computer keyboard or the panel itself.
 
 No FM-1? Hear what the community has built for it. Have one? Try a synth before you flash it, or keep playing when
 the FM-1 is in the bag.
+
+<p align="center">
+  <img src="docs/media/hero.png" alt="Emuwave playing FM-106, a Juno-106 for the FM-1: the panel, the MPK Mini mapping and the sound library">
+</p>
 
 ## Highlights
 
