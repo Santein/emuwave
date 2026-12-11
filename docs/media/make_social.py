@@ -29,7 +29,7 @@ for ch in "EMUWAVE":
 d.text((x + 4, 222), "The FM-1 sound station", font=sub, fill="#7b93ff")
 d.text((x + 4, 266), "Mac app  ·  browser  ·  Akai MPK Mini", font=small, fill="#80848f")
 
-shots = ["citypop", "effin", "gigique", "robotique", "fm106", "prophet"]
+shots = ["citypop", "effin", "gigique", "robotique", "cosmique", "kilt"]
 size, gap = 172, 22
 total = len(shots) * size + (len(shots) - 1) * gap
 sx = (W - total) // 2
