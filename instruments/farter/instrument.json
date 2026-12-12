@@ -1,0 +1,14 @@
+{
+ "title": "HARDER BETTER FARTER STRONGER",
+ "module": "FARTER",
+ "by": "Emuwave",
+ "kind": "analog",
+ "version": "1",
+ "license": "GPL-3.0-only",
+ "voices": "4 (poly), or 1 gliding; the fart machine",
+ "description": "A fart synthesizer, every fart played and none sampled: a flap of air pulses (TIGHT), jittered and rattling, through a resonant body (TONE, CHEEKS), with breath (AIR: all the way up for silent but deadly), wet crackles and bubbles (WET), FLUTTER, a pressure that pushes in, runs out of LUNGS and SPUTTERS away, a pitch along a SHAPE (rise, fall, arch, wobble, drunk), BRAAP drive and a SIZE from XS to XXL; rooms (open, bathroom tiles, the tub, a leather chair, a church); a fart machine beat (kick, slap, squeak) and STUTTER, which chops the held farts in time. Press a key harder and it farts harder; SELECT turns the bend, the SCL button lets one rip at random. It opens on electric blue, pink, coral, zebra and halftone blobs that part on HARDER, BETTER, FARTER, STRONGER, a fart a word; then a pink pair of cheeks puffs a cloud out with every note. Twelve presets, from FARTIE to STRONGER.",
+ "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
+ "tags": ["fart", "comedy", "noise", "drum machine", "stutter", "whoopee"],
+ "accent": "#f88cb6",
+ "screenshot": "screen_farter.png"
+}
