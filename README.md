@@ -188,7 +188,21 @@ git -C vendor/fm1-dock pull && python3 tools/build_carts.py
 ```
 
 `tools/build_carts.py` uses fm1-dock's own deploy layout (`tools/tryit.py`). The emulator in `app/engine/` was built
-from fm1-emu (`vendor/fm1-emu`, `web/build.sh`). ROBOTIQUE's source is in `instruments/robotique/`.
+from fm1-emu (`vendor/fm1-emu`, `web/build.sh`).
+
+Emuwave's own instruments are in `instruments/<name>/` (`tools/build_instrument.sh <name>` builds one), and each is
+also its own repository, with its source, its licence and the built `.dock` in a release, so it installs on a real
+FM-1 with fm1-dock without Emuwave:
+[ROBOTIQUE](https://github.com/Santein/fm1-robotique) ·
+[EFFIN GUITARS](https://github.com/Santein/fm1-effin) ·
+[LA DISCO GIGIQUE](https://github.com/Santein/fm1-gigique) ·
+[TOKYO TWILIGHT](https://github.com/Santein/fm1-citypop) ·
+[CARPENTERIAN](https://github.com/Santein/fm1-carpenterian) ·
+[COSMIQUE](https://github.com/Santein/fm1-cosmique) ·
+[HOLLY JOLLY XMAS](https://github.com/Santein/fm1-hollyjolly) ·
+[KILT](https://github.com/Santein/fm1-kilt) ·
+[NASTRO](https://github.com/Santein/fm1-nastro).
+`tools/push_instruments.sh` pushes a change made here to them (`RELEASE=1` also releases a new version).
 
 ## Contributing
 

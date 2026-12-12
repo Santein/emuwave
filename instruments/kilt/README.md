@@ -57,6 +57,37 @@ The glen was painted with ChatGPT's image generator (`art/kilt_source.png`); `ar
 to 360 x 240 in 16 colours as `kilt_art.h`. The kilt, the piper and the logo are drawn in code, so every
 tartan (its sett, mirrored, woven as a 2/2 twill) works on the kilt.
 
-Build: `tools/build_instrument.sh kilt` (JieLi's toolchain, Docker on a Mac), then `python3 tools/build_carts.py`
-and rebuild the app. It is a regular fm1-dock module, so `kilt.dock` also installs on a real FM-1 with fm1-dock's
-own tools (`vendor/fm1-dock/tools/dock.py deploy`).
+## Install it on an FM-1
+
+KILT is an [fm1-dock](https://github.com/joakimeriksson/fm1-dock) module: fm1-dock 1.1 or later has to be on the
+FM-1 first ([install it from its page](https://joakimeriksson.github.io/fm1-dock/#install), Chrome or Edge).
+
+1. Download `kilt.dock` from [the latest release](https://github.com/Santein/fm1-kilt/releases/latest).
+2. On [fm1-dock's page](https://joakimeriksson.github.io/fm1-dock/#console), connect the FM-1 over USB and drop
+   `kilt.dock` on the console's **Deploy a module**. Or from an fm1-dock checkout: `python3 tools/dock.py deploy kilt.dock`.
+3. Hold HOME on the FM-1 and pick KILT.
+
+So far it has been played in the emulator only (fm1-emu, the FM-1's own firmware on an emulated chip), not yet on a
+real FM-1 or an SMK-37. If you run it on one, please say how it went in an issue here.
+
+## Try it without an FM-1
+
+In [Emuwave](https://santein.github.io/emuwave/) (Chrome or Edge, nothing to install): pick KILT and press POWER.
+
+## Build
+
+With JieLi's toolchain (fm1-dock's `tools/get_toolchain.sh`; Docker on a Mac) and a checkout of fm1-dock:
+
+```bash
+./build.sh ~/src/fm1-dock      # -> kilt.dock
+```
+
+The picture: `python3 art/make_art.py` turns `art/`'s painting into `kilt_art.h` (only when it changes).
+
+This repository is also `instruments/kilt/` in [Emuwave](https://github.com/Santein/emuwave), where
+`tools/build_instrument.sh kilt` builds it and `python3 tools/build_carts.py` puts it in the app.
+
+## Licence
+
+GPL-3.0-only ([LICENSE](LICENSE)). Made by [Santein](https://github.com/Santein) for Emuwave, on Joakim Eriksson's
+fm1-dock.

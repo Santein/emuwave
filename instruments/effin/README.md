@@ -41,9 +41,7 @@ CC 7 volume, channel pressure vibrato, PC the style.
 In Emuwave's browser version, from the computer keyboard: `,` and `.` turn ALGORITHM (BEND), the left and right
 arrows SELECT (WAH), up and down PRESETS.
 
-## On a real FM-1
-
-`effin.dock` is a regular fm1-dock module: `vendor/fm1-dock/tools/dock.py deploy` (or fm1-dock's page) installs it.
+## On the chip
 
 - 76 KB of flash (43 KB of it the picture, read in place) and 222 KB of the 272 KB of module RAM.
 - On the emulated FM-1 at 240 MHz it takes 15-23% of the chip while playing, 27% at most; with every pedal turned up
@@ -51,13 +49,40 @@ arrows SELECT (WAH), up and down PRESETS.
 - Settings go to flash only after 2 s without a change and when nothing is sounding, because a flash erase stops the
   sound.
 
-## Building
-
-```bash
-python3 instruments/effin/art/make_art.py   # only when the picture changes: art/guitar_source.png -> effin_art.h
-tools/build_instrument.sh effin
-python3 tools/build_carts.py
-```
-
 `demo.wav` is the intro and then all twelve styles (an open E chord strummed, a lick with a whole-step bend, palm-muted
 chugs). It was rendered by the same C code run natively on a Mac, not by the emulator.
+
+## Install it on an FM-1
+
+EFFIN GUITARS is an [fm1-dock](https://github.com/joakimeriksson/fm1-dock) module: fm1-dock 1.1 or later has to be on the
+FM-1 first ([install it from its page](https://joakimeriksson.github.io/fm1-dock/#install), Chrome or Edge).
+
+1. Download `effin.dock` from [the latest release](https://github.com/Santein/fm1-effin/releases/latest).
+2. On [fm1-dock's page](https://joakimeriksson.github.io/fm1-dock/#console), connect the FM-1 over USB and drop
+   `effin.dock` on the console's **Deploy a module**. Or from an fm1-dock checkout: `python3 tools/dock.py deploy effin.dock`.
+3. Hold HOME on the FM-1 and pick EFFIN GUITARS.
+
+So far it has been played in the emulator only (fm1-emu, the FM-1's own firmware on an emulated chip), not yet on a
+real FM-1 or an SMK-37. If you run it on one, please say how it went in an issue here.
+
+## Try it without an FM-1
+
+In [Emuwave](https://santein.github.io/emuwave/) (Chrome or Edge, nothing to install): pick EFFIN GUITARS and press POWER.
+
+## Build
+
+With JieLi's toolchain (fm1-dock's `tools/get_toolchain.sh`; Docker on a Mac) and a checkout of fm1-dock:
+
+```bash
+./build.sh ~/src/fm1-dock      # -> effin.dock
+```
+
+The picture: `python3 art/make_art.py` turns `art/`'s painting into `effin_art.h` (only when it changes).
+
+This repository is also `instruments/effin/` in [Emuwave](https://github.com/Santein/emuwave), where
+`tools/build_instrument.sh effin` builds it and `python3 tools/build_carts.py` puts it in the app.
+
+## Licence
+
+GPL-3.0-only ([LICENSE](LICENSE)). Made by [Santein](https://github.com/Santein) for Emuwave, on Joakim Eriksson's
+fm1-dock.

@@ -52,6 +52,37 @@ On the chip it takes 17-42% of the 240 MHz across the twelve sounds (ROCKIN TREE
 eight voices, is the heaviest; 44% at most, with the intro), measured with `-DHOLLY_PROFILE` in module.cfg's cflags,
 which prints render's share on the screen.
 
-Build: `tools/build_instrument.sh hollyjolly` (JieLi's toolchain, Docker on a Mac), then `python3 tools/build_carts.py`
-and rebuild the app. It is a regular fm1-dock module, so `hollyjolly.dock` also installs on a real FM-1 with
-fm1-dock's own tools (`vendor/fm1-dock/tools/dock.py deploy`).
+## Install it on an FM-1
+
+HOLLY JOLLY XMAS is an [fm1-dock](https://github.com/joakimeriksson/fm1-dock) module: fm1-dock 1.1 or later has to be on the
+FM-1 first ([install it from its page](https://joakimeriksson.github.io/fm1-dock/#install), Chrome or Edge).
+
+1. Download `hollyjolly.dock` from [the latest release](https://github.com/Santein/fm1-hollyjolly/releases/latest).
+2. On [fm1-dock's page](https://joakimeriksson.github.io/fm1-dock/#console), connect the FM-1 over USB and drop
+   `hollyjolly.dock` on the console's **Deploy a module**. Or from an fm1-dock checkout: `python3 tools/dock.py deploy hollyjolly.dock`.
+3. Hold HOME on the FM-1 and pick HOLLY JOLLY XMAS.
+
+So far it has been played in the emulator only (fm1-emu, the FM-1's own firmware on an emulated chip), not yet on a
+real FM-1 or an SMK-37. If you run it on one, please say how it went in an issue here.
+
+## Try it without an FM-1
+
+In [Emuwave](https://santein.github.io/emuwave/) (Chrome or Edge, nothing to install): pick HOLLY JOLLY XMAS and press POWER.
+
+## Build
+
+With JieLi's toolchain (fm1-dock's `tools/get_toolchain.sh`; Docker on a Mac) and a checkout of fm1-dock:
+
+```bash
+./build.sh ~/src/fm1-dock      # -> hollyjolly.dock
+```
+
+The picture: `python3 art/make_art.py` turns `art/`'s painting into `hollyjolly_art.h` (only when it changes).
+
+This repository is also `instruments/hollyjolly/` in [Emuwave](https://github.com/Santein/emuwave), where
+`tools/build_instrument.sh hollyjolly` builds it and `python3 tools/build_carts.py` puts it in the app.
+
+## Licence
+
+GPL-3.0-only ([LICENSE](LICENSE)). Made by [Santein](https://github.com/Santein) for Emuwave, on Joakim Eriksson's
+fm1-dock.
