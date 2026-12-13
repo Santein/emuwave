@@ -1,5 +1,7 @@
 # HARDER BETTER **FARTER** STRONGER
 
+**▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=farter)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-farter/releases/latest)**
+
 A fart synthesizer for the FM-1 (an fm1-dock module, FARTER in the module list), made for Emuwave. Every fart
 is played, not sampled, so every one comes out different.
 
@@ -81,7 +83,7 @@ real FM-1 or an SMK-37. If you run it on one, please say how it went in an issue
 
 ## Try it without an FM-1
 
-In [Emuwave](https://santein.github.io/emuwave/) (Chrome or Edge, nothing to install): pick HARDER BETTER FARTER
+In [Emuwave](https://santein.github.io/emuwave/?play=farter) (Chrome or Edge, nothing to install): pick HARDER BETTER FARTER
 STRONGER and press POWER.
 
 ## Build

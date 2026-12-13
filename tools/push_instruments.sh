@@ -17,6 +17,10 @@ for NAME in "$@"; do
   DIR="instruments/$NAME"
   REPO="$OWNER/fm1-$NAME"
   [ -f "$DIR/module.cfg" ] || { echo "$DIR: not an instrument" >&2; exit 1; }
+  PLAY="https://santein.github.io/emuwave/?play=$NAME"     # opens the web app on this instrument
+  # every repository opens on a way to play it at once: the README's banner under the title
+  grep -q "Try it now in Emuwave]($PLAY)" "$DIR/README.md" || {
+    echo "$DIR/README.md: under the title it needs  **▶ [Try it now in Emuwave]($PLAY)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/$REPO/releases/latest)**" >&2; exit 1; }
   if ! gh repo view "$REPO" >/dev/null 2>&1; then
     # "KILT: the Highland bagpipes for the FM-1 (an fm1-dock module), made for Emuwave." (the README's first line)
     DESC="$(python3 - "$DIR" <<'PY'
@@ -24,12 +28,12 @@ import json, re, sys
 from pathlib import Path
 d = Path(sys.argv[1])
 t = json.loads((d / "instrument.json").read_text())["title"].upper()
-s = (d / "README.md").read_text().split("\n")[2]
+s = next(p for p in (d / "README.md").read_text().split("\n\n")[1:] if not p.startswith("**")).split("\n")[0]
 s = re.sub(r"\[Emuwave\]\([^)]*\)", "Emuwave", s).split("made for Emuwave")[0] + "made for Emuwave."
 print(f"{t}: {s[0].lower()}{s[1:]}")
 PY
 )"
-    gh repo create "$REPO" --public --description "$DESC" --homepage "https://santein.github.io/emuwave/"
+    gh repo create "$REPO" --public --description "$DESC" --homepage "$PLAY"
     gh repo edit "$REPO" --add-topic fm1 --add-topic m-vave --add-topic fm1-dock --add-topic synthesizer \
       --add-topic emuwave >/dev/null
   fi
@@ -47,7 +51,7 @@ PY
 Drop \`$NAME.dock\` on the console's **Deploy a module** on [fm1-dock's page](https://joakimeriksson.github.io/fm1-dock/#console), or \`python3 tools/dock.py deploy $NAME.dock\` from an fm1-dock checkout. Then hold HOME and pick $TITLE.
 
 Built from this tag with \`./build.sh\`. Played in the emulator only so far: reports from a real FM-1 are welcome.
-Try it without an FM-1 in [Emuwave](https://santein.github.io/emuwave/)."
+Try it now without an FM-1 in [Emuwave]($PLAY)."
     fi
   fi
   echo "-> https://github.com/$REPO"

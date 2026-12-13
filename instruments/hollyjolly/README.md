@@ -1,5 +1,7 @@
 # HOLLY JOLLY XMAS
 
+**▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=hollyjolly)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-hollyjolly/releases/latest)**
+
 A Christmas machine for the FM-1 (an fm1-dock module), made for Emuwave: everything a Christmas song needs, under
 one hand. Hold a chord and you get an orchestra, a bass line under it, a bell on the top note, snow twinkling over it
 and sleigh bells on the beat. The patterns, presets and sounds are its own; the intro plays the refrain of Jingle Bells
@@ -67,7 +69,7 @@ real FM-1 or an SMK-37. If you run it on one, please say how it went in an issue
 
 ## Try it without an FM-1
 
-In [Emuwave](https://santein.github.io/emuwave/) (Chrome or Edge, nothing to install): pick HOLLY JOLLY XMAS and press POWER.
+In [Emuwave](https://santein.github.io/emuwave/?play=hollyjolly) (Chrome or Edge, nothing to install): pick HOLLY JOLLY XMAS and press POWER.
 
 ## Build
 

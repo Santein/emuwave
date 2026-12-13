@@ -1,5 +1,7 @@
 # EFFIN GUITARS
 
+**▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=effin)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-effin/releases/latest)**
+
 An electric guitar for the FM-1 (an fm1-dock module), made for Emuwave. It opens on a painted electric guitar:
 the painting lights up zone by zone with the lick it plays, electric arcs run over it, then the title
 drops in on the big chord. Any key skips it.
@@ -67,7 +69,7 @@ real FM-1 or an SMK-37. If you run it on one, please say how it went in an issue
 
 ## Try it without an FM-1
 
-In [Emuwave](https://santein.github.io/emuwave/) (Chrome or Edge, nothing to install): pick EFFIN GUITARS and press POWER.
+In [Emuwave](https://santein.github.io/emuwave/?play=effin) (Chrome or Edge, nothing to install): pick EFFIN GUITARS and press POWER.
 
 ## Build
 

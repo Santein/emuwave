@@ -11,7 +11,10 @@ const status = $("status");
 const lib = await (await fetch("library.json")).json();
 const entries = [lib.stock, ...lib.carts];
 const byId = new Map(entries.map((e) => [e.id, e]));
-let current = byId.get(stored("emuwave.cart")) || byId.get("cs1");
+// ?play=<id> (each instrument's own repository links here) opens on that instrument
+const asked = byId.get(new URLSearchParams(location.search).get("play"));
+let current = asked || byId.get(stored("emuwave.cart")) || byId.get("cs1");
+if (asked) store("emuwave.cart", asked.id);
 
 // ------------------------------------------------------------------ the panel (drawn by the emulator's own wasm)
 const wasm = await (await fetch("engine/fm1_web.wasm")).arrayBuffer();

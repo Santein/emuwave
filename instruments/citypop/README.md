@@ -1,5 +1,7 @@
 # TOKYO TWILIGHT
 
+**▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=citypop)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-citypop/releases/latest)**
+
 A Japanese City Pop machine for the FM-1 (an fm1-dock module), made for Emuwave. Inspired by the Tokyo records of
 the early eighties and the gear they were made on (a DX7's electric piano, slap bass, a LinnDrum, chorus on
 everything, chords with ninths and thirteenths in them), not any one record.
@@ -50,7 +52,7 @@ real FM-1 or an SMK-37. If you run it on one, please say how it went in an issue
 
 ## Try it without an FM-1
 
-In [Emuwave](https://santein.github.io/emuwave/) (Chrome or Edge, nothing to install): pick TOKYO TWILIGHT and press POWER.
+In [Emuwave](https://santein.github.io/emuwave/?play=citypop) (Chrome or Edge, nothing to install): pick TOKYO TWILIGHT and press POWER.
 
 ## Build
 

@@ -1,5 +1,7 @@
 # ROBOTIQUE
 
+**▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=robotique)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-robotique/releases/latest)**
+
 A French-touch robot synth for the FM-1 (an fm1-dock module), made for Emuwave. Inspired by late-90s Paris filter
 house and its robots: the gear those records were made on (a Juno-106, a TB-303, 909 drums, phasers, a cheap
 compressor pumping on the kick, talk boxes and vocoders), not any one record.
@@ -51,7 +53,7 @@ real FM-1 or an SMK-37. If you run it on one, please say how it went in an issue
 
 ## Try it without an FM-1
 
-In [Emuwave](https://santein.github.io/emuwave/) (Chrome or Edge, nothing to install): pick ROBOTIQUE and press POWER.
+In [Emuwave](https://santein.github.io/emuwave/?play=robotique) (Chrome or Edge, nothing to install): pick ROBOTIQUE and press POWER.
 
 ## Build
 

@@ -1,5 +1,7 @@
 # COSMIQUE
 
+**▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=cosmique)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-cosmique/releases/latest)**
+
 A space disco machine for the FM-1 (an fm1-dock module), made for Emuwave. Inspired by the late-seventies records
 that put a string machine, a sequenced octave bass and a whistling lead synth over a four-on-the-floor kick and sent
 it all into orbit. The gear and the habits, not any one record: every pattern, preset and the intro's music are its own.
@@ -61,7 +63,7 @@ real FM-1 or an SMK-37. If you run it on one, please say how it went in an issue
 
 ## Try it without an FM-1
 
-In [Emuwave](https://santein.github.io/emuwave/) (Chrome or Edge, nothing to install): pick COSMIQUE and press POWER.
+In [Emuwave](https://santein.github.io/emuwave/?play=cosmique) (Chrome or Edge, nothing to install): pick COSMIQUE and press POWER.
 
 ## Build
 
