@@ -2,7 +2,7 @@
 
 **▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=carpenterian)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-carpenterian/releases/latest)**
 
-<img src="screen_carpenterian.png" width="480" alt="CARPENTERIAN on the FM-1's screen">
+https://github.com/user-attachments/assets/8db4dd37-4367-40b1-918f-74d41d416ec8
 
 A night synthesizer for the FM-1 (an fm1-dock module), made for Emuwave. Inspired by the horror and action scores of
 the late seventies and eighties that one composer made alone at a polysynth: detuned saws and squares through a slow

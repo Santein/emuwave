@@ -2,7 +2,7 @@
 
 **▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=cosmique)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-cosmique/releases/latest)**
 
-<img src="screen_cosmique.png" width="480" alt="COSMIQUE on the FM-1's screen">
+https://github.com/user-attachments/assets/741f3624-dc07-42df-b40d-d309a0d6bb8f
 
 A space disco machine for the FM-1 (an fm1-dock module), made for Emuwave. Inspired by the late-seventies records
 that put a string machine, a sequenced octave bass and a whistling lead synth over a four-on-the-floor kick and sent

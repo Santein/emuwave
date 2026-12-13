@@ -21,9 +21,11 @@ for NAME in "$@"; do
   # every repository opens on a way to play it at once: the README's banner under the title
   grep -q "Try it now in Emuwave]($PLAY)" "$DIR/README.md" || {
     echo "$DIR/README.md: under the title it needs  **▶ [Try it now in Emuwave]($PLAY)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/$REPO/releases/latest)**" >&2; exit 1; }
-  # and shows the instrument's screen under that banner
-  [ -f "$DIR/screen_$NAME.png" ] && grep -q "<img src=\"screen_$NAME.png\"" "$DIR/README.md" || {
-    echo "$DIR/README.md: under the banner it needs  <img src=\"screen_$NAME.png\" width=\"480\" alt=\"<TITLE> on the FM-1's screen\">  (and the file itself)" >&2; exit 1; }
+  # and a clip of it playing under that banner (at most 15 s, landscape): GitHub plays a video in a README only from
+  # an upload of its own, so the clip goes in as a github.com/user-attachments/assets/... link on a line by itself
+  # (upload it by dropping it in any issue or comment box on github.com, then copy the link without posting)
+  grep -q '^https://github.com/user-attachments/assets/[0-9a-f-]*$' "$DIR/README.md" || {
+    echo "$DIR/README.md: under the banner it needs its clip: a github.com/user-attachments/assets/... video link on a line by itself" >&2; exit 1; }
   if ! gh repo view "$REPO" >/dev/null 2>&1; then
     # "KILT: the Highland bagpipes for the FM-1 (an fm1-dock module), made for Emuwave." (the README's first line)
     DESC="$(python3 - "$DIR" <<'PY'

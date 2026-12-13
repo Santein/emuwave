@@ -2,7 +2,7 @@
 
 **▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=farter)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-farter/releases/latest)**
 
-<img src="screen_farter.png" width="480" alt="HARDER BETTER FARTER STRONGER on the FM-1's screen">
+https://github.com/user-attachments/assets/8b7a309a-d591-4b9c-b330-df43f73a1572
 
 A fart synthesizer for the FM-1 (an fm1-dock module, FARTER in the module list), made for Emuwave. Every fart
 is played, not sampled, so every one comes out different.

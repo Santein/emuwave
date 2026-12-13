@@ -2,7 +2,7 @@
 
 **▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=citypop)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-citypop/releases/latest)**
 
-<img src="screen_citypop.png" width="480" alt="TOKYO TWILIGHT on the FM-1's screen">
+https://github.com/user-attachments/assets/ca75a455-c2aa-4e8a-b1b3-4cd099b79a1b
 
 A Japanese City Pop machine for the FM-1 (an fm1-dock module), made for Emuwave. Inspired by the Tokyo records of
 the early eighties and the gear they were made on (a DX7's electric piano, slap bass, a LinnDrum, chorus on

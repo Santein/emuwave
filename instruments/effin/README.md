@@ -2,7 +2,7 @@
 
 **▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=effin)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-effin/releases/latest)**
 
-<img src="screen_effin.png" width="480" alt="EFFIN GUITARS on the FM-1's screen">
+https://github.com/user-attachments/assets/a4fca25b-6ef2-41b7-a4ed-dbe8f6723b04
 
 An electric guitar for the FM-1 (an fm1-dock module), made for Emuwave. It opens on a painted electric guitar:
 the painting lights up zone by zone with the lick it plays, electric arcs run over it, then the title
