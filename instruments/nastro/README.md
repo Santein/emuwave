@@ -2,6 +2,8 @@
 
 **▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=nastro)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-nastro/releases/latest)**
 
+<img src="screen_nastro.png" width="480" alt="NASTRO on the FM-1's screen">
+
 A tape-loop instrument for the FM-1 (an fm1-dock module), made for Emuwave. A 1970s reel-to-reel deck on a desk in
 the afternoon sun: play the little synth, record it into a loop of tape, play over it or layer more on, and let the
 tape wear.

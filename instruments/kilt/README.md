@@ -2,6 +2,8 @@
 
 **▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=kilt)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-kilt/releases/latest)**
 
+<img src="screen_kilt.png" width="480" alt="KILT on the FM-1's screen">
+
 The Highland bagpipes for the FM-1 (an fm1-dock module), made for Emuwave. It works the way MONK-1 does: one
 voice, a character filling the screen, PRESETS picking the character (here, the tartan), ALGORITHM moving the
 thing that matters most (here, the WIND), and the knobs coming up over the picture when you touch something.
