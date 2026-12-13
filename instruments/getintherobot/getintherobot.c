@@ -32,7 +32,7 @@
  * The screen: a cockpit display. The sync ratio in big digits, a ring of segments filling with it, the power bar, a
  * heartbeat trace that races as the sync climbs; hazard stripes on alert, a hexagon shield, red and glitching when
  * berserk. It opens on the boarding sequence: the hatch, the fluid rising, the sync counting up, then GET IN, THE
- * ROBOT, SHINJI stamped in on three footsteps.
+ * ROBOT, SHINJI decoded letter by letter, as the cockpit computer reads them out.
  *
  * Nothing from any show or song is in it: the sounds, the beats and the pictures are its own.
  * Floats (single precision, the FPU's), no double, no libm. */
@@ -160,7 +160,7 @@ static struct {
 static float es, es_sm;                         /* the sync the sound has: the dial, the wheel, smoothed */
 static float sb;                                /* how berserk: 0 below 70 */
 
-enum { EV_ON = 1, EV_OFF, EV_ALLOFF, EV_RUN, EV_HOLD, EV_PRESS, EV_FX, EV_FXOFF, EV_RECHARGE };
+enum { EV_ON = 1, EV_OFF, EV_ALLOFF, EV_RUN, EV_HOLD, EV_PRESS, EV_FX, EV_FXOFF, EV_RECHARGE, EV_TICK };
 static struct { uint8_t k, a, b; } evq[64];
 static volatile uint32_t evw, evr;
 static void push(uint32_t k, uint32_t a, uint32_t b)
@@ -652,6 +652,7 @@ static void events(void)
             break;
         case EV_FX: if (!dead || a == FX_POWER) fx_start(a, b); break;
         case EV_FXOFF: fx_stop(a); break;
+        case EV_TICK: tick_ph = 0.0f; tick_amp = 0.2f + (float)a * 0.004f; break;
         case EV_RECHARGE:
             dead = 0; wind = 0.0f; batt = 1.0f;
             fx_start(FX_POWER, 1);
@@ -954,6 +955,7 @@ FI uint32_t nib(const uint8_t *m, int32_t w, int32_t x, int32_t y)
     return (x & 1) ? b & 15u : (uint32_t)b >> 4;
 }
 /* columns u0 .. u1 of word wi, scaled by z, its top left at (x0, ty0), into the strip's rows y0 .. y0 + rows */
+static uint32_t interlace;                     /* 1: draw the even rows only (a letter still coming in) */
 static void glyphs_rows(uint32_t wi, int32_t u0, int32_t u1, int32_t x0, int32_t ty0, float z, uint16_t col,
                         int32_t y0, int32_t rows)
 {
@@ -963,6 +965,7 @@ static void glyphs_rows(uint32_t wi, int32_t u0, int32_t u1, int32_t x0, int32_t
     if (y0 + rows <= ty0 || y0 >= ty0 + th) return;
     for (yy = 0; yy < rows; yy++) {
         int32_t y = y0 + yy, x, v = (int32_t)((float)(y - ty0) * iz);
+        if (interlace && (y & 1)) continue;
         uint16_t *o = strip + yy * 240;
         if (v < 0 || v >= w->h) continue;
         for (x = x0 < 0 ? 0 : x0; x < x0 + tw && x < 240; x++) {
@@ -1329,22 +1332,62 @@ static void leds(void)
  *   0.00  dark; hazard stripes slide in top and bottom; the capsule slides in (BOARD), and locks at 0.62
  *   0.70  the fluid rises from the foot of the screen, amber, bubbling
  *   2.10  contact: the ring fills and the sync counts up to 100, the heartbeat starts
- *   3.00  GET IN stamps down on a footstep; 3.55 THE ROBOT, on another; 4.15 SHINJI, big, on the third, with a
- *         brass chord, and the screen shakes
- *   5.40  the synth's own screen */
+ *   3.00  the computer reads the name out: each letter spins as green digits, then locks, a tick at a time, coming
+ *         in on every other line, a block cursor running ahead. GET IN, then THE ROBOT, then SHINJI, big: its last
+ *         letter locks on a footstep and a brass chord, it flashes and the screen shakes
+ *   5.90  the synth's own screen */
 #define T_LOCK 620u
 #define T_FILL 700u
 #define T_CONT 2100u
 #define T_GET 3000u
-#define T_ROB 3550u
-#define T_SHI 4150u
-#define T_END 5400u
+#define T_ROB 3450u
+#define T_SHI 4050u
+#define T_END 5900u
 static uint32_t intro_on, t_intro, intro_last;
-FI float stamp(uint32_t t, uint32_t t0)          /* a stamp: big, then down to its size */
+/* the three lines: their word, the letters (a space reads as nothing), where, when, how long each letter takes */
+typedef struct { uint8_t wi; const char *s; int16_t cx, cy; uint16_t t0, dt; uint16_t col; } line_t;
+static const line_t LINES[3] = {
+    {WD_GETIN, "GET IN", 120, 62, T_GET, 70, C_WHITE},
+    {WD_ROBOT, "THE ROBOT,", 120, 110, T_ROB, 55, C_WHITE},
+    {WD_SHINJI, "SHINJI", 120, 172, T_SHI, 90, C_ORANGE},
+};
+#define T_SHI_LOCK (T_SHI + 6u * 90u)
+/* one line, decoding: each letter shows as spinning digits from a little before its turn, locks at its turn, comes in
+ * on every other row for 60 ms; a block cursor sits on the next letter */
+static void decode_rows(const line_t *ln, uint32_t t, int32_t ox, int32_t oy, int32_t y0, int32_t rows)
 {
-    if (t < t0) return 0.0f;
-    if (t < t0 + 140u) return 1.8f - 0.8f * ease((float)(t - t0) / 140.0f);
-    return 1.0f;
+    const word_t *w = &WORDS[ln->wi];
+    int32_t x0 = ln->cx - w->w / 2 + ox, ty0 = ln->cy - w->h / 2 + oy, i, n = w->n;
+    float zd = (float)w->h / (float)W_DIG_H * 0.9f;
+    for (i = 0; i < n; i++) {
+        uint32_t lock = ln->t0 + (uint32_t)(i + 1) * ln->dt, show = ln->t0 + (uint32_t)i * ln->dt * 2u / 5u;
+        int32_t cw = w->xs[i + 1] - w->xs[i];
+        if (t < show) break;
+        if (t >= lock) {
+            interlace = t < lock + 60u;
+            glyphs_rows(ln->wi, w->xs[i], w->xs[i + 1], x0 + w->xs[i], ty0, 1.0f, ln->col, y0, rows);
+            interlace = 0;
+        } else if (ln->s[i] != ' ') {           /* spinning: a digit a frame, centred in the letter's cell */
+            uint32_t d = (t / 45u + (uint32_t)i * 7u) % 10u;
+            float zc = (float)cw * 0.92f / 34.0f < zd ? (float)cw * 0.92f / 34.0f : zd;   /* no wider than its letter */
+            int32_t dw = (int32_t)(34.0f * zc);
+            glyphs_rows(WD_DIG, W_DIG_X[d], W_DIG_X[d + 1u], x0 + w->xs[i] + (cw - dw) / 2,
+                        ty0 + (int32_t)((float)w->h * 0.95f - (float)W_DIG_H * zc), zc, C_GREEN, y0, rows);
+        }
+    }
+    /* the cursor: a block on the letter being read; when the line is read it blinks after it till the next starts */
+    {
+        uint32_t end = ln->t0 + (uint32_t)n * ln->dt, next = ln < &LINES[2] ? LINES[(ln - LINES) + 1].t0 : end;
+        int32_t k, cx0, yy, x;
+        if (t < ln->t0 || t >= next || (t >= end && ((t / 120u) & 1u))) return;
+        k = (int32_t)((t - ln->t0) / ln->dt);
+        cx0 = k < n ? x0 + w->xs[k] : x0 + w->w + 4;
+        for (yy = 0; yy < rows; yy++) {
+            int32_t y = y0 + yy;
+            if (y < ty0 + w->h - 6 || y >= ty0 + w->h) continue;
+            for (x = cx0; x < cx0 + 16 && x < 240; x++) if (x >= 0) strip[yy * 240 + x] = SW(C_GREEN);
+        }
+    }
 }
 static const patch_t INTRO = {66, 60, PL_CELLO, 35, 85, 40, 60, 40, 30, 60, 30, 0, 35, 25, 25, 10, SP_HANGAR, 35, 90, 85,
                               BT_AUTO, 96, 80, BA_OFF, "GET IN"};
@@ -1354,10 +1397,16 @@ static void intro_sounds(uint32_t from, uint32_t to)
 {
 #define CUE(ms) (from < (ms) && to >= (ms))
     if (CUE(1u)) push(EV_FX, FX_BOARD, 1);
-    if (CUE(T_GET)) push(EV_FX, FX_STEP, 1);
-    if (CUE(T_ROB)) push(EV_FX, FX_STEP, 0);
-    if (CUE(T_SHI)) { push(EV_FX, FX_STEP, 0); push(EV_ON, 36, 120); push(EV_ON, 43, 115); push(EV_ON, 48, 115); push(EV_ON, 51, 110); push(EV_ON, 55, 110); }
-    if (CUE(T_SHI + 900u)) { push(EV_OFF, 36, 0); push(EV_OFF, 43, 0); push(EV_OFF, 48, 0); push(EV_OFF, 51, 0); push(EV_OFF, 55, 0); }
+    {   /* a tick as each letter locks */
+        uint32_t l, i;
+        for (l = 0; l < 3u; l++)
+            for (i = 0; LINES[l].s[i]; i++) {
+                uint32_t at = LINES[l].t0 + (i + 1u) * LINES[l].dt;
+                if (LINES[l].s[i] != ' ' && at != T_SHI_LOCK && CUE(at)) push(EV_TICK, l * 30u + i * 4u, 0);
+            }
+    }
+    if (CUE(T_SHI_LOCK)) { push(EV_FX, FX_STEP, 0); push(EV_ON, 36, 120); push(EV_ON, 43, 115); push(EV_ON, 48, 115); push(EV_ON, 51, 110); push(EV_ON, 55, 110); }
+    if (CUE(T_SHI_LOCK + 900u)) { push(EV_OFF, 36, 0); push(EV_OFF, 43, 0); push(EV_OFF, 48, 0); push(EV_OFF, 51, 0); push(EV_OFF, 55, 0); }
 #undef CUE
 }
 static void intro_draw(uint32_t full)
@@ -1370,7 +1419,7 @@ static void intro_draw(uint32_t full)
     intro_last = t;
     if (!full && t - t_frame < 40u) return;
     t_frame = t;
-    if ((t >= T_GET && t < T_GET + 200u) || (t >= T_ROB && t < T_ROB + 200u) || (t >= T_SHI && t < T_SHI + 450u)) {
+    if (t >= T_SHI_LOCK && t < T_SHI_LOCK + 450u) {
         ox = (int32_t)(noise() * 6.0f);
         oy = (int32_t)(noise() * 6.0f);
     }
@@ -1409,9 +1458,14 @@ static void intro_draw(uint32_t full)
             }
         }
         if (t >= T_CONT && t < T_GET) number_rows((uint32_t)(cnt * 100.0f + 0.5f), 154, 84, 0.72f, C_GREEN, 1, y - oy, 16);
-        if (t >= T_GET) word_rows(WD_GETIN, 120 + ox, 62 + oy, stamp(t, T_GET), C_WHITE, y, 16);
-        if (t >= T_ROB) word_rows(WD_ROBOT, 120 + ox, 110 + oy, stamp(t, T_ROB), C_WHITE, y, 16);
-        if (t >= T_SHI) word_rows(WD_SHINJI, 120 + ox, 172 + oy, stamp(t, T_SHI), C_ORANGE, y, 16);
+        {
+            uint32_t l;
+            for (l = 0; l < 3u; l++) decode_rows(&LINES[l], t, ox, oy, y, 16);
+        }
+        if (t >= T_SHI_LOCK && t < T_SHI_LOCK + 90u) {   /* SHINJI locks: a flash */
+            int32_t i;
+            for (i = 0; i < 240 * 16; i++) strip[i] = SW(mixc(SW(strip[i]), C_WHITE, 9u));
+        }
         H->blit(0, y, 240, 16, strip);
     }
 }

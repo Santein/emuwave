@@ -52,10 +52,11 @@ Past 70 the picture goes red and starts to glitch, BERSERK flashing over it. A m
 stomp's footsteps shake it, BOARD fills it with fluid, POWER sweeps the ring round, SERVO turns it, LAUNCH streaks past.
 When the battery dies: NO POWER, a flat red line.
 
-**The opening** (about 5 s; any key, button or knob skips it): hazard stripes slide in, the capsule slides home and
-locks, amber fluid rises up the screen, bubbling. Contact: the ring fills and the sync counts up to 100. Then
-**GET IN** stamps down on a footstep, **THE ROBOT,** on another, and **SHINJI**, big and orange, on the third, with a
-brass chord, and the screen shakes.
+**The opening** (about 6 s; any key, button or knob skips it): hazard stripes slide in, the capsule slides home and
+locks, amber fluid rises up the screen, bubbling. Contact: the ring fills and the sync counts up to 100. Then the
+cockpit computer reads the name out, a letter at a time: each one spins as green digits, then locks with a tick and
+comes in on every other line, a block cursor running ahead. **GET IN**, **THE ROBOT,** and **SHINJI**, big and
+orange, whose last letter locks on a footstep and a brass chord: a flash, and the screen shakes.
 
 ## Install it on an FM-1
 
