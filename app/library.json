@@ -185,6 +185,34 @@
    "module": "GET IN THE ROBOT"
   },
   {
+   "id": "fuganotturna",
+   "title": "Night Drive",
+   "by": "Emuwave",
+   "kind": "analog",
+   "description": "An endless retrowave drive with a road built from four audio stems. SELECT, ALGORITHM and PRESETS each offer twenty positions. Choose a solo instrument or play all four stems with Stack, Split, Pulse or Call & Response. The LCD shows the current selection and its position on the dial.",
+   "voices": "Four stems, twenty synthesis engines, twenty presets, and four Ensemble layouts",
+   "save": "SAVE stores the current patch, the selected part and octave, and the last completed loop.",
+   "tags": [
+    "retrowave",
+    "synthwave",
+    "bass",
+    "drums",
+    "visualizer"
+   ],
+   "accent": "#fa527b",
+   "version": "1.5",
+   "original": "",
+   "license": "GPL-3.0-only",
+   "package": "firmware/fm1-dock-1.1.2.fwsc",
+   "script": "carts/fuganotturna.txt",
+   "builtin": false,
+   "own": true,
+   "shot": "shots/screen_fuganotturna.png",
+   "effects": true,
+   "flash": "carts/fuganotturna.flash",
+   "module": "NIGHT DRIVE"
+  },
+  {
    "id": "gigique",
    "title": "La Disco Gigique",
    "by": "Emuwave",

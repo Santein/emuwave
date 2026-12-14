@@ -1,0 +1,16 @@
+{
+ "title": "Night Drive",
+ "module": "NIGHT DRIVE",
+ "previousModule": "FUGA NOTTURNA",
+ "by": "Emuwave",
+ "kind": "analog",
+ "version": "1.5",
+ "saveVersion": 1,
+ "license": "GPL-3.0-only",
+ "voices": "Four stems, twenty synthesis engines, twenty presets, and four Ensemble layouts",
+ "description": "An endless retrowave drive with a road built from four audio stems. SELECT, ALGORITHM and PRESETS each offer twenty positions. Choose a solo instrument or play all four stems with Stack, Split, Pulse or Call & Response. The LCD shows the current selection and its position on the dial.",
+ "save": "SAVE stores the current patch, the selected part and octave, and the last completed loop.",
+ "tags": ["retrowave", "synthwave", "bass", "drums", "visualizer"],
+ "accent": "#fa527b",
+ "screenshot": "screen_fuganotturna.png"
+}
