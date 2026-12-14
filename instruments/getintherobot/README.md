@@ -2,7 +2,7 @@
 
 **▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=getintherobot)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-getintherobot/releases/latest)**
 
-<img src="screen_getintherobot.png" width="480" alt="GET IN THE ROBOT, SHINJI on the FM-1's screen">
+https://github.com/user-attachments/assets/57901457-cb48-45d5-a297-ce91c99831d3
 
 A giant-robot synthesizer for the FM-1 (an fm1-dock module, GET IN THE ROBOT in the module list), made for Emuwave.
 It isn't really about the robot. It's about getting a scared kid into the cockpit, so one dial runs it all: **SYNC**,

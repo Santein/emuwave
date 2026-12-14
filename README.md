@@ -202,7 +202,8 @@ FM-1 with fm1-dock without Emuwave:
 [HOLLY JOLLY XMAS](https://github.com/Santein/fm1-hollyjolly) ·
 [KILT](https://github.com/Santein/fm1-kilt) ·
 [NASTRO](https://github.com/Santein/fm1-nastro) ·
-[HARDER BETTER FARTER STRONGER](https://github.com/Santein/fm1-farter).
+[HARDER BETTER FARTER STRONGER](https://github.com/Santein/fm1-farter) ·
+[GET IN THE ROBOT, SHINJI](https://github.com/Santein/fm1-getintherobot).
 `tools/push_instruments.sh` pushes a change made here to them (`RELEASE=1` also releases a new version).
 
 ## Contributing
