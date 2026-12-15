@@ -3,7 +3,7 @@
  "module": "LA DISCO GIGIQUE",
  "by": "Emuwave",
  "kind": "analog",
- "version": "1",
+ "version": "2",
  "license": "GPL-3.0-only",
  "voices": "6 (poly), or 1 (mono with glide), and the auto bass",
  "description": "An Italodisco machine: a six-voice supersaw polysynth, an auto bass with octave, gallop and Hi-NRG lines, an arpeggiator, LinnDrum and Simmons drums, chorus and echo.",

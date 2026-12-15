@@ -3,7 +3,7 @@
  "module": "CARPENTERIAN",
  "by": "Emuwave",
  "kind": "analog",
- "version": "1",
+ "version": "2",
  "license": "GPL-3.0-only",
  "voices": "8 (poly), and the pulse",
  "description": "A night synth in the manner of the late-seventies horror and action scores: eight detuned voices doubled by a piano, a pulsing ostinato under your lowest key, DMX-style drums.",
