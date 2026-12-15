@@ -1,0 +1,21 @@
+{
+ "title": "Walk of Life",
+ "module": "WALK OF LIFE",
+ "by": "Emuwave",
+ "kind": "keys",
+ "version": "1",
+ "license": "GPL-3.0-only",
+ "voices": "four walkers: a bass, 6 plucked strings, 4 FM bells, a pad (7 voices, shared with your chord), and footsteps",
+ "description": "A generative garden. Four walkers play loops that slowly change by themselves. Hold a key or a chord to set the harmony, then steer the walk with four knobs.",
+ "more": "ROOTS (a bass), PETALS (plucked strings), STARS (FM bells, on a loop of twenty sixteenths that drifts against the bar) and CLOUDS (a pad) each walk a loop of cells; each time round, some cells are born again near their neighbours. GROWTH sets how many cells sound, MUTATION how fast they change, SEASON the register and brightness, WIND the swing, the space and the wind itself. Notes you play from middle C up are written into the PETALS' loop. FREEZE (REC) stops the change, LEAP (SEL) shakes every loop once, NEW SEED (SEQ) grows another garden, and the same seed always grows the same one. Eight scales, three orchestras (GARDEN, NIGHT, GLASS), four places (MEADOW, WOODS, VALLEY, CAVE), footsteps on the beat. The screen is the landscape they walk: trees, flowers, stars and clouds grow where the notes fall.",
+ "save": "Press SAVE: the scene and its garden as it is now go into a USER slot (PRESETS past the ten). Changes are kept by themselves.",
+ "tags": [
+  "generative",
+  "ambient",
+  "poly",
+  "fm",
+  "physical model"
+ ],
+ "accent": "#8fd46a",
+ "screenshot": "screen_walkoflife.png"
+}

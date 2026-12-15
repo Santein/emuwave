@@ -357,6 +357,34 @@
    "module": "ROBOTIQUE"
   },
   {
+   "id": "walkoflife",
+   "title": "Walk of Life",
+   "by": "Emuwave",
+   "kind": "keys",
+   "description": "A generative garden. Four walkers play loops that slowly change by themselves. Hold a key or a chord to set the harmony, then steer the walk with four knobs.",
+   "voices": "four walkers: a bass, 6 plucked strings, 4 FM bells, a pad (7 voices, shared with your chord), and footsteps",
+   "save": "Press SAVE: the scene and its garden as it is now go into a USER slot (PRESETS past the ten). Changes are kept by themselves.",
+   "tags": [
+    "generative",
+    "ambient",
+    "poly",
+    "fm",
+    "physical model"
+   ],
+   "accent": "#8fd46a",
+   "version": "1",
+   "original": "",
+   "license": "GPL-3.0-only",
+   "package": "firmware/fm1-dock-1.1.2.fwsc",
+   "script": "carts/walkoflife.txt",
+   "builtin": false,
+   "own": true,
+   "shot": "shots/screen_walkoflife.png",
+   "effects": true,
+   "flash": "carts/walkoflife.flash",
+   "module": "WALK OF LIFE"
+  },
+  {
    "id": "cs1",
    "title": "CS-1",
    "by": "twochannels",
