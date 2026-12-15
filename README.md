@@ -74,7 +74,7 @@ the FM-1 is in the bag.
 | **Stock** | FM-1 Stock V15, M-VAVE's DX7-style FM synth, as the FM-1 ships (it listens on MIDI channel 2; Emuwave moves your keys there) |
 | **Analog** | COSMIQUE, CARPENTERIAN, ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
 | **Digital** | FM-1 SID, GATOR, FM6, ARTIHIVE, VECTOR37 (with its wavetable pack), ESQ-1 |
-| **Keys** | HOLLY JOLLY XMAS, TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
+| **Keys** | A DAMN FINE CUP OF SYNTHS, PAZZIATE PAZZIÀ PAZZIATATÀ, HOLLY JOLLY XMAS, TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
 | **Ambient** | WALK OF LIFE, AMB-1, FoMni, MONK-1, DUB-1, Niagara Drift |
 | **Utility** | SINE |
 
@@ -203,7 +203,10 @@ FM-1 with fm1-dock without Emuwave:
 [KILT](https://github.com/Santein/fm1-kilt) ·
 [NASTRO](https://github.com/Santein/fm1-nastro) ·
 [HARDER BETTER FARTER STRONGER](https://github.com/Santein/fm1-farter) ·
-[GET IN THE ROBOT, SHINJI](https://github.com/Santein/fm1-getintherobot).
+[GET IN THE ROBOT, SHINJI](https://github.com/Santein/fm1-getintherobot) ·
+[PAZZIATE PAZZIÀ PAZZIATATÀ](https://github.com/Santein/fm1-pazziate) ·
+[A DAMN FINE CUP OF SYNTHS](https://github.com/Santein/fm1-damnfine) ·
+[WALK OF LIFE](https://github.com/Santein/fm1-walkoflife).
 `tools/push_instruments.sh` pushes a change made here to them (`RELEASE=1` also releases a new version).
 
 ## Contributing
@@ -245,9 +248,15 @@ lead that sings the top note, a sequenced octave bass, twinkling STARS, four-on-
 a LIFTOFF riser (see `instruments/cosmique/README.md`). **HOLLY JOLLY XMAS** is for writing Christmas songs: celesta, choir,
 strings, brass and church organ with one-key chords, a glockenspiel or chimes on the top note, an oom-pah, walking or
 boogie bass, sleigh-bell beats (one a waltz, two swung) and MAGIC, a whip crack and a bell tree (see
-`instruments/hollyjolly/README.md`). **WALK OF LIFE** is generative: four
+`instruments/hollyjolly/README.md`). **PAZZIATE PAZZIÀ PAZZIATATÀ** is a street band on the keys: the right hand plays the tune on a mandolin, a singing
+voice, an accordion, a clarinet, a barrel piano or a violin; a key under middle C sets the key and the band comes in.
+Four knobs are four musicians (the guitar and bass, a second mandolin, the tammorra, the madness), FINALE ends the
+piece and PAZZIATA makes the band run away (see `instruments/pazziate/README.md`). **A DAMN FINE CUP OF SYNTHS** is an unofficial fan
+tribute to the mood of Twin Peaks: thirteen rooms, each its own instrument, with a slow dream pad under every chord,
+a band, the room's air and a tape; SCL plays each room's event (see `instruments/damnfine/README.md`). **WALK OF LIFE** is generative: four
 walkers (a bass, plucked strings, FM bells, a pad) play loops that change slowly by themselves over the key or chord
 you hold; GROWTH, MUTATION, SEASON and WIND steer them, the same seed always grows the same garden, and the screen is
-the landscape they cross (see `instruments/walkoflife/README.md`). `tools/build_instrument.sh NAME` compiles one (it needs JieLi's
+the landscape they cross (see `instruments/walkoflife/README.md`).
+`tools/build_instrument.sh NAME` compiles one (it needs JieLi's
 toolchain, `vendor/fm1-dock/tools/get_toolchain.sh`, and Docker on a Mac); `tools/build_carts.py` puts every
 instrument with an `instrument.json` at the top of the library.

@@ -1,0 +1,15 @@
+{
+ "title": "A Damn Fine Cup of Synths",
+ "module": "DAMN FINE CUP OF SYNTHS",
+ "by": "Emuwave",
+ "kind": "keys",
+ "version": "1",
+ "license": "GPL-3.0-only",
+ "voices": "8 (poly), the dream's 8, the bass",
+ "description": "An unofficial fan tribute to the mood of Twin Peaks: thirteen rooms, each its own instrument, a dream pad under every chord, a band, the room's air and a tape.",
+ "more": "A dream of a small town in the pines, in eight scenes, each with its own band, light and event. THE FALLS, the opening: a deep baritone twang with slow synth strings blooming out of it (SCL: the falls roar up); DIANE, an electric piano off a pocket tape recorder, and GREAT NORTHERN, the hotel's drawbar organ with its turning speaker (SCL stops the tape and rewinds it); DOUBLE R, the diner's vibraphone, and CHERRY PIE, a cool clarinet over finger snaps (SCL pours a cup of coffee); ONE EYED JACK, a smoky reed section, and HIGH STAKES, a muted trumpet (SCL spins the roulette); RED ROOM and BACKWARDS, where every note plays backwards (SCL makes the lights fail); ROADHOUSE, a baritone guitar drowned in tremolo, and SLOW DANCE, a lap steel sliding into its notes (SCL kicks the amp's springs); JUST YOU, soft high voices singing with a clean guitar under each (SCL: a duet, a darker voice an octave down); GHOSTWOOD, dark strings and the wind, and THE LOG, a hollow log struck (SCL: an owl). PICK has the room pick your chord in time; one-key chords (MIN9, MAJ7, MINMAJ7, SUS2, LYDIAN); tremolo, a flicker that makes the lights and the sound fail, tape, echo, a big room. It opens on red curtains that part on a painted room with a zigzag floor, to a slow minor ballad of its own; then the curtains move in a draft and light up under your notes, the lamp breathes with the sound, the floor rolls on the beat, and water falls through the gap in the curtains.",
+ "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the fourteen). Edits are kept by themselves.",
+ "tags": ["dream jazz", "tremolo guitar", "synth strings", "voices", "backwards", "tape", "drums"],
+ "accent": "#c8221e",
+ "screenshot": "screen_damnfine.png"
+}

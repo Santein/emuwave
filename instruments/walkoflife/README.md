@@ -2,6 +2,8 @@
 
 **▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=walkoflife)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-walkoflife/releases/latest)**
 
+https://github.com/user-attachments/assets/ea8e7bfc-7f5e-4533-ae1d-9196d8a57306
+
 <img src="screen_walkoflife.png" width="480" alt="Walk of Life on the FM-1's screen: a spring landscape with hills, trees, flowers, stars and clouds, four small walkers on a path, and under it four rows of cells, one for each walker's loop">
 
 A generative garden on your FM-1 (an fm1-dock module), made for Emuwave.

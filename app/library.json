@@ -28,7 +28,7 @@
     "drums"
    ],
    "accent": "#ff6418",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -58,7 +58,7 @@
     "drums"
    ],
    "accent": "#3cdcd7",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -88,7 +88,7 @@
     "lead"
    ],
    "accent": "#b45cff",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -99,6 +99,37 @@
    "effects": true,
    "flash": "carts/cosmique.flash",
    "module": "COSMIQUE"
+  },
+  {
+   "id": "damnfine",
+   "title": "A Damn Fine Cup of Synths",
+   "by": "Emuwave",
+   "kind": "keys",
+   "description": "An unofficial fan tribute to the mood of Twin Peaks: thirteen rooms, each its own instrument, a dream pad under every chord, a band, the room's air and a tape.",
+   "more": "A dream of a small town in the pines, in eight scenes, each with its own band, light and event. THE FALLS, the opening: a deep baritone twang with slow synth strings blooming out of it (SCL: the falls roar up); DIANE, an electric piano off a pocket tape recorder, and GREAT NORTHERN, the hotel's drawbar organ with its turning speaker (SCL stops the tape and rewinds it); DOUBLE R, the diner's vibraphone, and CHERRY PIE, a cool clarinet over finger snaps (SCL pours a cup of coffee); ONE EYED JACK, a smoky reed section, and HIGH STAKES, a muted trumpet (SCL spins the roulette); RED ROOM and BACKWARDS, where every note plays backwards (SCL makes the lights fail); ROADHOUSE, a baritone guitar drowned in tremolo, and SLOW DANCE, a lap steel sliding into its notes (SCL kicks the amp's springs); JUST YOU, soft high voices singing with a clean guitar under each (SCL: a duet, a darker voice an octave down); GHOSTWOOD, dark strings and the wind, and THE LOG, a hollow log struck (SCL: an owl). PICK has the room pick your chord in time; one-key chords (MIN9, MAJ7, MINMAJ7, SUS2, LYDIAN); tremolo, a flicker that makes the lights and the sound fail, tape, echo, a big room. It opens on red curtains that part on a painted room with a zigzag floor, to a slow minor ballad of its own; then the curtains move in a draft and light up under your notes, the lamp breathes with the sound, the floor rolls on the beat, and water falls through the gap in the curtains.",
+   "voices": "8 (poly), the dream's 8, the bass",
+   "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the fourteen). Edits are kept by themselves.",
+   "tags": [
+    "dream jazz",
+    "tremolo guitar",
+    "synth strings",
+    "voices",
+    "backwards",
+    "tape",
+    "drums"
+   ],
+   "accent": "#c8221e",
+   "version": "1",
+   "original": "",
+   "license": "GPL-3.0-only",
+   "package": "firmware/fm1-dock-1.1.2.fwsc",
+   "script": "carts/damnfine.txt",
+   "builtin": false,
+   "own": true,
+   "shot": "shots/screen_damnfine.png",
+   "effects": true,
+   "flash": "carts/damnfine.flash",
+   "module": "DAMN FINE CUP OF SYNTHS"
   },
   {
    "id": "effin",
@@ -118,7 +149,7 @@
     "amp"
    ],
    "accent": "#ff5a28",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -148,7 +179,7 @@
     "whoopee"
    ],
    "accent": "#f88cb6",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -207,7 +238,7 @@
     "march"
    ],
    "accent": "#ff7600",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -237,7 +268,7 @@
     "arpeggiator"
    ],
    "accent": "#ff3caa",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -267,7 +298,7 @@
     "chords"
    ],
    "accent": "#e8333a",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -297,7 +328,7 @@
     "drums"
    ],
    "accent": "#d0182c",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -326,7 +357,7 @@
     "electric piano"
    ],
    "accent": "#e27a3a",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -337,6 +368,37 @@
    "effects": true,
    "flash": "carts/nastro.flash",
    "module": "NASTRO"
+  },
+  {
+   "id": "pazziate",
+   "title": "Pazziate Pazzi\u00e0 Pazziatat\u00e0",
+   "by": "Emuwave",
+   "kind": "keys",
+   "description": "A Neapolitan street band on your keys: your right hand plays the tune on mandolin, voice, accordion, clarinet, piano or violin, and four knobs bring the band in.",
+   "more": "The tune plays on the MANDOLINO, the CANTO (a singing voice), the FISARMONICA, the CLARINETTO, the PIANINO or the VIOLINO. A key under middle C sets the key and the band comes in. The four knobs are four musicians: the CHITARRA with the bass, the SECONDA (a second mandolin that sings a third under you), the TAMMORRA with the castanets, and PAZZIA, the madness. They play the style's own chords: TARANTELLA, TAMMURRIATA, CANZONE, SERENATA, VALZER, MARCIA and NEOMELODICO. FINALE ends the piece: ta-ta-ta-TA. PAZZIATA makes the band run faster and faster, then end. Or play the chords yourself.",
+   "voices": "8 (poly; the canto and the clarinet one at a time), and a band of four: guitar and bass, a second mandolin, the percussion, the madness",
+   "save": "Press SAVE: the scene goes into a USER slot (PRESETS past the fourteen). Changes are kept by themselves.",
+   "tags": [
+    "street band",
+    "mandolin",
+    "tarantella",
+    "voice",
+    "tammorra",
+    "accordion",
+    "clarinet"
+   ],
+   "accent": "#5aaaeb",
+   "version": "1",
+   "original": "",
+   "license": "GPL-3.0-only",
+   "package": "firmware/fm1-dock-1.1.2.fwsc",
+   "script": "carts/pazziate.txt",
+   "builtin": false,
+   "own": true,
+   "shot": "shots/screen_pazziate.png",
+   "effects": true,
+   "flash": "carts/pazziate.flash",
+   "module": "PAZZIATE PAZZIA"
   },
   {
    "id": "robotique",
@@ -356,7 +418,7 @@
     "arpeggiator"
    ],
    "accent": "#ecba48",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",

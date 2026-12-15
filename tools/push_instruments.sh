@@ -33,7 +33,7 @@ import json, re, sys
 from pathlib import Path
 d = Path(sys.argv[1])
 t = json.loads((d / "instrument.json").read_text())["title"].upper()
-s = next(p for p in (d / "README.md").read_text().split("\n\n")[1:] if not p.startswith("**")).split("\n")[0]
+s = next(p for p in (d / "README.md").read_text().split("\n\n")[1:] if not p.startswith(("**", "https://", "<img"))).split("\n")[0]
 s = re.sub(r"\[Emuwave\]\([^)]*\)", "Emuwave", s).split("made for Emuwave")[0] + "made for Emuwave."
 print(f"{t}: {s[0].lower()}{s[1:]}")
 PY

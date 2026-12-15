@@ -1,0 +1,15 @@
+{
+ "title": "Pazziate Pazzià Pazziatatà",
+ "module": "PAZZIATE PAZZIA",
+ "by": "Emuwave",
+ "kind": "keys",
+ "version": "1",
+ "license": "GPL-3.0-only",
+ "voices": "8 (poly; the canto and the clarinet one at a time), and a band of four: guitar and bass, a second mandolin, the percussion, the madness",
+ "description": "A Neapolitan street band on your keys: your right hand plays the tune on mandolin, voice, accordion, clarinet, piano or violin, and four knobs bring the band in.",
+ "more": "The tune plays on the MANDOLINO, the CANTO (a singing voice), the FISARMONICA, the CLARINETTO, the PIANINO or the VIOLINO. A key under middle C sets the key and the band comes in. The four knobs are four musicians: the CHITARRA with the bass, the SECONDA (a second mandolin that sings a third under you), the TAMMORRA with the castanets, and PAZZIA, the madness. They play the style's own chords: TARANTELLA, TAMMURRIATA, CANZONE, SERENATA, VALZER, MARCIA and NEOMELODICO. FINALE ends the piece: ta-ta-ta-TA. PAZZIATA makes the band run faster and faster, then end. Or play the chords yourself.",
+ "save": "Press SAVE: the scene goes into a USER slot (PRESETS past the fourteen). Changes are kept by themselves.",
+ "tags": ["street band", "mandolin", "tarantella", "voice", "tammorra", "accordion", "clarinet"],
+ "accent": "#5aaaeb",
+ "screenshot": "screen_pazziate.png"
+}
