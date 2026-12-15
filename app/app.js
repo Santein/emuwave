@@ -317,7 +317,7 @@ $("search").oninput = renderCards;
 function renderCards() {
   const q = $("search").value.trim().toLowerCase();
   $("cards").replaceChildren(...entries
-    .filter((e) => (kind === "all" || e.kind === kind) && (!q || `${e.title} ${e.by} ${e.description} ${(e.tags || []).join(" ")}`.toLowerCase().includes(q)))
+    .filter((e) => (kind === "all" || e.kind === kind) && (!q || `${e.title} ${e.by} ${e.description} ${e.more || ""} ${(e.tags || []).join(" ")}`.toLowerCase().includes(q)))
     .map((e) => {
       const c = document.createElement("button");
       c.className = `card${e === current ? " on" : ""}`;
@@ -345,6 +345,7 @@ function showAbout() {
   const p = (cls, html) => { const el = document.createElement("p"); if (cls) el.className = cls; el.innerHTML = html; txt.append(el); };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   p("", esc(current.description));
+  if (current.more) p("", esc(current.more));
   if (current.voices) p("meta", `<b>Voices</b> ${esc(current.voices)}`);
   if (current.save) p("meta", `<b>Saving</b> ${esc(current.save)}`);
   if (current.id !== "stock") p("meta", `<b>Also inside</b> CS-1, Scintilla, OberVave, SINE · <b>Effects</b> ${lib.effects.join(", ")} (HOME → OPTIONS → EFFECT)`);

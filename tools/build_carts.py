@@ -66,7 +66,7 @@ def main():
             continue
         entry = {
             "id": fid, "title": m.get("title"), "by": m.get("by", ""), "kind": kind,
-            "description": m.get("description", ""), "voices": m.get("voices", ""),
+            "description": m.get("description", ""), "more": m.get("more", ""), "voices": m.get("voices", ""),
             "save": m.get("save", ""), "tags": m.get("tags", []), "accent": m.get("accent", "#6f8cff"),
             "version": m.get("version", ""), "original": m.get("original", ""), "license": m.get("license", ""),
             "package": STANDARD, "script": f"carts/{fid}.txt", "builtin": fid in BUILTIN,

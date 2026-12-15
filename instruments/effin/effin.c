@@ -37,6 +37,7 @@
 #define BLK 16
 #define PI 3.14159265f
 #define FI static inline __attribute__((always_inline))
+#define DNZ 1e-18f                               /* in each feedback loop: never down into denormals */
 
 /* ------------------------------------------------------------------------------------------------ the patch */
 enum { PU_NECK, PU_NM, PU_MID, PU_MB, PU_BRIDGE, PU_HBN, PU_HBB, N_PU };
@@ -725,7 +726,7 @@ static void block(int32_t *out, uint32_t n)
             fr = dd - (float)di;
             y = fl_buf[(fl_w - (uint32_t)di) & (FL_N - 1u)];
             y += (fl_buf[(fl_w - (uint32_t)di - 1u) & (FL_N - 1u)] - y) * fr;
-            fl_buf[fl_w++ & (FL_N - 1u)] = x + y * 0.6f * D.fl_amt;
+            fl_buf[fl_w++ & (FL_N - 1u)] = x + y * 0.6f * D.fl_amt + DNZ;
             x = x + y * 0.75f * D.fl_amt;
             fl_last = y;
         }
@@ -777,7 +778,7 @@ static void block(int32_t *out, uint32_t n)
             for (c = 0; c < 4u; c++) {
                 float *bb = RV_CB[c], y = bb[rv_ci[c]];
                 rv_lp[c] += 0.6f * (y - rv_lp[c]);
-                bb[rv_ci[c]] = in + rv_lp[c] * D.rv_fb;
+                bb[rv_ci[c]] = in + rv_lp[c] * D.rv_fb + DNZ;
                 if (++rv_ci[c] >= RV_C[c]) rv_ci[c] = 0;
                 acc += y;
             }
@@ -815,6 +816,32 @@ static void block(int32_t *out, uint32_t n)
 #ifdef EFFIN_PROFILE                            /* a build to measure with: render's share of the chip, on the screen */
 static volatile uint32_t prof_now, prof_max;
 #endif
+/* denormals: a filter or an effect left ringing down to nothing sinks into numbers the FPU takes many cycles
+ * over; once a block, what is that small becomes 0 (and DNZ keeps each feedback buffer just above them) */
+FI float dnz(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
+static void flush_states(void)
+{
+    uint32_t i;
+    vib_env = dnz(vib_env);
+    cenv = dnz(cenv);
+    genv = dnz(genv);
+    w_lp = dnz(w_lp);
+    w_bp = dnz(w_bp);
+    wenv = dnz(wenv);
+    d_lo = dnz(d_lo);
+    d_post = dnz(d_post);
+    ph_y = dnz(ph_y);
+    os_prev = dnz(os_prev);
+    is_lp = dnz(is_lp);
+    dc_x = dnz(dc_x);
+    dc_y = dnz(dc_y);
+    ec_sl = dnz(ec_sl);
+    ec_sr = dnz(ec_sr);
+    ec_lp = dnz(ec_lp);
+    for (i = 0; i < sizeof ph_z / sizeof(float); i++) ((float *)ph_z)[i] = dnz(((float *)ph_z)[i]);
+    for (i = 0; i < sizeof rv_lp / sizeof(float); i++) ((float *)rv_lp)[i] = dnz(((float *)rv_lp)[i]);
+}
+
 static void render(int32_t *out, uint32_t n)
 {
     uint32_t o, i, j;
@@ -839,6 +866,7 @@ static void render(int32_t *out, uint32_t n)
                 n_pend--;
             } else i++;
         }
+        flush_states();
         block(out + 2u * o, m);
     }
 #ifdef EFFIN_PROFILE
@@ -855,6 +883,7 @@ static void render(int32_t *out, uint32_t n)
 #define BANK_MAGIC 0x42464645u                  /* "EFFB" */
 static struct { uint32_t magic; uint8_t preset, oct, page, pad; patch_t p; } set;
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
+static uint32_t save_slot(void);
 static uint32_t dirty, t_save, t_name, t_quiet;
 enum { PG_GUITAR, PG_PLAY, PG_AMP, PG_CAB, PG_STOMP, PG_MOD, PG_SPACE, N_PAGES };
 static void touched(void) { dirty = 1; t_save = H->ms(); patch_rev++; }
@@ -1695,7 +1724,7 @@ static void ui(uint32_t ev, int32_t arg)
             return;
         }
         case HB_BTN_SAVE: {
-            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : 0;
+            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : save_slot();
             bank.p[u] = P;
             bank.magic = BANK_MAGIC;
             set.preset = (uint8_t)(N_PRESETS + u);
@@ -1758,6 +1787,34 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
 static void note(uint32_t ch, uint32_t key, uint32_t vel) { midi((vel ? 0x90u : 0x80u) | ch, key, vel); }
 static void cc(uint32_t ch, uint32_t num, uint32_t val) { midi(0xB0u | ch, num, val); }
 
+/* a sound read from flash, back inside its ranges: a bank written by another version, or damaged, must not index
+ * past a table or wrap a tempo */
+static void patch_fix(patch_t *p)
+{
+    uint8_t *b = (uint8_t *)p;
+    uint32_t g, r;
+    for (g = 0; g < N_PAGES; g++)
+        for (r = 0; r < 4u; r++) {
+            const prm_t *q = &PRM[g][r];
+            if (!q->name) continue;
+            if (b[q->off] < q->lo) b[q->off] = q->lo;
+            if (b[q->off] > q->hi) b[q->off] = q->hi;
+        }
+    p->name[sizeof p->name - 1u] = 0;
+}
+/* SAVE from a factory sound: the first USER slot still as it came (its factory copy), then each in turn */
+static uint32_t save_slot(void)
+{
+    static uint32_t next;
+    uint32_t i, k;
+    for (i = 0; i < N_USER; i++) {
+        const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
+        for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
+        if (k == sizeof(patch_t)) return i;
+    }
+    return next++ % N_USER;
+}
+
 static int init(const hb_host_t *h)
 {
     uint32_t i;
@@ -1776,6 +1833,8 @@ static int init(const hb_host_t *h)
         set.page = PG_AMP;
         set.p = PRESETS[DEF_PRESET];
     }
+    for (i = 0; i < N_USER; i++) patch_fix(&bank.p[i]);
+    patch_fix(&set.p);
     if (set.page >= N_PAGES) set.page = PG_AMP;
     if (set.oct > 4u) set.oct = 1;
     if (set.preset >= N_PRESETS + N_USER) set.preset = DEF_PRESET;

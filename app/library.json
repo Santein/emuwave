@@ -15,11 +15,12 @@
    "title": "Carpenterian",
    "by": "Emuwave",
    "kind": "analog",
-   "description": "A night synthesizer in the manner of the one-man horror and action scores of the late seventies and eighties: an eight-voice polysynth of detuned saws, squares and PWM with a piano doubling every note, a slow resonant filter and analog drift; THE PULSE, a sequenced bass or piano ostinato under the lowest key you hold (eighths, sixteenths, octaves, 3+2 in 5/4, half-steps, gallops); DMX-style drums (heartbeat, ticking clock, stalk, march, drive); the STINGER, a jump-scare cluster with a boom; a big dark hall, an echo and a chorus. It opens with its title coming at you out of the black, and a foggy street at night that your notes light like headlights.",
+   "description": "A night synth in the manner of the late-seventies horror and action scores: eight detuned voices doubled by a piano, a pulsing ostinato under your lowest key, DMX-style drums.",
+   "more": "The eight voices are detuned saws, squares and PWM under a slow resonant filter, with analog drift. THE PULSE plays a bass or piano ostinato (eighths, sixteenths, octaves, 3+2 in 5/4, half-steps, gallops); the drums play heartbeat, ticking clock, stalk, march and drive. The STINGER is a jump-scare cluster with a boom; a big dark hall, an echo and a chorus. It opens with its title coming at you out of the black, and a foggy street at night that your notes light like headlights.",
    "voices": "8 (poly), and the pulse",
    "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
    "tags": [
-    "polysynth",
+    "poly",
     "horror",
     "film score",
     "5/4",
@@ -44,7 +45,8 @@
    "title": "Tokyo Twilight",
    "by": "Emuwave",
    "kind": "keys",
-   "description": "A Japanese City Pop machine: an eight-voice FM electric piano in the DX manner with its tine ping and an analog layer for brass, strings and pads; CHORD, so one key plays a major 9th, a minor 9th or a 13th, lightly strummed; the AUTO BASS, an FM bass that slaps, funks and walks under the lowest key you hold; LinnDrum-style drums with swing and a half-time shuffle; chorus and a ping-pong echo. It boots with a resort at sunset panning across the bay to the city.",
+   "description": "A Japanese City Pop machine: an FM electric piano with a brass and string layer, one-key 9th and 13th chords, an auto bass that slaps and walks, and LinnDrum-style drums.",
+   "more": "The electric piano is eight voices in the DX manner, with its tine ping; its analog layer makes brass, strings and pads. CHORD strums the 9ths and 13ths lightly; the AUTO BASS is FM, under the lowest key you hold. The drums swing and have a half-time shuffle; chorus and a ping-pong echo. It boots with a resort at sunset panning across the bay to the city.",
    "voices": "8 (poly), and the auto bass",
    "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
    "tags": [
@@ -73,11 +75,12 @@
    "title": "Cosmique",
    "by": "Emuwave",
    "kind": "analog",
-   "description": "A space disco machine, in the manner of the late-seventies records that sent a string machine and a sequenced bass into orbit: an eight-voice orchestra (STRINGS, BRASS, GLASS, VOX) with 16' and 4' layers, a three-phase ENSEMBLE and a resonant filter; THE LEAD, a whistling synth that sings the top note you hold, with glide and a late vibrato; THE BASS, a sequenced line under the lowest key (octaves, sequence, gallop, off-beat, orbit, pedal); STARS, a bell twinkling your notes two octaves up; four-on-the-floor drums with the syndrum's pew; LIFTOFF, a riser into a boom and a laser; a phaser, a ping-pong echo and a hall the size of space. It opens at warp speed, COSMIQUE in chrome, and a ringed planet, a mirror ball and a neon floor that lights up under your notes.",
+   "description": "A space disco machine: an eight-voice string orchestra with ensemble and filter, a whistling lead on your top note, a sequenced bass under your lowest, and the drums.",
+   "more": "In the manner of the late-seventies records that sent a string machine and a sequenced bass into orbit. The orchestra is STRINGS, BRASS, GLASS or VOX with 16' and 4' layers and a three-phase ENSEMBLE; THE LEAD glides, its vibrato coming in late; THE BASS plays octaves, sequence, gallop, off-beat, orbit or pedal. STARS, a bell twinkling your notes two octaves up; four-on-the-floor drums with the syndrum's pew; LIFTOFF, a riser into a boom and a laser; a phaser, a ping-pong echo and a hall the size of space. It opens at warp speed, COSMIQUE in chrome, and a ringed planet, a mirror ball and a neon floor that lights up under your notes.",
    "voices": "8 (poly), the lead, the bass and the stars",
    "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
    "tags": [
-    "polysynth",
+    "poly",
     "space disco",
     "string machine",
     "bass line",
@@ -102,7 +105,8 @@
    "title": "Effin Guitars",
    "by": "Emuwave",
    "kind": "analog",
-   "description": "An electric guitar: six plucked strings with real pickups (neck to bridge, humbuckers), into a pedalboard (COMP, WAH, DRIVE, PHASER, FLANGER, CHORUS, TREMOLO, DELAY, REVERB), a two-stage amp with BASS MID TREBLE and a cabinet. ALGORITHM bends the notes you hold, SELECT is the wah pedal, REC held palm-mutes, PLAY is the solo boost. Twelve styles from CLEAN to HEAVY METAL. It opens on a painted electric guitar, lit by its own lick.",
+   "description": "An electric guitar: six plucked strings with real pickups into a nine-pedal board, a two-stage amp and a cabinet. Bends, wah, palm mute and twelve styles, CLEAN to METAL.",
+   "more": "The pickups go from neck to bridge, humbuckers too; the pedals are COMP, WAH, DRIVE, PHASER, FLANGER, CHORUS, TREMOLO, DELAY and REVERB, and the amp has BASS, MID and TREBLE. ALGORITHM bends the notes you hold, SELECT is the wah pedal, REC held palm-mutes, PLAY is the solo boost. It opens on a painted electric guitar, lit by its own lick.",
    "voices": "6 strings (poly, power chords, octaves), or 1 (legato, with hammer-ons)",
    "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
    "tags": [
@@ -131,14 +135,15 @@
    "title": "HARDER BETTER FARTER STRONGER",
    "by": "Emuwave",
    "kind": "analog",
-   "description": "A fart synthesizer, every fart played and none sampled: a flap of air pulses (TIGHT), jittered and rattling, through a resonant body (TONE, CHEEKS), with breath (AIR: all the way up for silent but deadly), wet crackles and bubbles (WET), FLUTTER, a pressure that pushes in, runs out of LUNGS and SPUTTERS away, a pitch along a SHAPE (rise, fall, arch, wobble, drunk), BRAAP drive and a SIZE from XS to XXL; rooms (open, bathroom tiles, the tub, a leather chair, a church); a fart machine beat (kick, slap, squeak) and STUTTER, which chops the held farts in time. Press a key harder and it farts harder; SELECT turns the bend, the SCL button lets one rip at random. It opens on electric blue, pink, coral, zebra and halftone blobs that part on HARDER, BETTER, FARTER, STRONGER, a fart a word; then a pink pair of cheeks puffs a cloud out with every note. Twelve presets, from FARTIE to STRONGER.",
+   "description": "A fart synthesizer, every fart played and none sampled: air pulses through a resonant body, with breath, wet crackles, flutter, BRAAP drive and a size from XS to XXL.",
+   "more": "The flap is TIGHT, jittered and rattling, the body has TONE and CHEEKS; AIR all the way up is silent but deadly, WET brings crackles and bubbles. A pressure pushes in, runs out of LUNGS and SPUTTERS away, its pitch along a SHAPE (rise, fall, arch, wobble, drunk). Rooms: open, bathroom tiles, the tub, a leather chair, a church. A fart machine beat (kick, slap, squeak) and STUTTER, which chops the held farts in time. Press a key harder and it farts harder; SELECT turns the bend, the SCL button lets one rip at random. It opens on electric blue, pink, coral, zebra and halftone blobs that part on HARDER, BETTER, FARTER, STRONGER, a fart a word; then a pink pair of cheeks puffs a cloud out with every note. Twelve presets, from FARTIE to STRONGER.",
    "voices": "4 (poly), or 1 gliding; the fart machine",
    "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
    "tags": [
     "fart",
     "comedy",
     "noise",
-    "drum machine",
+    "drums",
     "stutter",
     "whoopee"
    ],
@@ -156,11 +161,41 @@
    "module": "FARTER"
   },
   {
+   "id": "fuganotturna",
+   "title": "Night Drive",
+   "by": "G33nn4ro",
+   "kind": "analog",
+   "description": "An endless retrowave drive with a road built from four audio stems. SELECT, ALGORITHM and PRESETS each offer twenty positions. Choose a solo instrument or play all four stems with Stack, Split, Pulse or Call & Response. The LCD shows the current selection and its position on the dial.",
+   "more": "",
+   "voices": "Four stems, twenty synthesis engines, twenty presets, and four Ensemble layouts",
+   "save": "SAVE stores the current patch, the selected part and octave, and the last completed loop.",
+   "tags": [
+    "retrowave",
+    "synthwave",
+    "bass",
+    "drums",
+    "visualizer"
+   ],
+   "accent": "#fa527b",
+   "version": "1.5",
+   "original": "",
+   "license": "GPL-3.0-only",
+   "package": "firmware/fm1-dock-1.1.2.fwsc",
+   "script": "carts/fuganotturna.txt",
+   "builtin": false,
+   "own": true,
+   "shot": "shots/screen_fuganotturna.png",
+   "effects": true,
+   "flash": "carts/fuganotturna.flash",
+   "module": "NIGHT DRIVE"
+  },
+  {
    "id": "getintherobot",
    "title": "GET IN THE ROBOT, SHINJI",
    "by": "Emuwave",
    "kind": "analog",
-   "description": "A giant-robot synthesizer about getting a scared kid into the cockpit. One dial, SYNC, runs it all: below 30 the robot barely answers (the pilot's lonely CELLO, PIANO or MUSIC BOX, slow, and some keys misfire into stalling servos); from 30 to 70 it comes alive (brassy saws, a servo whine spinning up under each note, hydraulics hissing when you let go, a march); past 70 it goes BERSERK (overdrive, a roar in every voice, a screaming hard-synced oscillator, notes that overshoot and keep going, a pounding beat). ARP turns the keys into an SFX board: boarding the capsule, power-up, siren, beeps, a building-shaking footstep, a glassy shield, servos, a roar, the launch. PLAY runs a beat that follows the sync (a heartbeat, a march, a stomp, berserk) and a BATTERY countdown whose clock ticks faster until the machine winds down and dies. The screen is a cockpit: the sync ratio, a ring of segments, the power bar and a heartbeat trace that races as you push the dial. It opens on the boarding sequence, then the cockpit computer decodes GET IN, THE ROBOT, SHINJI letter by letter. Twelve presets, from GET IN to CITY ALERT.",
+   "description": "A giant-robot synthesizer about getting a scared kid into the cockpit. One dial, SYNC, takes it from a lonely cello to brassy marching saws to a BERSERK roar.",
+   "more": "Below 30 the robot barely answers (the pilot's lonely CELLO, PIANO or MUSIC BOX, slow, and some keys misfire into stalling servos); from 30 to 70 it comes alive (brassy saws, a servo whine spinning up under each note, hydraulics hissing when you let go, a march); past 70 it goes BERSERK (overdrive, a roar in every voice, a screaming hard-synced oscillator, notes that overshoot and keep going, a pounding beat). ARP turns the keys into an SFX board: boarding the capsule, power-up, siren, beeps, a building-shaking footstep, a glassy shield, servos, a roar, the launch. PLAY runs a beat that follows the sync (a heartbeat, a march, a stomp, berserk) and a BATTERY countdown whose clock ticks faster until the machine winds down and dies. The screen is a cockpit: the sync ratio, a ring of segments, the power bar and a heartbeat trace that races as you push the dial. It opens on the boarding sequence, then the cockpit computer decodes GET IN, THE ROBOT, SHINJI letter by letter. Twelve presets, from GET IN to CITY ALERT.",
    "voices": "5 (poly), or 1 gliding; the beat and the SFX board",
    "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
    "tags": [
@@ -185,39 +220,12 @@
    "module": "GET IN THE ROBOT"
   },
   {
-   "id": "fuganotturna",
-   "title": "Night Drive",
-   "by": "G33nn4ro",
-   "kind": "analog",
-   "description": "An endless retrowave drive with a road built from four audio stems. SELECT, ALGORITHM and PRESETS each offer twenty positions. Choose a solo instrument or play all four stems with Stack, Split, Pulse or Call & Response. The LCD shows the current selection and its position on the dial.",
-   "voices": "Four stems, twenty synthesis engines, twenty presets, and four Ensemble layouts",
-   "save": "SAVE stores the current patch, the selected part and octave, and the last completed loop.",
-   "tags": [
-    "retrowave",
-    "synthwave",
-    "bass",
-    "drums",
-    "visualizer"
-   ],
-   "accent": "#fa527b",
-   "version": "1.5",
-   "original": "",
-   "license": "GPL-3.0-only",
-   "package": "firmware/fm1-dock-1.1.2.fwsc",
-   "script": "carts/fuganotturna.txt",
-   "builtin": false,
-   "own": true,
-   "shot": "shots/screen_fuganotturna.png",
-   "effects": true,
-   "flash": "carts/fuganotturna.flash",
-   "module": "NIGHT DRIVE"
-  },
-  {
    "id": "gigique",
    "title": "La Disco Gigique",
    "by": "Emuwave",
    "kind": "analog",
-   "description": "An Italodisco machine: a six-voice polysynth with a supersaw, the AUTO BASS that runs octave, gallop and Hi-NRG lines under the lowest key you hold, an arpeggiator, LinnDrum and Simmons-style drums with a gated snare and the syndrum laser (SCL), a Juno-style chorus and a ping-pong echo. It boots with a seventies disco logo and a mirror ball.",
+   "description": "An Italodisco machine: a six-voice supersaw polysynth, an auto bass with octave, gallop and Hi-NRG lines, an arpeggiator, LinnDrum and Simmons drums, chorus and echo.",
+   "more": "The AUTO BASS runs under the lowest key you hold; the snare is gated and SCL fires the syndrum laser; the chorus is Juno-style and the echo ping-pong. It boots with a seventies disco logo and a mirror ball.",
    "voices": "6 (poly), or 1 (mono with glide), and the auto bass",
    "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the thirteen). Edits are kept by themselves.",
    "tags": [
@@ -226,7 +234,7 @@
     "italodisco",
     "bass line",
     "drums",
-    "arpeggio"
+    "arpeggiator"
    ],
    "accent": "#ff3caa",
    "version": "1",
@@ -246,7 +254,8 @@
    "title": "Holly Jolly Xmas",
    "by": "Emuwave",
    "kind": "keys",
-   "description": "A machine to write Christmas songs on: an eight-voice orchestra (CELESTA, CHOIR, STRINGS, BRASS, church ORGAN) with 16' and 4' layers, an ensemble and a resonant filter; one-key chords (MAJOR, MAJ6, MAJ7, DOM7, MINOR); THE TOP, a flute, a glockenspiel or the chimes singing the top note you hold; THE BASS, a line under the lowest key (oom-pah, walking, polka, boogie, octaves, pedal) that hears a minor chord; SNOW, a celesta twinkling your notes two octaves up; a beat of sleigh bells, hooves and brushes (SLEIGH, JINGLE, ROCKIN and SWING with the eighths swung, WALTZ in three, MARCH); MAGIC, a whip crack and a bell tree; an old record's crackle, a warm valve drive, an echo and a church. It opens in the snow with Jingle Bells, over a painted Christmas village whose windows and tree lights glow under your notes.",
+   "description": "A machine to write Christmas songs on: celesta, choir and strings, one-key chords, a flute or bells on your top note, a bass line under your lowest, sleigh bells and drums.",
+   "more": "The orchestra is CELESTA, CHOIR, STRINGS, BRASS or a church ORGAN, with 16' and 4' layers, an ensemble and a resonant filter; one-key chords are MAJOR, MAJ6, MAJ7, DOM7 or MINOR. THE TOP is a flute, a glockenspiel or the chimes; THE BASS plays oom-pah, walking, polka, boogie, octaves or pedal, and hears a minor chord. SNOW, a celesta twinkling your notes two octaves up; a beat of sleigh bells, hooves and brushes (SLEIGH, JINGLE, ROCKIN and SWING with the eighths swung, WALTZ in three, MARCH); MAGIC, a whip crack and a bell tree; an old record's crackle, a warm valve drive, an echo and a church. It opens in the snow with Jingle Bells, over a painted Christmas village whose windows and tree lights glow under your notes.",
    "voices": "8 (poly), the top voice, the bass and the snow",
    "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
    "tags": [
@@ -275,12 +284,13 @@
    "title": "KILT",
    "by": "Emuwave",
    "kind": "analog",
-   "description": "The Highland bagpipes: a bright, nasal chanter (or up to four pipers) over two tenor drones and a bass drone, on the pipe scale (just against the drones, with the flat high G) or chromatic; the gracenotes a piper plays between notes (G, D, E, doublings, strikes, birls, or AUTO by the interval); drones that strike in with a groan and die with the famous moan; WIND on ALGORITHM and the keys' pressure, gusts and a big gust on SELECT; a pipe band (snare rolls, tenor and bass drum) in march, jig, strathspey, reel, slow air and retreat; a glen's reverb. It opens with a red tartan kilt whose apron opens on its name, then the wind blows the kilt about in the glen, all the way up to the heart-print boxers. Twelve presets, twelve tartans.",
+   "description": "The Highland bagpipes: a bright chanter (or up to four pipers) over three drones, on the pipe scale, with gracenotes between notes and drones that groan in and moan out.",
+   "more": "Two tenor drones and a bass drone; the pipe scale is just against the drones, with the flat high G, or play it chromatic. Gracenotes: G, D, E, doublings, strikes, birls, or AUTO by the interval. WIND on ALGORITHM and the keys' pressure, gusts and a big gust on SELECT; a pipe band (snare rolls, tenor and bass drum) in march, jig, strathspey, reel, slow air and retreat; a glen's reverb. It opens with a red tartan kilt whose apron opens on its name, then the wind blows the kilt about in the glen, all the way up to the heart-print boxers. Twelve presets, twelve tartans.",
    "voices": "1 chanter (up to 4 pipers in unison), and 3 drones",
    "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
    "tags": [
     "bagpipes",
-    "drones",
+    "drone",
     "gracenotes",
     "pipe band",
     "scottish",
@@ -304,7 +314,8 @@
    "title": "Nastro",
    "by": "Emuwave",
    "kind": "ambient",
-   "description": "A tape-loop instrument: a 1970s reel-to-reel deck that records what you play (FM piano, felt piano, organ, tape strings or a music-box bell) into a 7.3-second loop and plays it round while you layer more on. WEAR ages the tape every pass: the top end goes, hiss creeps in, the sound drops out here and there. FREEZE, REVERSE, HALF SPEED, wow and flutter, a tape echo; the joystick runs the tape faster or slower. It boots with the deck in the afternoon sun.",
+   "description": "A tape-loop instrument: a 1970s reel-to-reel that records what you play into a 7.3-second loop and plays it round while you layer more on, wearing the tape every pass.",
+   "more": "It records an FM piano, a felt piano, an organ, tape strings or a music-box bell. WEAR ages the tape every pass: the top end goes, hiss creeps in, the sound drops out here and there. FREEZE, REVERSE, HALF SPEED, wow and flutter, a tape echo; the joystick runs the tape faster or slower. It boots with the deck in the afternoon sun.",
    "voices": "6 (poly), and the tape loop",
    "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). The loop itself is not kept.",
    "tags": [
@@ -332,16 +343,17 @@
    "title": "ROBOTIQUE",
    "by": "Emuwave",
    "kind": "analog",
-   "description": "A French-touch robot synth: a Juno-style six-voice synth through one big resonant filter, a talk box that sings U O A E I, phaser, chorus, drive and the side-chain pump, an arpeggiator (disco octaves, chord stabs) and a 909-style beat. Its helmet's visor talks.",
+   "description": "A French-touch robot synth: six Juno-style voices through one big resonant filter, a talk box that sings U O A E I, the side-chain pump, disco arpeggios and a 909-style beat.",
+   "more": "Phaser, chorus and drive after the filter; the arpeggiator plays disco octaves and chord stabs, and the helmet's visor talks. ALGORITHM turns the filter on any page and SELECT (or the mod wheel) opens the robot's mouth. PLAY starts the beat and the pump, ARP picks the arpeggio, REC holds the chord. Thirteen sounds; a 4.5-second opening that any key skips. MIDI clock runs the beat.",
    "voices": "6 (poly), or 1 (mono with glide)",
    "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the thirteen). Edits are kept by themselves.",
    "tags": [
     "synth",
     "poly",
-    "vocoder",
+    "talk box",
     "filter house",
     "beat",
-    "arpeggio"
+    "arpeggiator"
    ],
    "accent": "#ecba48",
    "version": "1",
@@ -362,6 +374,7 @@
    "by": "Emuwave",
    "kind": "keys",
    "description": "A generative garden. Four walkers play loops that slowly change by themselves. Hold a key or a chord to set the harmony, then steer the walk with four knobs.",
+   "more": "ROOTS (a bass), PETALS (plucked strings), STARS (FM bells, on a loop of twenty sixteenths that drifts against the bar) and CLOUDS (a pad) each walk a loop of cells; each time round, some cells are born again near their neighbours. GROWTH sets how many cells sound, MUTATION how fast they change, SEASON the register and brightness, WIND the swing, the space and the wind itself. Notes you play from middle C up are written into the PETALS' loop. FREEZE (REC) stops the change, LEAP (SEL) shakes every loop once, NEW SEED (SEQ) grows another garden, and the same seed always grows the same one. Eight scales, three orchestras (GARDEN, NIGHT, GLASS), four places (MEADOW, WOODS, VALLEY, CAVE), footsteps on the beat. The screen is the landscape they walk: trees, flowers, stars and clouds grow where the notes fall.",
    "voices": "four walkers: a bass, 6 plucked strings, 4 FM bells, a pad (7 voices, shared with your chord), and footsteps",
    "save": "Press SAVE: the scene and its garden as it is now go into a USER slot (PRESETS past the ten). Changes are kept by themselves.",
    "tags": [
@@ -390,6 +403,7 @@
    "by": "twochannels",
    "kind": "analog",
    "description": "A CS-80-style polysynth: two layers, its tone bars, effects and user presets, with velocity and aftertouch from the keys.",
+   "more": "",
    "voices": "8, two layers each",
    "save": "Press SAVE, turn PRESETS to pick a slot (U01 to U32), press SAVE again. HOME cancels.",
    "tags": [
@@ -415,6 +429,7 @@
    "by": "Joakim Eriksson",
    "kind": "analog",
    "description": "The 1981 Elka Synthex with all 80 factory patches, the laser harp among them, checked sample by sample against its browser original.",
+   "more": "",
    "voices": "8, half on the second core",
    "save": "Press SAVE, turn PRESETS to pick USR 1 to 12, press SAVE again: the sound as it plays is kept. Any other button cancels. Your sounds come after the factory's on PRESETS.",
    "tags": [
@@ -440,6 +455,7 @@
    "by": "zvenson",
    "kind": "analog",
    "description": "A four-track analog-style poly with arpeggiator, sequencer and effects; its pages, presets and patterns live in fm1-dock's banks.",
+   "more": "",
    "voices": "8, shared by four tracks",
    "save": "Tap SAVE, turn PRESETS if you want another program number, tap SAVE again within 3 seconds. It replaces the sound at that number. In the sequencer the same two taps save the pattern.",
    "tags": [
@@ -465,6 +481,7 @@
    "by": "Joakim Eriksson",
    "kind": "digital",
    "description": "C64 music: a cycle-exact 6510 and reSID, GoatTracker 2 songs with their editor on the knobs, keys that play along with any tune, and any .sid from its page plays at once.",
+   "more": "The editor has 14 ready-made sounds, and copy and paste.",
    "voices": "3, the SID's",
    "save": "In the GoatTracker editor, SAVE keeps the song in fm1-dock's banks: it stays when you switch off, and FM-1 SID lists it after its tunes.",
    "tags": [
@@ -490,6 +507,7 @@
    "by": "Charles Vestal",
    "kind": "ambient",
    "description": "A generative ambient machine after Music for Airports: pads, bells on tape loops and a gliding bass play themselves while you tend them.",
+   "more": "",
    "voices": "4 pads, 6 bells, a bass, 3 drums",
    "save": "Tap SAVE: all eight pieces are saved. It also saves by itself a few seconds after a change, while resting.",
    "tags": [
@@ -514,6 +532,7 @@
    "by": "Charles Vestal",
    "kind": "ambient",
    "description": "A chord harp after the Omnichord: chords on the black keys, strummed on the white ones, with a bass and a rhythm box.",
+   "more": "",
    "voices": "16 strings, a 3-note chord, a bass",
    "save": "Tap SAVE: the sound is saved. It also saves by itself a few seconds after a change, when silent.",
    "tags": [
@@ -538,6 +557,7 @@
    "by": "PatttF",
    "kind": "analog",
    "description": "The Roland Juno-106: six voices, the 128 factory presets, its BBD chorus, arpeggiator and sequencer; three voices run on the chip's second core.",
+   "more": "",
    "voices": "6, three on the second core",
    "save": "Tap SAVE for a quick save: a user preset is overwritten, a factory one goes to the first empty user slot. Hold SAVE half a second to choose the slot (SELECT) and the name (ALGORITHM and PRESETS), then SAVE.",
    "tags": [
@@ -563,6 +583,7 @@
    "by": "Charles Vestal",
    "kind": "ambient",
    "description": "Twelve singers on MonkSynth's formant voice, each on its own stage: the mouth follows the vowel, and the keys give velocity and pressure.",
+   "more": "",
    "voices": "1, up to 10 in unison",
    "save": "Tap SAVE: every singer's voice is saved. It also saves by itself a few seconds after you stop touching it.",
    "tags": [
@@ -587,6 +608,7 @@
    "by": "Adam Sowers",
    "kind": "keys",
    "description": "A kalimba by modal synthesis: tines on the white keys, thumb-roll chords on the black, with its body, buzzers, a sound hole's wah, delay and reverb.",
+   "more": "",
    "voices": "16 tines",
    "save": "Tap SAVE: the sound is saved. It also saves by itself once the sound has rung out.",
    "tags": [
@@ -611,6 +633,7 @@
    "by": "npi3pak",
    "kind": "digital",
    "description": "A macro-oscillator on Emilie Gillet's Plaits DSP: 24 models in 3 banks, a low-pass gate, two LFOs and an 8-slot modulation matrix.",
+   "more": "",
    "voices": "1 (mono)",
    "save": "Press SAVE, turn SELECT to pick P1 to P16, press SAVE again. Every preset can be overwritten.",
    "tags": [
@@ -635,6 +658,7 @@
    "by": "sbegueria",
    "kind": "ambient",
    "description": "A generative dub techno machine, AMB-1's fork: chord stabs dissolve in a tape echo over a steady kick, in eight pieces it plays by itself.",
+   "more": "",
    "voices": "4 chord voices, 6 pings, a bass, 5 drums",
    "save": "Hold GLO about a second and let go: all eight pieces are saved (SAVE here opens the Noise pages). It also saves by itself while resting.",
    "tags": [
@@ -659,6 +683,7 @@
    "by": "Kerem Kilic (Melodee)",
    "kind": "analog",
    "description": "A Prophet-5 Rev 4 on Melodee's engine: Poly-Mod, two filter characters, glide, unison and Vintage; INIT and eight patches of its own, and your own bank if you send one.",
+   "more": "",
    "voices": "8, half on the second core",
    "save": "Press SAVE, turn PRESETS to pick USER 1 to 32, press SAVE again: the patch as it plays is kept. Any other button cancels. Your patches come after the module's own on PRESETS. A bank you import as a .syx file (the button on its card) is kept too, after yours.",
    "tags": [
@@ -684,6 +709,7 @@
    "by": "Kerem Kilic (Melodee)",
    "kind": "digital",
    "description": "A DX7-style six-operator FM synth on Melodee's engine: 32 algorithms, feedback, DX7 envelopes and scaling, three renderers; its own 24 voices, and your own DX7 SysEx voices if you send them.",
+   "more": "",
    "voices": "16, half on the second core (10 on one core)",
    "save": "Press SAVE, turn PRESETS to pick USER 1 to 32, press SAVE again: the voice as it plays is kept, with its VOICES mode and the MAIN page's BRIGHTNESS and MOD ENV. Any other button cancels. Your voices come after Melodee's on PRESETS. DX7 voices you import as a .syx file (the button on its card) are kept too, after yours.",
    "tags": [
@@ -709,6 +735,7 @@
    "by": "R-Jeb",
    "kind": "keys",
    "description": "A tonewheel organ after setBfree: three manuals with drawbars, key click, vibrato and chorus, percussion, overdrive, reverb, a Leslie and an EQ; 110 programs, on both cores.",
+   "more": "",
    "voices": "every key, 91 tonewheels",
    "save": "Press SAVE, turn PRESETS to pick program 112 to 127, press SAVE again: the whole sound of all three manuals is kept. Any other button cancels. The registration in hand is also remembered by itself.",
    "tags": [
@@ -734,6 +761,7 @@
    "by": "Evan Yerburgh",
    "kind": "ambient",
    "description": "A drone synth after the Lyra-8, the Subharmonicon and the DS-2: two drones that breathe and drift, scenes you press into, gestures, a delay and a reverb.",
+   "more": "Its delay reaches 270 ms here (450 in the original).",
    "voices": "2 drones",
    "save": "Tap SAVE to save everything now; it also saves by itself when the drone is stopped. Hold SAVE and press a lower white key to store a scene (banks A to C).",
    "tags": [
@@ -759,6 +787,7 @@
    "by": "KHAV",
    "kind": "digital",
    "description": "An experimental drone and polyphonic synth: eight voices as four interacting FM pairs, DRONE and POLY modes, a Hyper LFO, a delay and an arpeggiator.",
+   "more": "Also stereo motion, distortion, compression and mutation; the delay is a modulated two-line one (1 s here).",
    "voices": "8, as four FM pairs",
    "save": "Tap SAVE to step to the next user slot (U1 to U8), then hold SAVE about a second and let go: SAVED TO USER.",
    "tags": [
@@ -784,6 +813,7 @@
    "by": "Ruppert",
    "kind": "analog",
    "description": "FMini-1's monosynth in the style of the classic three-oscillator Moogs: three oscillators and noise, the 24 dB ladder with its own contour, 200 factory patches.",
+   "more": "The mixer's soft overload and FMini-1's own effects (drive, chorus, delay, reverb) are in too. FMini-1's engine, patches and effects with fm1-dock's own interface and arpeggiator: its sequencer is not in the module.",
    "voices": "1 (MONO, LEGATO) or 12 (POLY, half on the second core; 8 on one core)",
    "save": "Press SAVE, turn PRESETS to pick the user slot, press SAVE again. Any other button cancels.",
    "tags": [
@@ -809,6 +839,7 @@
    "by": "Animatek",
    "kind": "analog",
    "description": "A TB-303 style acid machine with its own pattern generator: press PLAY and a line plays. Generate, mutate and edit up to 64 steps.",
+   "more": "14 oscillators, drive, chorus, a synced delay and a plate reverb, 12 factory presets in 32 slots.",
    "voices": "1 (mono), with its sequencer",
    "save": "Press SAVE, turn PRESETS to pick a slot (1 to 32), press SAVE. Over a used slot it asks OVERWRITE?: turn any knob to YES and press SAVE again. The pattern is saved with the sound.",
    "tags": [
@@ -835,6 +866,7 @@
    "by": "Mighty-stack444",
    "kind": "analog",
    "description": "Bass lines: ten basses with glide and legato, a loop of 1 to 8 bars, a chord progression lit on the keys, a bass arpeggiator and chord suggestions.",
+   "more": "",
    "voices": "1 (mono), with its loop",
    "save": "Tap SAVE: the loop, the progression and the settings are saved. It also saves by itself when stopped and quiet.",
    "tags": [
@@ -862,6 +894,7 @@
    "by": "Brandon Matthews (thenewwazoo)",
    "kind": "analog",
    "description": "A Korg MS-20 modelled part by part from the service manual: two VCOs, the KORG35 high- and low-pass filters and a patch panel with eight cables. 26 presets.",
+   "more": "Also the modulation generator, two envelopes and the external signal processor.",
    "voices": "1 (mono)",
    "save": "",
    "tags": [
@@ -888,6 +921,7 @@
    "by": "bk40-home",
    "kind": "analog",
    "description": "A Roland JP-8000/8080-style virtual analog, formerly M-Vance: Super Saw, the JP filter, an arpeggiator, a two-track sequencer, 64 programs, and it loads the JP's .syx patches.",
+   "more": "Multi-effects, a delay and a plate reverb too.",
    "voices": "8 (poly, mono, unison; layer and split)",
    "save": "",
    "tags": [
@@ -915,6 +949,7 @@
    "by": "M. Geisler (genkigenki)",
    "kind": "digital",
    "description": "An orbiting overtone synth after the Beetlecrab Vector: four corners of overtone or wavetable generators, mixed by a moon circling a sun along a path you shape.",
+   "more": "Vector synthesis as the Prophet VS and the Wavestation had it: each corner two generators, a blend and a filter; 32 factory sounds. Its delay and reverb are out: the dock's EFFECT plays under it.",
    "voices": "8, on both cores",
    "save": "Tap SAVE: the sound goes into your USER sounds (a factory sound into the first empty slot); hold SAVE and turn PRESETS to pick the slot, saved as you let go. EDIT + SAVE makes a random sound (held: undo). PRESETS steps through your sounds too.",
    "tags": [
@@ -941,6 +976,7 @@
    "by": "Joakim Eriksson",
    "kind": "keys",
    "description": "A clavinet, an electric piano and a piano from physical models: a plucked string, a struck tine and strings over a soundboard; ten presets, velocity in all three.",
+   "more": "The clavinet's string is plucked after Mutable Instruments' Plaits (Emilie Gillet), with two pickups and a wah; the tine is struck into a magnetic pickup and barks when hit hard; the piano is two stiff strings over a soundboard.",
    "voices": "24, half on the second core (16 on one core)",
    "save": "No presets of your own: the preset and its knobs are remembered by themselves. Not listed under Presets.",
    "tags": [
@@ -966,6 +1002,7 @@
    "by": "Joakim Eriksson",
    "kind": "digital",
    "description": "Ensoniq's ESQ-1 of 1986: eight voices of three wavetable oscillators into a four-pole filter, its programs (SysEx in), eight tracks over MIDI and its sequencer.",
+   "more": "Stand-in waves and one song of its own; its page sends your own wave ROMs and the SQ-80's factory demo songs to it.",
    "voices": "8, three oscillators each",
    "save": "Press SAVE once: the program in hand goes into INT at its number (from ROM 5 it replaces INT 5). INT SAVED shows when no note sounds.",
    "tags": [
@@ -992,6 +1029,7 @@
    "by": "Joakim Eriksson",
    "kind": "analog",
    "description": "An ARP 2600 with its 1601 sequencer: two oscillators, noise and the ring modulator into the 24 dB ladder filter; ten patches in the manner of Jarre's records.",
+   "more": "Also two ADSRs, the LFO and sample-and-hold, portamento; four patches of your own, and sixteen-step sequences that the keys transpose.",
    "voices": "1 (mono), with its sequencer",
    "save": "Press SAVE once: the patch goes to its USER slot, and from a factory patch always to USER 1. On the SEQ page SAVE saves the sequence instead.",
    "tags": [
@@ -1018,6 +1056,7 @@
    "by": "Joakim Eriksson",
    "kind": "analog",
    "description": "The Eminent 310 string ensemble through a Small Stone phaser, the string bed under Oxyg\u00e8ne and Equinoxe: four registrations, every key sounding.",
+   "more": "Attack, release, the ensemble chorus and the phaser on the knobs.",
    "voices": "16",
    "save": "No presets of your own: the sound in hand is remembered (SAVE, or by itself after 2 seconds). Not listed under Presets.",
    "tags": [
@@ -1043,6 +1082,7 @@
    "by": "Joakim Eriksson",
    "kind": "analog",
    "description": "The Korg Mini Pops 7 rhythm box of 1973, worked as the machine is: ten rhythm keys that combine when pressed together, the A / B lever and fourteen sounds to strike by hand.",
+   "more": "Tambourine, guiro and quijada on top; built from the service manual and fitted to recordings.",
    "voices": "14 drum sounds",
    "save": "No presets: the rhythm setup is remembered by itself. Not listed under Presets.",
    "tags": [
@@ -1067,6 +1107,7 @@
    "by": "Joakim Eriksson, after bonszaimusic's Caravel",
    "kind": "analog",
    "description": "Fourteen string, choir and dark pads in a stereo three-tap ensemble, after Caravel's ENSEMBLE: the pads of ORRERY as a synth of their own.",
+   "more": "On the knobs: a morph from strings through choir to dark, tone, the ensemble's depth and rate, the envelope and the registers.",
    "voices": "6",
    "save": "No presets of your own: the pad in hand is remembered (SAVE, or by itself after 2 seconds). Not listed under Presets.",
    "tags": [
@@ -1091,6 +1132,7 @@
    "by": "Joakim Eriksson",
    "kind": "analog",
    "description": "The seventies' synths of a Jarre record playing together: Eminent strings, ARP 2600 lead and sequenced bass, a Mini Pops 7, a tape echo, in seventeen setups. A preview.",
+   "more": "The Eminent 310's strings through a Small Stone, an ARP 2600 lead on the keys, a second 2600 with its sequencer for the bass, the Korg Mini Pops 7, a tape echo, an effects box and a reverb. Its ARP 2600, EMINENT, MINIPOPS and ENSEMBLE are also synths of their own here.",
    "voices": "a band: strings, a lead on the keys, bass and drums",
    "save": "",
    "tags": [
@@ -1116,6 +1158,7 @@
    "by": "zvenson (Dinghy)",
    "kind": "utility",
    "description": "Dinghy's sine, always there: the fallback when a module fails, and the smallest module to copy when you write your own.",
+   "more": "",
    "voices": "4",
    "save": "",
    "tags": [
@@ -1139,6 +1182,7 @@
    "by": "Andrew GG",
    "kind": "analog",
    "description": "An 8-voice synth after the SH-101 and the S-1: saw, pulse with PWM, sub-oscillator and noise, OSC DRAW and OSC CHOP, a 4-pole resonant filter, a step sequencer.",
+   "more": "Also a riser, chorus, delay and reverb. S1Vave's engine and pages on fm1-dock, with fm1-dock's own bank of 16 sounds (not Roland's) and room for 83 of yours; unofficial, without its logo.",
    "voices": "8 (MONO, UNISON, POLY or CHORD)",
    "save": "Tap SAVE, turn PRESETS if you want another program number, tap SAVE again within 3 seconds. In the sequencer one tap of SAVE saves the pattern.",
    "tags": [
@@ -1164,6 +1208,7 @@
    "by": "Joakim Eriksson",
    "kind": "analog",
    "description": "A four-partial virtual-analog synth with its whole editor on the panel, four parts on MIDI channels 1 to 4, a drum kit, and fm1-dock's tracker playing them. Version 0.1.",
+   "more": "Four oscillators a voice (saw, square, triangle, sine and their variants drawn at run time, SuperSAW, noise; sync, ring and cross-modulation between pairs), each with its filter (ladder or multimode), envelopes and two LFOs, a modulation matrix, a 16-step LFO, unison and an arpeggiator. A synthesized drum kit on channel 10 and the SMK-37's pads (16 instruments, their types, six kits); the tracker plays the parts and the drums, with songs made on the unit or from a MIDI file. A public set of 56 patches and three songs. Version 0.1, for feedback.",
    "voices": "up to 12, on both cores, as many as the patch's cost allows; a drum kit beside them",
    "save": "SAVE, then a name with KNOB1 and KNOB2, then SAVE again: the patch goes into VARIA's banks. SAVE on the TRACKER page saves the song. The patch picked, the parts and the kit are kept by themselves.",
    "tags": [
@@ -1193,6 +1238,7 @@
    "by": "Joakim Eriksson",
    "kind": "analog",
    "description": "MINIMOOG, VOCODER, POLYMOOG and ROBODRUMS as one module, each on its own MIDI channel, with fm1-dock's tracker playing them: patterns, songs, the vocoder's words.",
+   "more": "The channels: MINIMOOG 1, VOCODER 2, POLYMOOG 3, ROBODRUMS 10. Three songs come with it, in the Kling Klang manner: load one with the page's Presets box (Restore from a file), pick another module and KLINGKLANG again, then SEL (the SMK-37's SCALE) to the tracker, GLO (GLOBE) for the song, PLAY.",
    "voices": "four synths at once: MINIMOOG, VOCODER, POLYMOOG, ROBODRUMS",
    "save": "SAVE on the tracker's page saves the song.",
    "tags": [
@@ -1221,6 +1267,7 @@
    "by": "Joakim Eriksson",
    "kind": "analog",
    "description": "A Minimoog Model D with the Synthanorma-style step sequencer that drove Kling Klang's bass: three oscillators, the 24 dB ladder, two contours, glide, twenty patches.",
+   "more": "The oscillators with their ranges and six waves, OSC 3 as an LFO, the mixer with noise and the output looped back, the ladder with emphasis and keyboard control, the contours with the DECAY switch, the modulation wheel; up to 32 steps that the keys transpose; a ring modulator (OSC 1 x OSC 2). Among the twenty patches: resonant sweeps, ring-modulated bells and hits, wind and zaps.",
    "voices": "1 (mono), with its sequencer",
    "save": "Press SAVE once: the patch goes to its USER slot (from a factory patch to USER 1). On the SEQ pages SAVE saves the sequence instead.",
    "tags": [
@@ -1247,6 +1294,7 @@
    "by": "Joakim Eriksson",
    "kind": "analog",
    "description": "The robot voice: a twenty-band vocoder after the Sennheiser VSM 201, with a phoneme speaker in the manner of the Votrax, so the FM-1 talks and sings on its own.",
+   "more": "Its bands span 100 Hz to 8 kHz, and the keys play the carrier. An LPC mode with an English speaker (its sounds measured from Kokoro-82M's speech) sings a song's words. A computer or phone can send a real voice's band levels over USB, DIN or BLE MIDI (tools/voice2midi.py). KEYS RETRIG, FREE or CUE (a song says each line, the keys give its pitch).",
    "voices": "4 carrier notes and a drone",
    "save": "Press SAVE once: the patch goes to its USER slot (from a factory patch to USER 1).",
    "tags": [

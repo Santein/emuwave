@@ -47,6 +47,7 @@
 #define BLK 16
 #define PI 3.14159265f
 #define FI static inline __attribute__((always_inline))
+#define DNZ 1e-18f                               /* in each feedback loop: never down into denormals */
 
 /* ------------------------------------------------------------------------------------------------ the patch */
 enum { PL_CELLO, PL_PIANO, PL_MUSICBOX, N_PILOT };
@@ -174,7 +175,7 @@ static void push(uint32_t k, uint32_t a, uint32_t b)
 }
 
 static uint8_t mono_st[16], n_mono, latched[16], n_latched;
-static uint32_t phys[4], hold;
+static uint32_t phys[4], hold, latch, ped;          /* hold: REC's latch or the sustain pedal */
 static volatile uint32_t run, step = 15u;
 static float step_ph, bend_wheel, wheel, chvol = 1.0f;
 static uint32_t clk_cnt, clk_seen, pending_steps, sample_ctr;
@@ -624,7 +625,7 @@ static void events(void)
         evr++;
         switch (k) {
         case EV_ON:
-            if (hold && !(phys[0] | phys[1] | phys[2] | phys[3])) {
+            if (hold && !ped && !(phys[0] | phys[1] | phys[2] | phys[3])) {
                 for (i = 0; i < n_latched; i++) untrig(latched[i]);
                 n_latched = 0;
             }
@@ -636,8 +637,9 @@ static void events(void)
             phys[a >> 5] &= ~(1u << (a & 31u));
             if (!hold) untrig(a);
             break;
-        case EV_HOLD:
-            hold = a;
+        case EV_HOLD:                           /* a: on or off; 2: from the pedal (CC 64), else REC */
+            if (a & 2u) ped = a & 1u; else latch = a & 1u;
+            hold = latch | ped;
             if (!hold) {
                 for (i = 0; i < n_latched; i++) if (!phys_has(latched[i])) untrig(latched[i]);
                 n_latched = 0;
@@ -800,7 +802,7 @@ static void block(int32_t *out, uint32_t n)
             for (c = 0; c < 4u; c++) {
                 yy[c] = cb[c][(cw - rv_len[c]) & (RB - 1u)];
                 cl[c] += rv_damp * (yy[c] - cl[c]);
-                cb[c][cw & (RB - 1u)] = in + cl[c] * rv_fb;
+                cb[c][cw & (RB - 1u)] = in + cl[c] * rv_fb + DNZ;
             }
             cw++;
             al = yy[0] + yy[2];
@@ -832,6 +834,34 @@ static void block(int32_t *out, uint32_t n)
 #ifdef GITR_PROFILE
 static volatile uint32_t prof_now, prof_max, prof_acc, prof_n;
 #endif
+/* denormals: a filter or an effect left ringing down to nothing sinks into numbers the FPU takes many cycles
+ * over; once a block, what is that small becomes 0 (and DNZ keeps each feedback buffer just above them) */
+FI float dnz(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
+static void flush_states(void)
+{
+    uint32_t i;
+    tick_amp = dnz(tick_amp);
+    k_amp = dnz(k_amp);
+    sn_amp = dnz(sn_amp);
+    sn_bp = dnz(sn_bp);
+    sn_lp = dnz(sn_lp);
+    tm_amp = dnz(tm_amp);
+    ht_amp = dnz(ht_amp);
+    ht_hp = dnz(ht_hp);
+    ht_x = dnz(ht_x);
+    hy_amp = dnz(hy_amp);
+    hy_lp = dnz(hy_lp);
+    hy_x = dnz(hy_x);
+    rv_pl = dnz(rv_pl);
+    rv_pr = dnz(rv_pr);
+    rv_damp = dnz(rv_damp);
+    dc_xl = dnz(dc_xl);
+    dc_yl = dnz(dc_yl);
+    dc_xr = dnz(dc_xr);
+    dc_yr = dnz(dc_yr);
+    for (i = 0; i < sizeof cl / sizeof(float); i++) ((float *)cl)[i] = dnz(((float *)cl)[i]);
+}
+
 static void render(int32_t *out, uint32_t n)
 {
     uint32_t o, j;
@@ -861,6 +891,7 @@ static void render(int32_t *out, uint32_t n)
             if (step_ph >= 1.0f) { step_ph -= 1.0f; pending_steps++; }
         }
         while (pending_steps) { pending_steps--; on_step(); }
+        flush_states();
         block(out + 2u * o, m);
     }
     for (j = 0; j < NV; j++) {
@@ -886,6 +917,7 @@ static void render(int32_t *out, uint32_t n)
 #define BANK_MAGIC 0x42525447u                  /* "GTRB" */
 static struct { uint32_t magic; uint8_t preset, oct, page, sfx_keys; patch_t p; } set;
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
+static uint32_t save_slot(void);
 static uint32_t dirty, t_save;
 enum { PG_SYNC, PG_MACHINE, PG_MOTION, PG_BERSERK, PG_HANGAR, PG_BEAT, N_PAGES };
 static void touched(void) { dirty = 1; t_save = H->ms(); patch_rev++; }
@@ -1586,14 +1618,14 @@ static void ui(uint32_t ev, int32_t arg)
             if (dead) { push(EV_RECHARGE, 0, 0); if (!run) push(EV_RUN, 1, 0); }
             else { if (!run) batt = 1.0f; push(EV_RUN, !run, 0); }
             break;
-        case HB_BTN_REC: push(EV_HOLD, !hold, 0); break;
+        case HB_BTN_REC: push(EV_HOLD, !latch, 0); break;
         case HB_BTN_ARP:                    /* the keys: the synth, or the SFX board */
             for (i = 0; i < 27u; i++) if (key_held[i] != HB_NO_NOTE) key_up(i);
             set.sfx_keys ^= 1u;
             break;
         case HB_BTN_SEL: push(EV_FX, FX_BOARD, 1); return;
         case HB_BTN_SAVE: {
-            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : 0;
+            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : save_slot();
             bank.p[u] = P;
             bank.magic = BANK_MAGIC;
             set.preset = (uint8_t)(N_PRESETS + u);
@@ -1648,7 +1680,7 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
         switch (d1) {
         case 1: wheel = (float)d2 * (1.0f / 127.0f); break;
         case 7: chvol = (float)d2 * (1.0f / 100.0f); break;
-        case 64: push(EV_HOLD, d2 >= 64u, 0); break;
+        case 64: push(EV_HOLD, 2u | (d2 >= 64u), 0); break;
         case 71: set_cc(__builtin_offsetof(patch_t, reso), d2, 100u); break;
         case 74: set_cc(__builtin_offsetof(patch_t, tone), d2, 100u); break;
         case 120: case 123: push(EV_ALLOFF, 0, 0); break;
@@ -1657,7 +1689,7 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
         break;
     case 0xF0:
         if (st == 0xF8u) { clk_cnt++; clk_seen = sample_ctr ? sample_ctr : 1u; if (clk_cnt % 6u == 0u) pending_steps++; }
-        else if (st == 0xFAu) { run = 1; step = 15u; clk_cnt = 0; pending_steps = 1; }
+        else if (st == 0xFAu) { run = 1; step = 15u; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock after Start */ }
         else if (st == 0xFBu) run = 1;
         else if (st == 0xFCu) run = 0;
         break;
@@ -1666,6 +1698,34 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
 }
 static void note(uint32_t ch, uint32_t key, uint32_t vel) { push(vel ? EV_ON : EV_OFF, key & 127u, vel); }
 static void cc(uint32_t ch, uint32_t num, uint32_t val) { midi(0xB0u | ch, num, val); }
+
+/* a sound read from flash, back inside its ranges: a bank written by another version, or damaged, must not index
+ * past a table or wrap a tempo */
+static void patch_fix(patch_t *p)
+{
+    uint8_t *b = (uint8_t *)p;
+    uint32_t g, r;
+    for (g = 0; g < N_PAGES; g++)
+        for (r = 0; r < 4u; r++) {
+            const prm_t *q = &PRM[g][r];
+            if (!q->name) continue;
+            if (b[q->off] < q->lo) b[q->off] = q->lo;
+            if (b[q->off] > q->hi) b[q->off] = q->hi;
+        }
+    p->name[sizeof p->name - 1u] = 0;
+}
+/* SAVE from a factory sound: the first USER slot still as it came (its factory copy), then each in turn */
+static uint32_t save_slot(void)
+{
+    static uint32_t next;
+    uint32_t i, k;
+    for (i = 0; i < N_USER; i++) {
+        const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
+        for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
+        if (k == sizeof(patch_t)) return i;
+    }
+    return next++ % N_USER;
+}
 
 static int init(const hb_host_t *h)
 {
@@ -1686,6 +1746,8 @@ static int init(const hb_host_t *h)
         set.sfx_keys = 0;
         set.p = PRESETS[0];
     }
+    for (i = 0; i < N_USER; i++) patch_fix(&bank.p[i]);
+    patch_fix(&set.p);
     if (set.page >= N_PAGES) set.page = PG_SYNC;
     if (set.oct > 4u) set.oct = 2;
     if (set.sfx_keys > 1u) set.sfx_keys = 0;
@@ -1696,7 +1758,7 @@ static int init(const hb_host_t *h)
     derive();
     derived_rev = patch_rev;
     es_sm = D.sync;
-    run = 0; hold = 0; dirty = 0; dead = 0; wind = 0.0f; batt = 1.0f;
+    run = 0; hold = latch = ped = 0; dirty = 0; dead = 0; wind = 0.0f; batt = 1.0f;
     show_name();
     intro_on = 1;
     intro_last = 0;

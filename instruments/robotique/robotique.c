@@ -32,6 +32,7 @@
 #define BLK 16
 #define PI 3.14159265f
 #define FI static inline __attribute__((always_inline))
+#define DNZ 1e-18f                               /* in each feedback loop: never down into denormals */
 
 /* ------------------------------------------------------------------------------------------------ the patch */
 enum { W_SAW, W_SQUARE, W_PWM, W_SUPER };
@@ -158,7 +159,7 @@ static void push(uint32_t k, uint32_t a, uint32_t b)
 
 /* the keys held (sorted, for the arpeggio), the ones physically down, the mono stack */
 static uint8_t held[16], n_held, mono_st[16], n_mono;
-static uint32_t phys[4], n_phys, hold;
+static uint32_t phys[4], n_phys, hold, latch, ped;          /* hold: REC's latch or the sustain pedal */
 /* the clock and the beat */
 static volatile uint32_t run, step = 15u;
 static float step_ph;
@@ -366,7 +367,7 @@ static void events(void)
         evr++;
         switch (k) {
         case EV_ON:
-            if (hold && !n_phys) {             /* a new chord over the latched one */
+            if (hold && !ped && !n_phys) {             /* a new chord over the latched one */
                 if (D.arp == ARP_OFF) for (i = 0; i < n_held; i++) untrig(held[i]);
                 n_held = 0;
             }
@@ -381,8 +382,9 @@ static void events(void)
             held_del(a);
             if (D.arp == ARP_OFF) untrig(a);
             break;
-        case EV_HOLD:
-            hold = a;
+        case EV_HOLD:                           /* a: on or off; 2: from the pedal (CC 64), else REC */
+            if (a & 2u) ped = a & 1u; else latch = a & 1u;
+            hold = latch | ped;
             if (!hold)
                 for (i = 0; i < n_held;) {
                     if (phys_has(held[i])) { i++; continue; }
@@ -655,12 +657,41 @@ static void block(int32_t *out, uint32_t n)
     for (j = 0; j < NV; j++) { vis_amp[j] = vo[j].stage ? vo[j].amp * vo[j].vel : 0.0f; vis_note[j] = vo[j].key; }
     if (vis_beat > 0.0f) vis_beat *= 0.82f;
 }
+/* denormals: a filter or an effect left ringing down to nothing sinks into numbers the FPU takes many cycles
+ * over; once a block, what is that small becomes 0 (and DNZ keeps each feedback buffer just above them) */
+FI float dnz(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
+static void flush_states(void)
+{
+    uint32_t i;
+    f1 = dnz(f1);
+    f2 = dnz(f2);
+    f3 = dnz(f3);
+    f4 = dnz(f4);
+    fenv = dnz(fenv);
+    tk_env = dnz(tk_env);
+    k_amp = dnz(k_amp);
+    h_amp = dnz(h_amp);
+    h_lp = dnz(h_lp);
+    h_lp2 = dnz(h_lp2);
+    c_amp = dnz(c_amp);
+    c_lp = dnz(c_lp);
+    c_bp = dnz(c_bp);
+    dc_x = dnz(dc_x);
+    dc_y = dnz(dc_y);
+    for (i = 0; i < sizeof tk_lp / sizeof(float); i++) ((float *)tk_lp)[i] = dnz(((float *)tk_lp)[i]);
+    for (i = 0; i < sizeof tk_bp / sizeof(float); i++) ((float *)tk_bp)[i] = dnz(((float *)tk_bp)[i]);
+    for (i = 0; i < sizeof ph_x / sizeof(float); i++) ((float *)ph_x)[i] = dnz(((float *)ph_x)[i]);
+    for (i = 0; i < sizeof ph_y / sizeof(float); i++) ((float *)ph_y)[i] = dnz(((float *)ph_y)[i]);
+    for (i = 0; i < sizeof ph_fb / sizeof(float); i++) ((float *)ph_fb)[i] = dnz(((float *)ph_fb)[i]);
+}
+
 static void render(int32_t *out, uint32_t n)
 {
     uint32_t o;
-    if (derived_rev != patch_rev) { derived_rev = patch_rev; derive(); if (D.arp != P.arp && P.arp < N_ARP) { arp_release(); all_voices_off(); D.arp = P.arp; arp_i = 0; } }
+    if (derived_rev != patch_rev) { derived_rev = patch_rev; derive(); if (D.arp != P.arp && P.arp < N_ARP) { uint32_t i; arp_release(); all_voices_off(); D.arp = P.arp; arp_i = 0; if (D.arp == ARP_OFF) for (i = 0; i < n_held; i++) trig(held[i], 100); } }
     events();
     while (pending_steps) { pending_steps--; on_step(); }
+    flush_states();
     for (o = 0; o < n; o += BLK) block(out + 2u * o, n - o < BLK ? n - o : BLK);
 }
 
@@ -669,6 +700,7 @@ static void render(int32_t *out, uint32_t n)
 #define BANK_MAGIC 0x42424F52u                  /* "ROBB" */
 static struct { uint32_t magic; uint8_t preset, oct, page, pad; patch_t p; } set;
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
+static uint32_t save_slot(void);
 static uint32_t dirty, t_save, t_name;
 enum { PG_OSC, PG_FILTER, PG_AMP, PG_TALK, PG_FX, PG_BEAT, N_PAGES };
 static void touched(void) { dirty = 1; t_save = H->ms(); patch_rev++; }
@@ -1233,10 +1265,10 @@ static void ui(uint32_t ev, int32_t arg)
         case HB_BTN_FX: set.page = PG_FX; break;
         case HB_BTN_SEQ: set.page = PG_BEAT; break;
         case HB_BTN_PLAY: push(EV_RUN, !run, 0); break;
-        case HB_BTN_REC: push(EV_HOLD, !hold, 0); break;
+        case HB_BTN_REC: push(EV_HOLD, !latch, 0); break;
         case HB_BTN_ARP: P.arp = (uint8_t)((P.arp + 1u) % N_ARP); break;
         case HB_BTN_SAVE: {
-            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : 0;
+            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : save_slot();
             bank.p[u] = P;
             bank.magic = BANK_MAGIC;
             set.preset = (uint8_t)(N_PRESETS + u);
@@ -1290,7 +1322,7 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
         switch (d1) {
         case 1: wheel = (float)d2 * (1.0f / 127.0f); break;
         case 7: chvol = (float)d2 * (1.0f / 100.0f); break;
-        case 64: push(EV_HOLD, d2 >= 64u, 0); break;
+        case 64: push(EV_HOLD, 2u | (d2 >= 64u), 0); break;
         case 71: set_cc(__builtin_offsetof(patch_t, reso), d2, 100u); break;
         case 74: set_cc(__builtin_offsetof(patch_t, cutoff), d2, 100u); break;
         case 120: case 123: push(EV_ALLOFF, 0, 0); break;
@@ -1299,7 +1331,7 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
         break;
     case 0xF0:                                  /* the clock, in the audio interrupt (HB_F_MIDI_RT) */
         if (st == 0xF8u) { clk_cnt++; clk_seen = sample_ctr ? sample_ctr : 1u; if (clk_cnt % 6u == 0u) pending_steps++; }
-        else if (st == 0xFAu) { run = 1; step = 15u; clk_cnt = 0; pending_steps = 1; }
+        else if (st == 0xFAu) { run = 1; step = 15u; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock after Start */ }
         else if (st == 0xFBu) run = 1;
         else if (st == 0xFCu) run = 0;
         break;
@@ -1308,6 +1340,34 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
 }
 static void note(uint32_t ch, uint32_t key, uint32_t vel) { push(vel ? EV_ON : EV_OFF, key & 127u, vel); }
 static void cc(uint32_t ch, uint32_t num, uint32_t val) { midi(0xB0u | ch, num, val); }
+
+/* a sound read from flash, back inside its ranges: a bank written by another version, or damaged, must not index
+ * past a table or wrap a tempo */
+static void patch_fix(patch_t *p)
+{
+    uint8_t *b = (uint8_t *)p;
+    uint32_t g, r;
+    for (g = 0; g < N_PAGES; g++)
+        for (r = 0; r < 4u; r++) {
+            const prm_t *q = &PRM[g][r];
+            if (!q->name) continue;
+            if (b[q->off] < q->lo) b[q->off] = q->lo;
+            if (b[q->off] > q->hi) b[q->off] = q->hi;
+        }
+    p->name[sizeof p->name - 1u] = 0;
+}
+/* SAVE from a factory sound: the first USER slot still as it came (its factory copy), then each in turn */
+static uint32_t save_slot(void)
+{
+    static uint32_t next;
+    uint32_t i, k;
+    for (i = 0; i < N_USER; i++) {
+        const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
+        for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
+        if (k == sizeof(patch_t)) return i;
+    }
+    return next++ % N_USER;
+}
 
 static int init(const hb_host_t *h)
 {
@@ -1327,6 +1387,8 @@ static int init(const hb_host_t *h)
         set.page = PG_FILTER;
         set.p = PRESETS[0];
     }
+    for (i = 0; i < N_USER; i++) patch_fix(&bank.p[i]);
+    patch_fix(&set.p);
     if (set.page >= N_PAGES) set.page = PG_FILTER;
     if (set.oct > 4u) set.oct = 2;
     if (set.preset >= N_PRESETS + N_USER) set.preset = 0;
@@ -1337,7 +1399,7 @@ static int init(const hb_host_t *h)
     D.arp = P.arp;
     derive();
     derived_rev = patch_rev;
-    run = 0; hold = 0; n_held = 0; n_phys = 0; dirty = 0;
+    run = 0; hold = latch = ped = 0; n_held = 0; n_phys = 0; dirty = 0;
     t_name = H->ms();
     show_name();
     /* the opening plays its own sound, then hands the synth back its own */

@@ -40,6 +40,7 @@
 #define BLK 16
 #define PI 3.14159265f
 #define FI static inline __attribute__((always_inline))
+#define DNZ 1e-18f                               /* in each feedback loop: never down into denormals */
 
 /* ------------------------------------------------------------------------------------------------ the patch */
 enum { W_STRINGS, W_BRASS, W_GLASS, W_VOX, N_WAVE };
@@ -177,7 +178,7 @@ static void push(uint32_t k, uint32_t a, uint32_t b)
 }
 
 static uint8_t held[16], n_held, chord_of[128];
-static uint32_t phys[4], n_phys, hold;
+static uint32_t phys[4], n_phys, hold, latch, ped;          /* hold: REC's latch or the sustain pedal */
 static volatile uint32_t run, step, bar;
 static float step_ph;
 static uint32_t clk_cnt, clk_seen, pending_steps, sample_ctr, arp_i, intro_seq;
@@ -481,7 +482,7 @@ static void events(void)
         evr++;
         switch (k) {
         case EV_ON:
-            if (hold && !n_phys) {
+            if (hold && !ped && !n_phys) {
                 for (i = 0; i < n_held; i++) key_off(held[i]);
                 n_held = 0;
             }
@@ -496,8 +497,9 @@ static void events(void)
             held_del(a);
             key_off(a);
             break;
-        case EV_HOLD:
-            hold = a;
+        case EV_HOLD:                           /* a: on or off; 2: from the pedal (CC 64), else REC */
+            if (a & 2u) ped = a & 1u; else latch = a & 1u;
+            hold = latch | ped;
             if (!hold)
                 for (i = 0; i < n_held;) {
                     if (phys_has(held[i])) { i++; continue; }
@@ -527,10 +529,205 @@ static void events(void)
 }
 
 /* ------------------------------------------------------------------------------------------------ render */
+/* voices j0..j1-1 through n samples, each a whole block at once, into xb: on core 0,
+ * and half of them on core 1 (H->c1_run) while core 0 does the other half, when the host has one that takes jobs */
+static void voices(uint32_t j0, uint32_t j1, uint32_t n, float w, float *xb)
+{
+    uint32_t i, j;
+    for (i = 0; i < n; i++) xb[i] = 0.0f;
+    for (j = j0; j < j1; j++) {
+        voice_t *v = &vo[j];
+        if (!v->stage) continue;
+        for (i = 0; i < n; i++) {
+                float o, dt, dt2, a, b;
+                if (!v->stage) break;
+                switch (v->stage) {
+                case 1: v->amp += (1.15f - v->amp) * D.ka; if (v->amp >= 1.0f) { v->amp = 1.0f; v->stage = 2; } break;
+                case 2: v->amp += (D.sus - v->amp) * D.kd; if (v->amp - D.sus < 0.001f) v->stage = 3; break;
+                case 3: v->amp = D.sus; break;
+                default: v->amp -= v->amp * D.kr; if (v->amp < 0.0003f) { v->amp = 0.0f; v->stage = 0; } break;
+                }
+                dt = v->inc;
+                dt2 = dt * D.det;
+                v->ph += dt; if (v->ph >= 1.0f) v->ph -= 1.0f;
+                v->ph2 += dt2; if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
+                switch (D.wave) {
+                case W_STRINGS: o = (saw(v->ph, dt, v->idt) + saw(v->ph2, dt2, v->idt)) * 0.5f; break;
+                case W_BRASS: o = (saw(v->ph, dt, v->idt) + pulse(v->ph2, 0.5f, dt2, v->idt) * 0.8f) * 0.5f; break;
+                case W_GLASS: {                     /* a carrier and its detuned twin on a modulator at 3.5 */
+                    float m;
+                    v->ph3 += dt * 3.5f; if (v->ph3 >= 1.0f) v->ph3 -= (float)(int32_t)v->ph3;
+                    m = fsin1(v->ph3) * (0.06f + 0.24f * v->bell);
+                    o = (fsin1(wrapm(v->ph + m)) + fsin1(wrapm(v->ph2 + m))) * 0.75f;
+                    xb[i] += o * v->amp * v->vel;
+                    continue;
+                }
+                default: o = (pulse(v->ph, w, dt, v->idt) + pulse(v->ph2, 1.0f - w, dt2, v->idt)) * 0.45f; break;
+                }
+                if (D.octave == OC_16 || D.octave == OC_ALL) {       /* 16': a saw an octave down */
+                    a = dt * 0.5f;
+                    v->ph3 += a; if (v->ph3 >= 1.0f) v->ph3 -= 1.0f;
+                    o += saw(v->ph3, a, v->idt * 2.0f) * 0.42f;
+                }
+                if ((D.octave == OC_4 || D.octave == OC_ALL) && dt < 0.2f) {   /* 4': a saw an octave up */
+                    b = dt * 2.0f;
+                    v->ph4 += b; if (v->ph4 >= 1.0f) v->ph4 -= 1.0f;
+                    o += saw(v->ph4, b, v->idt * 0.5f) * 0.3f;
+                }
+                xb[i] += o * v->amp * v->vel;
+        }
+    }
+}
+static struct { uint32_t n; float w; } vjob;
+static float xb1[BLK];
+#ifndef VSPLIT
+#define VSPLIT 6u                            /* the voices core 0 makes; core 1 the rest, and the band (measured best) */
+#endif
+FI float vnoise(uint32_t *s) { *s = *s * 1664525u + 1013904223u; return (float)(int32_t)*s * (1.0f / 2147483648.0f); }
+/* the lead, the stars, the bass and the drums through n samples into pl / pr / prin / pein: core 1's job after its
+ * voices (their own noise) */
+static uint32_t pseed = 0x6C8E9CF5u;
+static float pl[BLK], pr[BLK], prin[BLK], pein[BLK];
+static struct { float bf, bidt, lI, sidt; } pj;
+static void band(uint32_t n)
+{
+    uint32_t i, j;
+    float d, bf = pj.bf, bidt = pj.bidt, lI = pj.lI, sidt = pj.sidt;
+    (void)j;
+    for (i = 0; i < n; i++) {
+        pl[i] = pr[i] = prin[i] = pein[i] = 0.0f;
+        if (bv.gate && !--bv.gate) bv.on = 0;
+        /* the lead */
+        if (ld.on || ld.amp > 0.0003f) {
+            float o;
+            ld.amp += ((ld.on ? 1.0f : 0.0f) - ld.amp) * (ld.on ? 0.0035f : 0.0004f);
+            ld.ph += ld.inc; if (ld.ph >= 1.0f) ld.ph -= 1.0f;
+            o = fsin1(wrapm(ld.ph + fsin1(ld.ph) * lI));
+            d = o * ld.amp * D.lead * chvol;
+            pl[i] += d; pr[i] += d;
+            prin[i] += d * 0.8f;
+            pein[i] += d * 1.3f;
+        }
+        /* the stars: a bell, ratio 3, panned */
+        if (st.amp > 0.0005f) {
+            float o;
+            st.ph += st.inc; if (st.ph >= 1.0f) st.ph -= 1.0f;
+            st.mph += sidt; if (st.mph >= 1.0f) st.mph -= (float)(int32_t)st.mph;
+            o = fsin1(wrapm(st.ph + fsin1(st.mph) * st.amp * 0.18f)) * st.amp * D.stars * chvol;
+            st.amp *= 0.99978f;
+            pl[i] += o * (1.0f - st.pan) * 1.6f; pr[i] += o * st.pan * 1.6f;
+            prin[i] += o;
+            pein[i] += o * 1.4f;
+        }
+        /* the bass: a saw and a square, a little apart, through a two-pole low-pass */
+        if (bv.on || bv.amp > 0.0003f) {
+            float dt = bv.inc, o, hp;
+            bv.amp += ((bv.on ? 1.0f : 0.0f) - bv.amp) * (bv.on ? 0.08f : 0.004f);
+            bv.env *= D.bdm;
+            bv.ph += dt; if (bv.ph >= 1.0f) bv.ph -= 1.0f;
+            bv.ph2 += dt * 1.004f; if (bv.ph2 >= 1.0f) bv.ph2 -= 1.0f;
+            o = saw(bv.ph, dt, bidt) * 0.6f + pulse(bv.ph2, 0.5f, dt * 1.004f, bidt) * 0.4f;
+            bv.lp += bf * bv.bp;
+            hp = o - bv.lp - 0.5f * bv.bp;
+            bv.bp += bf * hp;
+            d = sat(bv.lp * 1.1f) * bv.amp * (0.25f + 0.75f * bv.env) * (0.6f + 0.4f * bv.acc) * D.bass * chvol;
+            pl[i] += d; pr[i] += d;
+            prin[i] += d * 0.08f;
+        }
+        /* the drums */
+        if (k_amp > 0.0005f) {                  /* the kick: a sine falling fast, a click on top */
+            k_ph = wrap1(k_ph + (50.0f + 150.0f * k_pe) * ISR);
+            k_pe *= 0.9986f;
+            k_amp *= 0.99968f;
+            d = (fsin1(k_ph) * k_amp * 1.1f + vnoise(&pseed) * k_click * 0.15f) * k_g;
+            k_click *= 0.9f;
+            pl[i] += d; pr[i] += d;
+        }
+        if (c_amp > 0.0005f) {                  /* the clap: three bursts of band-passed noise, then a tail */
+            float z = vnoise(&pseed), hp, e;
+            hp = z - c_lp - 0.5f * c_bp;
+            c_bp += 0.18f * hp;
+            c_lp += 0.18f * c_bp;
+            e = c_n < 1323u ? 1.0f - (float)(c_n % 441u) * (1.0f / 441.0f) : c_amp;
+            if (c_n >= 1323u) c_amp *= 0.99955f;
+            c_n++;
+            d = c_bp * e * c_g * 0.9f;
+            pl[i] += d; pr[i] += d * 0.9f;
+            prin[i] += d * 1.1f;
+        }
+        if (s_nz > 0.0005f) {                   /* the snare: a tone and a noise tail */
+            float z = vnoise(&pseed), hp;
+            s_p1 = wrap1(s_p1 + 190.0f * ISR);
+            d = fsin1(s_p1) * s_tone * 0.4f;
+            s_tone *= 0.9992f;
+            hp = z - s_lp - 0.7f * s_bp;
+            s_bp += 0.35f * hp;
+            s_lp += 0.35f * s_bp;
+            d += (s_bp * 0.5f + z * 0.3f) * s_nz;
+            s_nz *= 0.9997f;
+            d *= s_g * 0.5f;
+            pl[i] += d; pr[i] += d;
+            prin[i] += d * 0.7f;
+        }
+        if (h_amp > 0.0005f) {                  /* the hats: noise, high-passed twice */
+            float z = vnoise(&pseed), hp;
+            h_lp += (z - h_lp) * 0.5f;
+            hp = z - h_lp;
+            d = hp * h_amp * h_g * 0.3f;
+            h_amp -= h_amp * h_k;
+            pl[i] += d * 0.75f; pr[i] += d;
+            prin[i] += d * 0.3f;
+        }
+        if (sh_amp > 0.0005f) {                 /* the shaker: soft noise, gone in 50 ms */
+            float z = vnoise(&pseed);
+            sh_lp += (z - sh_lp) * 0.6f;
+            d = (z - sh_lp) * sh_amp * sh_g * 0.16f;
+            sh_amp *= sh_amp > 0.5f ? 0.9995f : 0.9985f;
+            pl[i] += d; pr[i] += d * 0.7f;
+        }
+        if (y_amp > 0.0005f) {                  /* the syndrum: a sine diving, the pew, into the echo */
+            y_ph = wrap1(y_ph + y_hz * ISR);
+            y_hz *= 0.99988f;
+            y_amp *= 0.99985f;
+            d = (fsin1(y_ph) + vnoise(&pseed) * 0.05f) * y_amp * y_g * 0.55f;
+            pl[i] += d * 0.8f; pr[i] += d * 1.1f;
+            prin[i] += d * 0.7f;
+            pein[i] += d * 0.6f;
+        }
+        if (z_amp > 0.0005f) {                  /* the laser: a squared sine falling */
+            z_ph = wrap1(z_ph + z_hz * ISR);
+            z_hz *= 0.99975f;
+            z_amp *= 0.99992f;
+            d = sat(fsin1(z_ph) * 2.5f) * z_amp * z_g * 0.3f;
+            pl[i] += d * 1.1f; pr[i] += d * 0.8f;
+            prin[i] += d;
+            pein[i] += d;
+        }
+        if (lift_t < LIFT_N) {                  /* LIFTOFF: noise through a band that climbs, louder as it goes */
+            float z = vnoise(&pseed), hp, a = (float)lift_t * (1.0f / (float)LIFT_N);
+            hp = z - l_lp - 0.25f * l_bp;
+            l_bp += l_f * hp;
+            l_lp += l_f * l_bp;
+            d = (l_bp * 0.7f + z * 0.08f) * a * a * 0.55f;
+            pl[i] += d; pr[i] += d;
+            prin[i] += d;
+            if (++lift_t == LIFT_N) {           /* the top: the boom, the laser, a crash */
+                hit(DRM_KICK, 0, 1.0f);
+                hit(DRM_SYN, 7, 1.0f);
+                hit(DRM_ZAP, 0, 0.9f);
+                hit(DRM_CRASH, 0, 0.8f);
+                vis_lift = 1.5f;
+            }
+        }
+    }
+}
+static void voices_c1(uint32_t arg) { (void)arg; voices(VSPLIT, NV, vjob.n, vjob.w, xb1); band(vjob.n); }
+static uint8_t c1_ok = 1;                       /* 0: core 1 missed a job's deadline, the host holds it now */
+
 static void block(int32_t *out, uint32_t n)
 {
     uint32_t i, j, c;
-    float cut_note, g, fk, peak = 0.0f, vib, w, kfd = 1.0f - D.kfd, bf, bidt, lidt, lI, sidt;
+    float cut_note, g, fk, peak = 0.0f, vib, w, kfd = 1.0f - D.kfd, bf, bidt, lidt, lI, sidt, xb[BLK];
     int midi_clk = sample_ctr - clk_seen < 22050u && clk_seen;
 
     if (kfd < 0.0f) kfd = 0.0f;
@@ -593,52 +790,27 @@ static void block(int32_t *out, uint32_t n)
         vis_lift = x;
     }
 
+    /* the step clock first, for the block: what a step starts begins with it (16 samples, 0.36 ms) */
+    if (!midi_clk)
+        for (i = 0; i < n; i++) {
+                step_ph += D.step_inc;
+                if (step_ph >= 1.0f) { step_ph -= 1.0f; on_step(); }
+        }
+    /* the voices, half of them on core 1 when it takes the job */
+    {
+        int c1 = 0;
+        pj.bf = bf; pj.bidt = bidt; pj.lI = lI; pj.sidt = sidt;
+        if (c1_ok && HB_HOST_HAS(H, c1_wait)) { vjob.n = n; vjob.w = w; c1 = H->c1_run(voices_c1, 0); }
+        voices(0, c1 ? VSPLIT : NV, n, w, xb);
+        if (!c1) band(n);
+        if (c1) {
+            if (H->c1_wait() != 0) { c1_ok = 0; voices(VSPLIT, NV, n, w, xb1); band(n); }   /* (on, from where it left) */
+            for (i = 0; i < n; i++) { xb[i] += xb1[i]; }
+        }
+    }
+
     for (i = 0; i < n; i++) {
-        float x = 0.0f, l, r, d, s, rin = 0.0f, ein = 0.0f, ol, or_;
-        if (!midi_clk) {
-            step_ph += D.step_inc;
-            if (step_ph >= 1.0f) { step_ph -= 1.0f; on_step(); }
-        }
-        if (bv.gate && !--bv.gate) bv.on = 0;
-        for (j = 0; j < NV; j++) {
-            voice_t *v = &vo[j];
-            float o, dt, dt2, a, b;
-            if (!v->stage) continue;
-            switch (v->stage) {
-            case 1: v->amp += (1.15f - v->amp) * D.ka; if (v->amp >= 1.0f) { v->amp = 1.0f; v->stage = 2; } break;
-            case 2: v->amp += (D.sus - v->amp) * D.kd; if (v->amp - D.sus < 0.001f) v->stage = 3; break;
-            case 3: v->amp = D.sus; break;
-            default: v->amp -= v->amp * D.kr; if (v->amp < 0.0003f) { v->amp = 0.0f; v->stage = 0; } break;
-            }
-            dt = v->inc;
-            dt2 = dt * D.det;
-            v->ph += dt; if (v->ph >= 1.0f) v->ph -= 1.0f;
-            v->ph2 += dt2; if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
-            switch (D.wave) {
-            case W_STRINGS: o = (saw(v->ph, dt, v->idt) + saw(v->ph2, dt2, v->idt)) * 0.5f; break;
-            case W_BRASS: o = (saw(v->ph, dt, v->idt) + pulse(v->ph2, 0.5f, dt2, v->idt) * 0.8f) * 0.5f; break;
-            case W_GLASS: {                     /* a carrier and its detuned twin on a modulator at 3.5 */
-                float m;
-                v->ph3 += dt * 3.5f; if (v->ph3 >= 1.0f) v->ph3 -= (float)(int32_t)v->ph3;
-                m = fsin1(v->ph3) * (0.06f + 0.24f * v->bell);
-                o = (fsin1(wrapm(v->ph + m)) + fsin1(wrapm(v->ph2 + m))) * 0.75f;
-                x += o * v->amp * v->vel;
-                continue;
-            }
-            default: o = (pulse(v->ph, w, dt, v->idt) + pulse(v->ph2, 1.0f - w, dt2, v->idt)) * 0.45f; break;
-            }
-            if (D.octave == OC_16 || D.octave == OC_ALL) {       /* 16': a saw an octave down */
-                a = dt * 0.5f;
-                v->ph3 += a; if (v->ph3 >= 1.0f) v->ph3 -= 1.0f;
-                o += saw(v->ph3, a, v->idt * 2.0f) * 0.42f;
-            }
-            if ((D.octave == OC_4 || D.octave == OC_ALL) && dt < 0.2f) {   /* 4': a saw an octave up */
-                b = dt * 2.0f;
-                v->ph4 += b; if (v->ph4 >= 1.0f) v->ph4 -= 1.0f;
-                o += saw(v->ph4, b, v->idt * 0.5f) * 0.3f;
-            }
-            x += o * v->amp * v->vel;
-        }
+        float x = xb[i], l, r, d, s, rin = 0.0f, ein = 0.0f, ol, or_;
         x *= 0.28f;
         for (j = 0; j < 2; j++) {
             float in = sat(x * (1.0f + 0.4f * fk) - fk * f4);
@@ -687,128 +859,8 @@ static void block(int32_t *out, uint32_t n)
         l = ol; r = or_;
         rin = (ol + or_) * 0.5f;
         ein = rin * 0.4f;
-        /* the lead */
-        if (ld.on || ld.amp > 0.0003f) {
-            float o;
-            ld.amp += ((ld.on ? 1.0f : 0.0f) - ld.amp) * (ld.on ? 0.0035f : 0.0004f);
-            ld.ph += ld.inc; if (ld.ph >= 1.0f) ld.ph -= 1.0f;
-            o = fsin1(wrapm(ld.ph + fsin1(ld.ph) * lI));
-            d = o * ld.amp * D.lead * chvol;
-            l += d; r += d;
-            rin += d * 0.8f;
-            ein += d * 1.3f;
-        }
-        /* the stars: a bell, ratio 3, panned */
-        if (st.amp > 0.0005f) {
-            float o;
-            st.ph += st.inc; if (st.ph >= 1.0f) st.ph -= 1.0f;
-            st.mph += sidt; if (st.mph >= 1.0f) st.mph -= (float)(int32_t)st.mph;
-            o = fsin1(wrapm(st.ph + fsin1(st.mph) * st.amp * 0.18f)) * st.amp * D.stars * chvol;
-            st.amp *= 0.99978f;
-            l += o * (1.0f - st.pan) * 1.6f; r += o * st.pan * 1.6f;
-            rin += o;
-            ein += o * 1.4f;
-        }
-        /* the bass: a saw and a square, a little apart, through a two-pole low-pass */
-        if (bv.on || bv.amp > 0.0003f) {
-            float dt = bv.inc, o, hp;
-            bv.amp += ((bv.on ? 1.0f : 0.0f) - bv.amp) * (bv.on ? 0.08f : 0.004f);
-            bv.env *= D.bdm;
-            bv.ph += dt; if (bv.ph >= 1.0f) bv.ph -= 1.0f;
-            bv.ph2 += dt * 1.004f; if (bv.ph2 >= 1.0f) bv.ph2 -= 1.0f;
-            o = saw(bv.ph, dt, bidt) * 0.6f + pulse(bv.ph2, 0.5f, dt * 1.004f, bidt) * 0.4f;
-            bv.lp += bf * bv.bp;
-            hp = o - bv.lp - 0.5f * bv.bp;
-            bv.bp += bf * hp;
-            d = sat(bv.lp * 1.1f) * bv.amp * (0.25f + 0.75f * bv.env) * (0.6f + 0.4f * bv.acc) * D.bass * chvol;
-            l += d; r += d;
-            rin += d * 0.08f;
-        }
-        /* the drums */
-        if (k_amp > 0.0005f) {                  /* the kick: a sine falling fast, a click on top */
-            k_ph = wrap1(k_ph + (50.0f + 150.0f * k_pe) * ISR);
-            k_pe *= 0.9986f;
-            k_amp *= 0.99968f;
-            d = (fsin1(k_ph) * k_amp * 1.1f + noise() * k_click * 0.15f) * k_g;
-            k_click *= 0.9f;
-            l += d; r += d;
-        }
-        if (c_amp > 0.0005f) {                  /* the clap: three bursts of band-passed noise, then a tail */
-            float z = noise(), hp, e;
-            hp = z - c_lp - 0.5f * c_bp;
-            c_bp += 0.18f * hp;
-            c_lp += 0.18f * c_bp;
-            e = c_n < 1323u ? 1.0f - (float)(c_n % 441u) * (1.0f / 441.0f) : c_amp;
-            if (c_n >= 1323u) c_amp *= 0.99955f;
-            c_n++;
-            d = c_bp * e * c_g * 0.9f;
-            l += d; r += d * 0.9f;
-            rin += d * 1.1f;
-        }
-        if (s_nz > 0.0005f) {                   /* the snare: a tone and a noise tail */
-            float z = noise(), hp;
-            s_p1 = wrap1(s_p1 + 190.0f * ISR);
-            d = fsin1(s_p1) * s_tone * 0.4f;
-            s_tone *= 0.9992f;
-            hp = z - s_lp - 0.7f * s_bp;
-            s_bp += 0.35f * hp;
-            s_lp += 0.35f * s_bp;
-            d += (s_bp * 0.5f + z * 0.3f) * s_nz;
-            s_nz *= 0.9997f;
-            d *= s_g * 0.5f;
-            l += d; r += d;
-            rin += d * 0.7f;
-        }
-        if (h_amp > 0.0005f) {                  /* the hats: noise, high-passed twice */
-            float z = noise(), hp;
-            h_lp += (z - h_lp) * 0.5f;
-            hp = z - h_lp;
-            d = hp * h_amp * h_g * 0.3f;
-            h_amp -= h_amp * h_k;
-            l += d * 0.75f; r += d;
-            rin += d * 0.3f;
-        }
-        if (sh_amp > 0.0005f) {                 /* the shaker: soft noise, gone in 50 ms */
-            float z = noise();
-            sh_lp += (z - sh_lp) * 0.6f;
-            d = (z - sh_lp) * sh_amp * sh_g * 0.16f;
-            sh_amp *= sh_amp > 0.5f ? 0.9995f : 0.9985f;
-            l += d; r += d * 0.7f;
-        }
-        if (y_amp > 0.0005f) {                  /* the syndrum: a sine diving, the pew, into the echo */
-            y_ph = wrap1(y_ph + y_hz * ISR);
-            y_hz *= 0.99988f;
-            y_amp *= 0.99985f;
-            d = (fsin1(y_ph) + noise() * 0.05f) * y_amp * y_g * 0.55f;
-            l += d * 0.8f; r += d * 1.1f;
-            rin += d * 0.7f;
-            ein += d * 0.6f;
-        }
-        if (z_amp > 0.0005f) {                  /* the laser: a squared sine falling */
-            z_ph = wrap1(z_ph + z_hz * ISR);
-            z_hz *= 0.99975f;
-            z_amp *= 0.99992f;
-            d = sat(fsin1(z_ph) * 2.5f) * z_amp * z_g * 0.3f;
-            l += d * 1.1f; r += d * 0.8f;
-            rin += d;
-            ein += d;
-        }
-        if (lift_t < LIFT_N) {                  /* LIFTOFF: noise through a band that climbs, louder as it goes */
-            float z = noise(), hp, a = (float)lift_t * (1.0f / (float)LIFT_N);
-            hp = z - l_lp - 0.25f * l_bp;
-            l_bp += l_f * hp;
-            l_lp += l_f * l_bp;
-            d = (l_bp * 0.7f + z * 0.08f) * a * a * 0.55f;
-            l += d; r += d;
-            rin += d;
-            if (++lift_t == LIFT_N) {           /* the top: the boom, the laser, a crash */
-                hit(DRM_KICK, 0, 1.0f);
-                hit(DRM_SYN, 7, 1.0f);
-                hit(DRM_ZAP, 0, 0.9f);
-                hit(DRM_CRASH, 0, 0.8f);
-                vis_lift = 1.5f;
-            }
-        }
+        /* the lead, the stars, the bass, the drums (made for the block beforehand, by core 1 when it takes the job) */
+        l += pl[i]; r += pr[i]; rin += prin[i]; ein += pein[i];
         /* the echo, dotted eighths, ping-pong, at half rate; and the hall, at half rate too */
         ec_acc += ein * 0.5f;
         rv_acc += rin * 0.5f;
@@ -828,7 +880,7 @@ static void block(int32_t *out, uint32_t n)
                 for (c = 0; c < 4u; c++) {
                     float *bb = RV_CB[c], y = bb[rv_ci[c]];
                     rv_lp[c] += 0.55f * (y - rv_lp[c]);
-                    bb[rv_ci[c]] = in + rv_lp[c] * D.rv_fb;
+                    bb[rv_ci[c]] = in + rv_lp[c] * D.rv_fb + DNZ;
                     if (++rv_ci[c] >= RV_C[c]) rv_ci[c] = 0;
                     acc += y;
                 }
@@ -882,6 +934,50 @@ static void block(int32_t *out, uint32_t n)
 #ifdef COSMIQUE_PROFILE                         /* a build to measure with: render's share of the chip, on the screen */
 static volatile uint32_t prof_now, prof_max;
 #endif
+/* denormals: a filter or an effect left ringing down to nothing sinks into numbers the FPU takes many cycles
+ * over; once a block, what is that small becomes 0 (and DNZ keeps each feedback buffer just above them) */
+FI float dnz(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
+static void flush_states(void)
+{
+    uint32_t i;
+    f1 = dnz(f1);
+    f2 = dnz(f2);
+    f3 = dnz(f3);
+    f4 = dnz(f4);
+    fenv = dnz(fenv);
+    ens_s = dnz(ens_s);
+    ens_f = dnz(ens_f);
+    ec_ol = dnz(ec_ol);
+    ec_or = dnz(ec_or);
+    ec_sl = dnz(ec_sl);
+    ec_sr = dnz(ec_sr);
+    rv_acc = dnz(rv_acc);
+    rv_ol = dnz(rv_ol);
+    rv_or = dnz(rv_or);
+    rv_sl = dnz(rv_sl);
+    rv_sr = dnz(rv_sr);
+    k_amp = dnz(k_amp);
+    c_lp = dnz(c_lp);
+    c_bp = dnz(c_bp);
+    c_amp = dnz(c_amp);
+    s_lp = dnz(s_lp);
+    s_bp = dnz(s_bp);
+    h_amp = dnz(h_amp);
+    h_lp = dnz(h_lp);
+    y_amp = dnz(y_amp);
+    sh_amp = dnz(sh_amp);
+    sh_lp = dnz(sh_lp);
+    z_amp = dnz(z_amp);
+    l_lp = dnz(l_lp);
+    l_bp = dnz(l_bp);
+    for (i = 0; i < sizeof ap_x / sizeof(float); i++) ((float *)ap_x)[i] = dnz(((float *)ap_x)[i]);
+    for (i = 0; i < sizeof ap_y / sizeof(float); i++) ((float *)ap_y)[i] = dnz(((float *)ap_y)[i]);
+    for (i = 0; i < sizeof ap_fb / sizeof(float); i++) ((float *)ap_fb)[i] = dnz(((float *)ap_fb)[i]);
+    for (i = 0; i < sizeof rv_lp / sizeof(float); i++) ((float *)rv_lp)[i] = dnz(((float *)rv_lp)[i]);
+    for (i = 0; i < sizeof dc_x / sizeof(float); i++) ((float *)dc_x)[i] = dnz(((float *)dc_x)[i]);
+    for (i = 0; i < sizeof dc_y / sizeof(float); i++) ((float *)dc_y)[i] = dnz(((float *)dc_y)[i]);
+}
+
 static void render(int32_t *out, uint32_t n)
 {
     uint32_t o;
@@ -894,6 +990,7 @@ static void render(int32_t *out, uint32_t n)
     }
     events();
     while (pending_steps) { pending_steps--; on_step(); }
+    flush_states();
     for (o = 0; o < n; o += BLK) block(out + 2u * o, n - o < BLK ? n - o : BLK);
 #ifdef COSMIQUE_PROFILE
     {   /* ticks are 24 MHz: n frames have n / 44100 s */
@@ -909,6 +1006,7 @@ static void render(int32_t *out, uint32_t n)
 #define BANK_MAGIC 0x42515343u                  /* "CSQB" */
 static struct { uint32_t magic; uint8_t preset, oct, page, pad; patch_t p; } set;
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
+static uint32_t save_slot(void);
 static uint32_t dirty, t_save;
 enum { PG_ORCH, PG_SHAPE, PG_BASS, PG_LEAD, PG_FX, PG_BEAT, N_PAGES };
 static void touched(void) { dirty = 1; t_save = H->ms(); patch_rev++; }
@@ -1543,11 +1641,11 @@ static void ui(uint32_t ev, int32_t arg)
         case HB_BTN_FX: set.page = PG_FX; break;
         case HB_BTN_SEQ: set.page = PG_BEAT; break;
         case HB_BTN_PLAY: push(EV_RUN, !run, 0); break;
-        case HB_BTN_REC: push(EV_HOLD, !hold, 0); break;
+        case HB_BTN_REC: push(EV_HOLD, !latch, 0); break;
         case HB_BTN_ARP: P.chord = (uint8_t)((P.chord + 1u) % N_CHORD); break;
         case HB_BTN_SEL: push(EV_LIFT, 0, 0); return;
         case HB_BTN_SAVE: {
-            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : 0;
+            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : save_slot();
             bank.p[u] = P;
             bank.magic = BANK_MAGIC;
             set.preset = (uint8_t)(N_PRESETS + u);
@@ -1600,7 +1698,7 @@ static void midi(uint32_t st_, uint32_t d1, uint32_t d2)
         switch (d1) {
         case 1: wheel = (float)d2 * (1.0f / 127.0f) * 0.6f; break;
         case 7: chvol = (float)d2 * (1.0f / 100.0f); break;
-        case 64: push(EV_HOLD, d2 >= 64u, 0); break;
+        case 64: push(EV_HOLD, 2u | (d2 >= 64u), 0); break;
         case 71: set_cc(__builtin_offsetof(patch_t, reso), d2, 100u); break;
         case 74: set_cc(__builtin_offsetof(patch_t, cutoff), d2, 100u); break;
         case 120: case 123: push(EV_ALLOFF, 0, 0); break;
@@ -1609,7 +1707,7 @@ static void midi(uint32_t st_, uint32_t d1, uint32_t d2)
         break;
     case 0xF0:
         if (st_ == 0xF8u) { clk_cnt++; clk_seen = sample_ctr ? sample_ctr : 1u; if (clk_cnt % 6u == 0u) pending_steps++; }
-        else if (st_ == 0xFAu) { run = 1; step = BAR - 1u; bar = ~0u; clk_cnt = 0; pending_steps = 1; }
+        else if (st_ == 0xFAu) { run = 1; step = BAR - 1u; bar = ~0u; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock after Start */ }
         else if (st_ == 0xFBu) run = 1;
         else if (st_ == 0xFCu) run = 0;
         break;
@@ -1618,6 +1716,35 @@ static void midi(uint32_t st_, uint32_t d1, uint32_t d2)
 }
 static void note(uint32_t ch, uint32_t key, uint32_t vel) { if (vel) end_splash(); push(vel ? EV_ON : EV_OFF, key & 127u, vel); }
 static void cc(uint32_t ch, uint32_t num, uint32_t val) { midi(0xB0u | ch, num, val); }
+
+/* a sound read from flash, back inside its ranges: a bank written by another version, or damaged, must not index
+ * past a table or wrap a tempo */
+static void patch_fix(patch_t *p)
+{
+    uint8_t *b = (uint8_t *)p;
+    uint32_t g, r;
+    for (g = 0; g < N_PAGES; g++)
+        for (r = 0; r < 4u; r++) {
+            const prm_t *q = &PRM[g][r];
+            if (!q->name) continue;
+            if (b[q->off] < q->lo) b[q->off] = q->lo;
+            if (b[q->off] > q->hi) b[q->off] = q->hi;
+        }
+    if (p->chord >= N_CHORD) p->chord = 0;
+    p->name[sizeof p->name - 1u] = 0;
+}
+/* SAVE from a factory sound: the first USER slot still as it came (its factory copy), then each in turn */
+static uint32_t save_slot(void)
+{
+    static uint32_t next;
+    uint32_t i, k;
+    for (i = 0; i < N_USER; i++) {
+        const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
+        for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
+        if (k == sizeof(patch_t)) return i;
+    }
+    return next++ % N_USER;
+}
 
 static int init(const hb_host_t *h)
 {
@@ -1637,6 +1764,8 @@ static int init(const hb_host_t *h)
         set.page = PG_ORCH;
         set.p = PRESETS[0];
     }
+    for (i = 0; i < N_USER; i++) patch_fix(&bank.p[i]);
+    patch_fix(&set.p);
     if (set.page >= N_PAGES) set.page = PG_ORCH;
     if (set.oct > 4u) set.oct = 2;
     if (set.preset >= N_PRESETS + N_USER) set.preset = 0;
@@ -1648,7 +1777,7 @@ static int init(const hb_host_t *h)
     derive();
     derived_rev = patch_rev;
     step = BAR - 1u;
-    run = 0; hold = 0; n_held = 0; n_phys = 0; dirty = 0;
+    run = 0; hold = latch = ped = 0; n_held = 0; n_phys = 0; dirty = 0;
     splash_on = HB_HOST_HAS(H, blit) ? 1u : 0u;
     if (!splash_on) { P = saved_p; patch_rev++; }
     splash_t0 = H->ms();

@@ -41,6 +41,7 @@
 #define BLK 16
 #define PI 3.14159265f
 #define FI static inline __attribute__((always_inline))
+#define DNZ 1e-18f                               /* in each feedback loop: never down into denormals */
 #define NPIPERS 4
 
 /* ------------------------------------------------------------------------------------------------ the patch */
@@ -265,7 +266,7 @@ static void derive(void)
     D.press = (float)p->press * 0.012f;
     D.velo = (float)p->velo * 0.008f;
     D.gusts = (float)p->gusts * 0.01f;
-    D.level = (float)p->level * 0.0125f;
+    D.level = (float)p->level * 0.0060f;          /* (0.0125 put the pipes over the soft clip's top: flat tops) */
     D.orn_len = (0.045f - 0.00034f * (float)p->speed) * SR;
     D.grace = p->grace < N_GRACE ? p->grace : 0;
     D.scale = p->scale ? 1u : 0u;
@@ -604,7 +605,7 @@ static void block(int32_t *out, uint32_t n)
             for (j = 0; j < 4u; j++) {
                 float y = cb[j][(cb_w - cb_len[j]) & (CB_N - 1u)];
                 cb_lp[j] += (y - cb_lp[j]) * 0.75f;
-                cb[j][cb_w & (CB_N - 1u)] = in + cb_lp[j] * D.fb;
+                cb[j][cb_w & (CB_N - 1u)] = in + cb_lp[j] * D.fb + DNZ;
                 c[j] = y;
             }
             cb_w++;
@@ -684,6 +685,32 @@ static void block(int32_t *out, uint32_t n)
 #ifdef KILT_PROFILE
 static volatile uint32_t prof_max, prof_shown;   /* render()'s share of the chip, in tenths of a %, the worst of a second */
 #endif
+/* denormals: a filter or an effect left ringing down to nothing sinks into numbers the FPU takes many cycles
+ * over; once a block, what is that small becomes 0 (and DNZ keeps each feedback buffer just above them) */
+FI float dnz(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
+static void flush_states(void)
+{
+    uint32_t i;
+    wn_lp = dnz(wn_lp);
+    wn_bp = dnz(wn_bp);
+    sn_lp = dnz(sn_lp);
+    sn_bp = dnz(sn_bp);
+    te_amp = dnz(te_amp);
+    bd_amp = dnz(bd_amp);
+    rv_acc = dnz(rv_acc);
+    rv_l = dnz(rv_l);
+    rv_r = dnz(rv_r);
+    ec_ol = dnz(ec_ol);
+    ec_or = dnz(ec_or);
+    ec_sl = dnz(ec_sl);
+    ec_sr = dnz(ec_sr);
+    dc_xl = dnz(dc_xl);
+    dc_yl = dnz(dc_yl);
+    dc_xr = dnz(dc_xr);
+    dc_yr = dnz(dc_yr);
+    for (i = 0; i < sizeof cb_lp / sizeof(float); i++) ((float *)cb_lp)[i] = dnz(((float *)cb_lp)[i]);
+}
+
 static void render(int32_t *out, uint32_t n)
 {
     uint32_t o;
@@ -693,6 +720,7 @@ static void render(int32_t *out, uint32_t n)
     if (derived_rev != patch_rev) { derived_rev = patch_rev; derive(); }
     events();
     while (pending_steps) { pending_steps--; on_step(); }
+    flush_states();
     for (o = 0; o < n; o += BLK) block(out + 2u * o, n - o < BLK ? n - o : BLK);
 #ifdef KILT_PROFILE
     dt = (H->ticks() - t0) * 1000u / (n * 24000000u / 44100u);  /* of the time n samples last */
@@ -706,6 +734,7 @@ static void render(int32_t *out, uint32_t n)
 enum { PG_PIPES, PG_BAND, PG_DRONES, PG_ENV, PG_GLEN, PG_DRUMS, PG_TOUCH, N_PAGES };
 static struct { uint32_t magic; uint8_t preset, oct, page, pad; patch_t p; } set;
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
+static uint32_t save_slot(void);
 static uint32_t dirty, t_save, t_menu, menu_on, need_full;
 static void build_tartan(void);
 static void touched(void) { dirty = 1; t_save = H->ms(); patch_rev++; }
@@ -1550,7 +1579,7 @@ static void ui(uint32_t ev, int32_t arg)
         case HB_BTN_ARP: P.grace = (uint8_t)((P.grace + 1u) % N_GRACE); set.page = PG_PIPES; menu(); break;
         case HB_BTN_SEL: push(EV_GUST, 100, 0); return;
         case HB_BTN_SAVE: {
-            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : 0;
+            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : save_slot();
             bank.p[u] = P;
             bank.magic = BANK_MAGIC;
             set.preset = (uint8_t)(N_PRESETS + u);
@@ -1614,7 +1643,7 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
         break;
     case 0xF0:
         if (st == 0xF8u) { clk_cnt++; clk_seen = sample_ctr ? sample_ctr : 1u; if (clk_cnt % (24u / D.spb) == 0u) pending_steps++; }
-        else if (st == 0xFAu) { run = 1; step = GROOVES[D.drums].len - 1u; bar = ~0u; clk_cnt = 0; pending_steps = 1; }
+        else if (st == 0xFAu) { run = 1; step = GROOVES[D.drums].len - 1u; bar = ~0u; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock after Start */ }
         else if (st == 0xFBu) run = 1;
         else if (st == 0xFCu) { run = 0; roll_n = 0; }
         break;
@@ -1623,6 +1652,35 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
 }
 static void note(uint32_t c, uint32_t key, uint32_t vel) { (void)c; if (vel) end_splash(); push(vel ? EV_ON : EV_OFF, key & 127u, vel); }
 static void cc(uint32_t c, uint32_t num, uint32_t val) { midi(0xB0u | c, num, val); }
+
+/* a sound read from flash, back inside its ranges: a bank written by another version, or damaged, must not index
+ * past a table or wrap a tempo */
+static void patch_fix(patch_t *p)
+{
+    uint8_t *b = (uint8_t *)p;
+    uint32_t g, r;
+    for (g = 0; g < N_PAGES; g++)
+        for (r = 0; r < 4u; r++) {
+            const prm_t *q = &PRM[g][r];
+            if (!q->name) continue;
+            if (b[q->off] < q->lo) b[q->off] = q->lo;
+            if (b[q->off] > q->hi) b[q->off] = q->hi;
+        }
+    if (p->tartan >= N_TARTAN) p->tartan = 0;
+    p->name[sizeof p->name - 1u] = 0;
+}
+/* SAVE from a factory sound: the first USER slot still as it came (its factory copy), then each in turn */
+static uint32_t save_slot(void)
+{
+    static uint32_t next;
+    uint32_t i, k;
+    for (i = 0; i < N_USER; i++) {
+        const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
+        for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
+        if (k == sizeof(patch_t)) return i;
+    }
+    return next++ % N_USER;
+}
 
 static int init(const hb_host_t *h)
 {
@@ -1643,6 +1701,8 @@ static int init(const hb_host_t *h)
         set.page = PG_PIPES;
         set.p = PRESETS[0];
     }
+    for (i = 0; i < N_USER; i++) patch_fix(&bank.p[i]);
+    patch_fix(&set.p);
     if (set.page >= N_PAGES) set.page = PG_PIPES;
     if (set.oct > 4u) set.oct = 2;
     if (set.preset >= N_PRESETS + N_USER) set.preset = 0;

@@ -40,6 +40,7 @@
 #define BLK 16
 #define PI 3.14159265f
 #define FI static inline __attribute__((always_inline))
+#define DNZ 1e-18f                               /* in each feedback loop: never down into denormals */
 
 /* ------------------------------------------------------------------------------------------------ the patch */
 enum { W_SAW, W_SQUARE, W_SAWSQ, W_PWM, N_WAVE };
@@ -172,7 +173,7 @@ static void push(uint32_t k, uint32_t a, uint32_t b)
 }
 
 static uint8_t held[16], n_held, chord_of[128];
-static uint32_t phys[4], n_phys, hold;
+static uint32_t phys[4], n_phys, hold, latch, ped;          /* hold: REC's latch or the sustain pedal */
 static volatile uint32_t run, step, bar;
 static float step_ph;
 static uint32_t clk_cnt, clk_seen, pending_steps, sample_ctr, arp_i;
@@ -459,7 +460,7 @@ static void events(void)
         evr++;
         switch (k) {
         case EV_ON:
-            if (hold && !n_phys) {
+            if (hold && !ped && !n_phys) {
                 for (i = 0; i < n_held; i++) key_off(held[i]);
                 n_held = 0;
             }
@@ -474,8 +475,9 @@ static void events(void)
             held_del(a);
             key_off(a);
             break;
-        case EV_HOLD:
-            hold = a;
+        case EV_HOLD:                           /* a: on or off; 2: from the pedal (CC 64), else REC */
+            if (a & 2u) ped = a & 1u; else latch = a & 1u;
+            hold = latch | ped;
             if (!hold)
                 for (i = 0; i < n_held;) {
                     if (phys_has(held[i])) { i++; continue; }
@@ -505,10 +507,67 @@ static void events(void)
 }
 
 /* ------------------------------------------------------------------------------------------------ render */
+/* voices j0..j1-1 through n samples into xb (the oscillators) and xpb (the piano): on core 0, and half of them on core 1
+ * while core 0 does the other half (H->c1_run), when the host has one that takes jobs */
+static void voices(uint32_t j0, uint32_t j1, uint32_t n, float w, float *xb, float *xpb)
+{
+    uint32_t i, j;
+    for (i = 0; i < n; i++) { xb[i] = 0.0f; xpb[i] = 0.0f; }
+    const uint32_t wave = D.wave;
+    const float ka = D.ka, kd = D.kd, kr = D.kr, sus = D.sus, det = D.det, sub = D.sub, piano = D.piano;
+    for (j = j0; j < j1; j++) {
+        voice_t *v = &vo[j];
+        float ph, ph2, sph, amp, pn, vel, dt, dt2, idt, kat;
+        uint32_t stage;
+        if (!v->stage) continue;
+        ph = v->ph; ph2 = v->ph2; sph = v->sph; amp = v->amp; pn = v->pn; vel = v->vel; stage = v->stage;
+        dt = v->inc; dt2 = dt * det; idt = v->idt; kat = v->fast ? 0.02f : ka;
+        for (i = 0; i < n; i++) {
+            float o, a, b;
+            switch (stage) {
+            case 1: amp += (1.2f - amp) * kat; if (amp >= 1.0f) { amp = 1.0f; stage = 2; } break;
+            case 2: amp += (sus - amp) * kd; if (amp - sus < 0.001f) stage = 3; break;
+            case 3: amp = sus; if (sus <= 0.0005f) { amp = 0.0f; stage = 5; } break;
+            case 4: amp -= amp * kr; if (amp < 0.0003f && pn < 0.002f) { amp = 0.0f; stage = 0; } break;
+            default: amp = 0.0f; if (pn < 0.002f || piano <= 0.0f) stage = 0; break;
+            }
+            if (!stage) break;
+            ph += dt; if (ph >= 1.0f) ph -= 1.0f;
+            ph2 += dt2; if (ph2 >= 1.0f) ph2 -= 1.0f;
+            if (amp >= 0.0003f) {           /* (below: only the piano still rings, no oscillators to make) */
+                switch (wave) {
+                case W_SAW: a = saw(ph, dt, idt); b = saw(ph2, dt2, idt); break;
+                case W_SQUARE: a = pulse(ph, 0.5f, dt, idt); b = pulse(ph2, 0.5f, dt2, idt); break;
+                case W_SAWSQ: a = saw(ph, dt, idt); b = pulse(ph2, 0.5f, dt2, idt); break;
+                default: a = pulse(ph, w, dt, idt); b = saw(ph2, dt2, idt); break;   /* PWM: a pulse that breathes, a saw beside it */
+                }
+                o = (a + b) * 0.5f;
+                if (sub > 0.0f) {
+                    sph += dt * 0.5f; if (sph >= 1.0f) sph -= 1.0f;
+                    o += fsin1(sph) * sub;
+                }
+                xb[i] += o * amp * vel;
+            }
+            /* the piano: a struck sine on a sine, brighter as it starts, and a high partial that goes first */
+            if (piano > 0.0f && pn > 0.002f && dt < 0.1f) {
+                float m = fsin1(ph) * pn * 0.35f;
+                o = fsin1(wrapm(ph + m));
+                if (pn > 0.25f) o += fsin1(fracp(ph * 4.0f)) * pn * pn * 0.18f;
+                xpb[i] += o * pn * vel;
+            }
+        }
+        v->ph = ph; v->ph2 = ph2; v->sph = sph; v->amp = amp; v->stage = (uint8_t)stage;
+    }
+}
+static struct { uint32_t n; float w; } vjob;
+static float xb1[BLK], xpb1[BLK];
+static void voices_c1(uint32_t arg) { (void)arg; voices(NV / 2u, NV, vjob.n, vjob.w, xb1, xpb1); }
+static uint8_t c1_ok = 1;                       /* 0: core 1 missed a job's deadline, the host holds it now */
+
 static void block(int32_t *out, uint32_t n)
 {
     uint32_t i, j;
-    float cut_note, g, fk, peak = 0.0f, vib, wow, w, kfd = 1.0f - D.kfd * (float)BLK, pf, pdmp, pbell, pidt;
+    float cut_note, g, fk, peak = 0.0f, vib, wow, w, kfd = 1.0f - D.kfd * (float)BLK, pf, pdmp, pbell, pidt, xb[BLK], xpb[BLK];
     int midi_clk = sample_ctr - clk_seen < 22050u && clk_seen;
 
     if (sting_cnt > 0 && (sting_cnt -= (int32_t)n) <= 0) for (i = 0; i < 5u; i++) untrig(sting_n[i]);
@@ -546,50 +605,26 @@ static void block(int32_t *out, uint32_t n)
     pidt = 1.0f / (pv.inc > 0.00001f ? pv.inc : 0.00001f);
     pbell = D.piano * pv.pn * 0.9f;
 
-    for (i = 0; i < n; i++) {
-        float x = 0.0f, xp = 0.0f, l, r, d, s, rin;
-        if (!midi_clk) {
+    /* the step clock first, for the block: what a step starts begins with it (16 samples, 0.36 ms) */
+    if (!midi_clk)
+        for (i = 0; i < n; i++) {
             step_ph += D.step_inc;
             if (step_ph >= 1.0f) { step_ph -= 1.0f; on_step(); }
         }
-        if (pv.gate && !--pv.gate) pv.on = 0;
-        for (j = 0; j < NV; j++) {
-            voice_t *v = &vo[j];
-            float o, dt, dt2, a, b;
-            if (!v->stage) continue;
-            switch (v->stage) {
-            case 1: v->amp += (1.2f - v->amp) * (v->fast ? 0.02f : D.ka); if (v->amp >= 1.0f) { v->amp = 1.0f; v->stage = 2; } break;
-            case 2: v->amp += (D.sus - v->amp) * D.kd; if (v->amp - D.sus < 0.001f) v->stage = 3; break;
-            case 3: v->amp = D.sus; if (D.sus <= 0.0005f) { v->amp = 0.0f; v->stage = 5; } break;
-            case 4: v->amp -= v->amp * D.kr; if (v->amp < 0.0003f && v->pn < 0.002f) { v->amp = 0.0f; v->stage = 0; } break;
-            default: v->amp = 0.0f; if (v->pn < 0.002f || D.piano <= 0.0f) v->stage = 0; break;
-            }
-            dt = v->inc;
-            dt2 = dt * D.det;
-            v->ph += dt; if (v->ph >= 1.0f) v->ph -= 1.0f;
-            v->ph2 += dt2; if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
-            if (v->amp < 0.0003f) goto piano;  /* only the piano still rings: no oscillators to make */
-            switch (D.wave) {
-            case W_SAW: a = saw(v->ph, dt, v->idt); b = saw(v->ph2, dt2, v->idt); break;
-            case W_SQUARE: a = pulse(v->ph, 0.5f, dt, v->idt); b = pulse(v->ph2, 0.5f, dt2, v->idt); break;
-            case W_SAWSQ: a = saw(v->ph, dt, v->idt); b = pulse(v->ph2, 0.5f, dt2, v->idt); break;
-            default: a = pulse(v->ph, w, dt, v->idt); b = saw(v->ph2, dt2, v->idt); break;   /* PWM: a pulse that breathes, a saw beside it */
-            }
-            o = (a + b) * 0.5f;
-            if (D.sub > 0.0f) {
-                v->sph += dt * 0.5f; if (v->sph >= 1.0f) v->sph -= 1.0f;
-                o += fsin1(v->sph) * D.sub;
-            }
-            x += o * v->amp * v->vel;
-        piano:
-            /* the piano: a struck sine on a sine, brighter as it starts, and a high partial that goes first */
-            if (D.piano > 0.0f && v->pn > 0.002f && dt < 0.1f) {
-                float pn = v->pn, m = fsin1(v->ph) * pn * 0.35f;
-                o = fsin1(wrapm(v->ph + m));
-                if (pn > 0.25f) o += fsin1(fracp(v->ph * 4.0f)) * pn * pn * 0.18f;
-                xp += o * pn * v->vel;
-            }
+    /* the voices, each through the whole block at once, into xb / xpb */
+    {
+        int c1 = 0;
+        if (c1_ok && HB_HOST_HAS(H, c1_wait)) { vjob.n = n; vjob.w = w; c1 = H->c1_run(voices_c1, 0); }
+        voices(0, c1 ? NV / 2u : NV, n, w, xb, xpb);
+        if (c1) {
+            if (H->c1_wait() != 0) { c1_ok = 0; voices(NV / 2u, NV, n, w, xb1, xpb1); }   /* (on, from where it left) */
+            for (i = 0; i < n; i++) { xb[i] += xb1[i]; xpb[i] += xpb1[i]; }
         }
+    }
+
+    for (i = 0; i < n; i++) {
+        float x = xb[i], xp = xpb[i], l, r, d, s, rin;
+        if (pv.gate && !--pv.gate) pv.on = 0;
         x *= 0.3f;
         for (j = 0; j < 2; j++) {
             float in = sat(x * (1.0f + 0.4f * fk) - fk * f4);
@@ -713,7 +748,7 @@ static void block(int32_t *out, uint32_t n)
                 for (c = 0; c < 4u; c++) {
                     float *bb = RV_CB[c], y = bb[rv_ci[c]];
                     rv_lp[c] += 0.42f * (y - rv_lp[c]);
-                    bb[rv_ci[c]] = in + rv_lp[c] * D.rv_fb;
+                    bb[rv_ci[c]] = in + rv_lp[c] * D.rv_fb + DNZ;
                     if (++rv_ci[c] >= RV_C[c]) rv_ci[c] = 0;
                     acc += y;
                 }
@@ -748,8 +783,8 @@ static void block(int32_t *out, uint32_t n)
             l += rv_sl * D.rv;
             r += rv_sr * D.rv;
         }
-        l = sat(l) * 30000.0f;
-        r = sat(r) * 30000.0f;
+        l = sat(l * 0.85f) * 30000.0f;              /* (FOG BANK's minor chords and reverb reached the soft clip's top) */
+        r = sat(r * 0.85f) * 30000.0f;
         if (fabsf_(l) > peak) peak = fabsf_(l);
         out[2 * i] += (int32_t)l;
         out[2 * i + 1u] += (int32_t)r;
@@ -767,6 +802,41 @@ static void block(int32_t *out, uint32_t n)
 #ifdef CARP_PROFILE                             /* a build to measure with: render's share of the chip, on the screen */
 static volatile uint32_t prof_now, prof_max;
 #endif
+/* denormals: a filter or an effect left ringing down to nothing sinks into numbers the FPU takes many cycles
+ * over; once a block, what is that small becomes 0 (and DNZ keeps each feedback buffer just above them) */
+FI float dnz(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
+static void flush_states(void)
+{
+    uint32_t i;
+    f1 = dnz(f1);
+    f2 = dnz(f2);
+    f3 = dnz(f3);
+    f4 = dnz(f4);
+    fenv = dnz(fenv);
+    ec_ol = dnz(ec_ol);
+    ec_or = dnz(ec_or);
+    ec_sl = dnz(ec_sl);
+    ec_sr = dnz(ec_sr);
+    rv_acc = dnz(rv_acc);
+    rv_ol = dnz(rv_ol);
+    rv_or = dnz(rv_or);
+    rv_sl = dnz(rv_sl);
+    rv_sr = dnz(rv_sr);
+    k_amp = dnz(k_amp);
+    s_lp = dnz(s_lp);
+    s_bp = dnz(s_bp);
+    h_amp = dnz(h_amp);
+    h_lp = dnz(h_lp);
+    h_lp2 = dnz(h_lp2);
+    t_amp = dnz(t_amp);
+    w_amp = dnz(w_amp);
+    b_amp = dnz(b_amp);
+    b_lp = dnz(b_lp);
+    dc_x = dnz(dc_x);
+    dc_y = dnz(dc_y);
+    for (i = 0; i < sizeof rv_lp / sizeof(float); i++) ((float *)rv_lp)[i] = dnz(((float *)rv_lp)[i]);
+}
+
 static void render(int32_t *out, uint32_t n)
 {
     uint32_t o;
@@ -780,6 +850,7 @@ static void render(int32_t *out, uint32_t n)
     }
     events();
     while (pending_steps) { pending_steps--; on_step(); }
+    flush_states();
     for (o = 0; o < n; o += BLK) block(out + 2u * o, n - o < BLK ? n - o : BLK);
 #ifdef CARP_PROFILE
     {   /* ticks are 24 MHz: n frames have n / 44100 s */
@@ -795,6 +866,7 @@ static void render(int32_t *out, uint32_t n)
 #define BANK_MAGIC 0x42505243u                  /* "CRPB" */
 static struct { uint32_t magic; uint8_t preset, oct, page, pad; patch_t p; } set;
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
+static uint32_t save_slot(void);
 static uint32_t dirty, t_save, t_name;
 enum { PG_OSC, PG_FILTER, PG_AMP, PG_PULSE, PG_FX, PG_BEAT, N_PAGES };
 static void touched(void) { dirty = 1; t_save = H->ms(); patch_rev++; }
@@ -1372,11 +1444,11 @@ static void ui(uint32_t ev, int32_t arg)
         case HB_BTN_FX: set.page = PG_FX; break;
         case HB_BTN_SEQ: set.page = PG_BEAT; break;
         case HB_BTN_PLAY: push(EV_RUN, !run, 0); break;
-        case HB_BTN_REC: push(EV_HOLD, !hold, 0); break;
+        case HB_BTN_REC: push(EV_HOLD, !latch, 0); break;
         case HB_BTN_ARP: P.chord = (uint8_t)((P.chord + 1u) % N_CHORD); break;
         case HB_BTN_SEL: push(EV_STING, 0, 0); return;
         case HB_BTN_SAVE: {
-            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : 0;
+            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : save_slot();
             bank.p[u] = P;
             bank.magic = BANK_MAGIC;
             set.preset = (uint8_t)(N_PRESETS + u);
@@ -1430,7 +1502,7 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
         switch (d1) {
         case 1: wheel = (float)d2 * (1.0f / 127.0f) * 0.5f; break;
         case 7: chvol = (float)d2 * (1.0f / 100.0f); break;
-        case 64: push(EV_HOLD, d2 >= 64u, 0); break;
+        case 64: push(EV_HOLD, 2u | (d2 >= 64u), 0); break;
         case 71: set_cc(__builtin_offsetof(patch_t, reso), d2, 100u); break;
         case 74: set_cc(__builtin_offsetof(patch_t, cutoff), d2, 100u); break;
         case 120: case 123: push(EV_ALLOFF, 0, 0); break;
@@ -1439,7 +1511,7 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
         break;
     case 0xF0:
         if (st == 0xF8u) { clk_cnt++; clk_seen = sample_ctr ? sample_ctr : 1u; if (clk_cnt % 6u == 0u) pending_steps++; }
-        else if (st == 0xFAu) { run = 1; step = D.bar_len - 1u; bar = ~0u; clk_cnt = 0; pending_steps = 1; }
+        else if (st == 0xFAu) { run = 1; step = D.bar_len - 1u; bar = ~0u; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock after Start */ }
         else if (st == 0xFBu) run = 1;
         else if (st == 0xFCu) run = 0;
         break;
@@ -1448,6 +1520,35 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
 }
 static void note(uint32_t ch, uint32_t key, uint32_t vel) { if (vel) end_splash(); push(vel ? EV_ON : EV_OFF, key & 127u, vel); }
 static void cc(uint32_t ch, uint32_t num, uint32_t val) { midi(0xB0u | ch, num, val); }
+
+/* a sound read from flash, back inside its ranges: a bank written by another version, or damaged, must not index
+ * past a table or wrap a tempo */
+static void patch_fix(patch_t *p)
+{
+    uint8_t *b = (uint8_t *)p;
+    uint32_t g, r;
+    for (g = 0; g < N_PAGES; g++)
+        for (r = 0; r < 4u; r++) {
+            const prm_t *q = &PRM[g][r];
+            if (!q->name) continue;
+            if (b[q->off] < q->lo) b[q->off] = q->lo;
+            if (b[q->off] > q->hi) b[q->off] = q->hi;
+        }
+    if (p->chord >= N_CHORD) p->chord = 0;
+    p->name[sizeof p->name - 1u] = 0;
+}
+/* SAVE from a factory sound: the first USER slot still as it came (its factory copy), then each in turn */
+static uint32_t save_slot(void)
+{
+    static uint32_t next;
+    uint32_t i, k;
+    for (i = 0; i < N_USER; i++) {
+        const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
+        for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
+        if (k == sizeof(patch_t)) return i;
+    }
+    return next++ % N_USER;
+}
 
 static int init(const hb_host_t *h)
 {
@@ -1466,6 +1567,8 @@ static int init(const hb_host_t *h)
         set.page = PG_OSC;
         set.p = PRESETS[0];
     }
+    for (i = 0; i < N_USER; i++) patch_fix(&bank.p[i]);
+    patch_fix(&set.p);
     if (set.page >= N_PAGES) set.page = PG_OSC;
     if (set.oct > 4u) set.oct = 2;
     if (set.preset >= N_PRESETS + N_USER) set.preset = 0;
@@ -1477,7 +1580,7 @@ static int init(const hb_host_t *h)
     derive();
     derived_rev = patch_rev;
     step = D.bar_len - 1u;
-    run = 0; hold = 0; n_held = 0; n_phys = 0; dirty = 0;
+    run = 0; hold = latch = ped = 0; n_held = 0; n_phys = 0; dirty = 0;
     splash_on = HB_HOST_HAS(H, blit) ? 1u : 0u;
     if (!splash_on) { P = saved_p; patch_rev++; }
     splash_t0 = H->ms();

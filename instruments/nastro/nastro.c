@@ -37,6 +37,7 @@
 #define NV 6
 #define BLK 16
 #define FI static inline __attribute__((always_inline))
+#define DNZ 1e-18f                               /* in each feedback loop: never down into denormals */
 
 /* ------------------------------------------------------------------------------------------------ the patch */
 enum { S_PIANO, S_FELT, S_ORGAN, S_STRINGS, S_BELL, N_SRC };
@@ -68,6 +69,8 @@ static const patch_t PRESETS[N_PRESETS] = {
  * amp's decay and its sustain */
 enum { K_FM, K_ORGAN, K_SAW };
 typedef struct { uint8_t kind; float ratio, idx, idx_s, dec_s, sus, tine; } src_t;
+/* each source's level, so they sit together: the FM pianos came out several times quieter than the organ */
+static const float SGAIN[N_SRC] = {4.0f, 4.0f, 1.0f, 1.0f, 1.0f};
 static const src_t SRC[N_SRC] = {
     {K_FM, 1.0f, 0.9f, 0.7f, 3.0f, 0.0f, 0.25f},     /* PIANO: a tine electric piano */
     {K_FM, 2.0f, 0.25f, 0.15f, 1.6f, 0.0f, 0.0f},    /* FELT: a felted upright, soft and short */
@@ -142,7 +145,7 @@ static patch_t P;
 static volatile uint32_t patch_rev, derived_rev = ~0u;
 static struct {
     float ka, kd, kr, sus, kidx, tone, keep, wk, hissw, drop_p, wow, flut, hiss, speed, rec, gdry, gtape, sat, satn,
-          echo, fb, kage;
+          echo, fb, kage, sgain;
     uint32_t ec_len, src;
 } D;
 
@@ -196,6 +199,7 @@ static void derive(void)
     const src_t *s;
     float w = (float)p->wear * 0.01f, m = (float)p->mix * 0.01f;
     D.src = p->source < N_SRC ? p->source : 0;
+    D.sgain = SGAIN[D.src];
     s = &SRC[D.src];
     D.ka = k_of_s(time_of(p->attack) * 0.4f);
     D.kd = k_of_s(s->dec_s);
@@ -444,7 +448,7 @@ static void block(int32_t *out, uint32_t n)
                 v->lp += (x - v->lp) * f;
                 x = v->lp;
             }
-            x *= v->amp * v->vel * 0.28f;
+            x *= v->amp * v->vel * 0.28f * D.sgain;
             dry += x;
             dl += x * (1.0f - v->pan);
             dr += x * (1.0f + v->pan);
@@ -503,6 +507,16 @@ static void block(int32_t *out, uint32_t n)
 #ifdef NASTRO_PROFILE
 static volatile uint32_t prof_us, prof_max;
 #endif
+/* denormals: a filter or an effect left ringing down to nothing sinks into numbers the FPU takes many cycles
+ * over; once a block, what is that small becomes 0 (and DNZ keeps each feedback buffer just above them) */
+FI float dnz(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
+static void flush_states(void)
+{
+    ec_lp = dnz(ec_lp);
+    dc_x = dnz(dc_x);
+    dc_y = dnz(dc_y);
+}
+
 static void render(int32_t *out, uint32_t n)
 {
     uint32_t o;
@@ -511,6 +525,7 @@ static void render(int32_t *out, uint32_t n)
 #endif
     if (derived_rev != patch_rev) { derived_rev = patch_rev; derive(); }
     events();
+    flush_states();
     for (o = 0; o < n; o += BLK) block(out + 2u * o, n - o < BLK ? n - o : BLK);
 #ifdef NASTRO_PROFILE
     {
@@ -526,6 +541,7 @@ static void render(int32_t *out, uint32_t n)
 #define BANK_MAGIC 0x4254534Eu                  /* "NSTB" */
 static struct { uint32_t magic; uint8_t preset, oct, page, pad; patch_t p; } set;
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
+static uint32_t save_slot(void);
 static uint32_t dirty, t_save, t_name, t_erase;
 enum { PG_SOURCE, PG_TAPE, PG_DECK, PG_SPACE, N_PAGES };
 static void touched(void) { dirty = 1; t_save = H->ms(); patch_rev++; }
@@ -1166,7 +1182,7 @@ static void ui(uint32_t ev, int32_t arg)
             drawn_page = ~0u;
             return;
         case HB_BTN_SAVE: {
-            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : 0;
+            uint32_t u = set.preset >= N_PRESETS ? set.preset - N_PRESETS : save_slot();
             bank.p[u] = P;
             bank.magic = BANK_MAGIC;
             set.preset = (uint8_t)(N_PRESETS + u);
@@ -1232,6 +1248,34 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
 static void note(uint32_t ch, uint32_t key, uint32_t vel) { if (vel) end_splash(); push(vel ? EV_ON : EV_OFF, key & 127u, vel); }
 static void cc(uint32_t ch, uint32_t num, uint32_t val) { midi(0xB0u | ch, num, val); }
 
+/* a sound read from flash, back inside its ranges: a bank written by another version, or damaged, must not index
+ * past a table or wrap a tempo */
+static void patch_fix(patch_t *p)
+{
+    uint8_t *b = (uint8_t *)p;
+    uint32_t g, r;
+    for (g = 0; g < N_PAGES; g++)
+        for (r = 0; r < 4u; r++) {
+            const prm_t *q = &PRM[g][r];
+            if (!q->name) continue;
+            if (b[q->off] < q->lo) b[q->off] = q->lo;
+            if (b[q->off] > q->hi) b[q->off] = q->hi;
+        }
+    p->name[sizeof p->name - 1u] = 0;
+}
+/* SAVE from a factory sound: the first USER slot still as it came (its factory copy), then each in turn */
+static uint32_t save_slot(void)
+{
+    static uint32_t next;
+    uint32_t i, k;
+    for (i = 0; i < N_USER; i++) {
+        const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
+        for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
+        if (k == sizeof(patch_t)) return i;
+    }
+    return next++ % N_USER;
+}
+
 static int init(const hb_host_t *h)
 {
     uint32_t i;
@@ -1250,6 +1294,8 @@ static int init(const hb_host_t *h)
         set.page = PG_TAPE;
         set.p = PRESETS[0];
     }
+    for (i = 0; i < N_USER; i++) patch_fix(&bank.p[i]);
+    patch_fix(&set.p);
     if (set.page >= N_PAGES) set.page = PG_TAPE;
     if (set.oct > 4u) set.oct = 2;
     if (set.preset >= N_PRESETS + N_USER) set.preset = 0;
