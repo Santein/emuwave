@@ -431,6 +431,37 @@
    "module": "ROBOTIQUE"
   },
   {
+   "id": "voltsquad",
+   "title": "Volt Squad",
+   "by": "G33nn4ro",
+   "kind": "analog",
+   "description": "Take the lead on a rooftop stage. SELECT brings a musician forward, ALGORITHM changes their sound and PRESETS recalls a band. GLO assembles the SymphoTron in four beats. Turn SELECT to explore 20 ways to play the band, from a double-neck guitar to a drum rig. Fill all five energy meters to unlock Ultimate Overdrive. HOME + SEQ switches between manual and automatic backing.",
+   "more": "",
+   "voices": "Five independently routed parts with 20 instruments and 20 synthesis engines",
+   "save": "SAVE keeps five two-bar loops, mix, instruments, engines, performance settings and the selected SymphoTron layout. Earlier VLT2 projects load automatically.",
+   "tags": [
+    "guitar",
+    "bass",
+    "drums",
+    "keytar",
+    "sax",
+    "looping",
+    "tokusatsu"
+   ],
+   "accent": "#fa6b6c",
+   "version": "2.4",
+   "original": "",
+   "license": "GPL-3.0-only",
+   "package": "firmware/fm1-dock-1.1.2.fwsc",
+   "script": "carts/voltsquad.txt",
+   "builtin": false,
+   "own": true,
+   "shot": "shots/screen_voltsquad.png",
+   "effects": true,
+   "flash": "carts/voltsquad.flash",
+   "module": "VOLT SQUAD"
+  },
+  {
    "id": "walkoflife",
    "title": "Walk of Life",
    "by": "Emuwave",

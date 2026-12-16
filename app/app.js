@@ -133,7 +133,13 @@ const keyId = (k, shift) => { const i = PIANO.indexOf(k.toLowerCase()); if (i >=
 const typing = (e) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
 addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || typing(e)) return;
-  if (ENC_KEYS[e.key]) { e.preventDefault(); turnPanel(...ENC_KEYS[e.key]); return; }
+  if (ENC_KEYS[e.key]) {
+    e.preventDefault();
+    const [index, clicks] = ENC_KEYS[e.key];
+    if (current.id === "voltsquad") turnEnc([0, 1, 6][index], clicks);
+    else turnPanel(index, clicks);
+    return;
+  }
   const id = keyId(e.key, e.shiftKey);
   if (id < 0 || e.repeat) return;
   e.preventDefault();

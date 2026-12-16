@@ -1,0 +1,23 @@
+{
+  "title": "Volt Squad",
+  "module": "VOLT SQUAD",
+  "by": "G33nn4ro",
+  "kind": "analog",
+  "version": "2.4",
+  "saveVersion": 2,
+  "license": "GPL-3.0-only",
+  "voices": "Five independently routed parts with 20 instruments and 20 synthesis engines",
+  "description": "Take the lead on a rooftop stage. SELECT brings a musician forward, ALGORITHM changes their sound and PRESETS recalls a band. GLO assembles the SymphoTron in four beats. Turn SELECT to explore 20 ways to play the band, from a double-neck guitar to a drum rig. Fill all five energy meters to unlock Ultimate Overdrive. HOME + SEQ switches between manual and automatic backing.",
+  "save": "SAVE keeps five two-bar loops, mix, instruments, engines, performance settings and the selected SymphoTron layout. Earlier VLT2 projects load automatically.",
+  "tags": [
+    "guitar",
+    "bass",
+    "drums",
+    "keytar",
+    "sax",
+    "looping",
+    "tokusatsu"
+  ],
+  "accent": "#fa6b6c",
+  "screenshot": "screen_voltsquad.png"
+}
