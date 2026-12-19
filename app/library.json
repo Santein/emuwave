@@ -401,6 +401,34 @@
    "module": "PAZZIATE PAZZIA"
   },
   {
+   "id": "pendolo",
+   "title": "Pendulum",
+   "by": "G33nn4ro",
+   "kind": "keys",
+   "description": "Twenty materials shape the sound, surfaces and way two drops join as their pendulums strike. Play both halves of the keys, set their ratio and offset, and record two bars of note changes. SELECT sets the ratio, ALGORITHM changes the focused material, and PRESETS recalls full scenes.",
+   "more": "",
+   "voices": "Two pendulums with independent pitches and 20 resonant materials",
+   "save": "SAVE keeps both two-bar loops and the project settings.",
+   "tags": [
+    "minimal",
+    "polyrhythm",
+    "percussion",
+    "looper"
+   ],
+   "accent": "#aa664b",
+   "version": "1.3",
+   "original": "",
+   "license": "GPL-3.0-only",
+   "package": "firmware/fm1-dock-1.1.2.fwsc",
+   "script": "carts/pendolo.txt",
+   "builtin": false,
+   "own": true,
+   "shot": "shots/screen_pendolo.png",
+   "effects": true,
+   "flash": "carts/pendolo.flash",
+   "module": "PENDOLO"
+  },
+  {
    "id": "robotique",
    "title": "ROBOTIQUE",
    "by": "Emuwave",

@@ -1,0 +1,15 @@
+{
+ "title": "Pendulum",
+ "module": "PENDOLO",
+ "by": "G33nn4ro",
+ "kind": "keys",
+ "version": "1.3",
+ "license": "GPL-3.0-only",
+ "voices": "Two pendulums with independent pitches and 20 resonant materials",
+ "description": "Twenty materials shape the sound, surfaces and way two drops join as their pendulums strike. Play both halves of the keys, set their ratio and offset, and record two bars of note changes. SELECT sets the ratio, ALGORITHM changes the focused material, and PRESETS recalls full scenes.",
+ "save": "SAVE keeps both two-bar loops and the project settings.",
+ "tags": ["minimal", "polyrhythm", "percussion", "looper"],
+ "accent": "#aa664b",
+ "screenshot": "screen_pendolo.png",
+ "refreshCartridge": true
+}

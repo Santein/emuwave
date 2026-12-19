@@ -136,7 +136,7 @@ addEventListener("keydown", (e) => {
   if (ENC_KEYS[e.key]) {
     e.preventDefault();
     const [index, clicks] = ENC_KEYS[e.key];
-    if (current.id === "voltsquad") turnEnc([0, 1, 6][index], clicks);
+    if (current.id === "voltsquad" || current.id === "pendolo") turnEnc([0, 1, 6][index], clicks);
     else turnPanel(index, clicks);
     return;
   }
