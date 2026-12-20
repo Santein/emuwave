@@ -71,6 +71,34 @@
    "module": "TOKYO TWILIGHT"
   },
   {
+   "id": "continue",
+   "title": "Continue?",
+   "by": "Emuwave",
+   "kind": "digital",
+   "description": "A chiptune game played with the keys: your song is the level. Every note leaves a block the hero lands on next lap, bugs come to eat them, and silence brings the countdown.",
+   "more": "There is no song and no band at the start: press a key and the KNIGHT begins to run a level of two bars. Each key sounds at once and leaves a block; hold it and the block is a platform, play a chord and it is a fast arpeggio. SELECT changes hero, so the level gets its four channels: the KNIGHT and the CAT (pulses), the MOLE under the ground (the bass) and the ROBOT (the drums: C kick, D snare, E and F hats, G to A toms). The bugs eat the blocks: the first bite moves a note to a near one, the second eats it; play that note, its keys blink, and the bug is squashed and the block mended. Playing well gives power, and power is sound: a second voice, then an echo, then the echo an octave up. Stop and the level is eaten: CONTINUE? counts down from nine, and any key brings all of it back at once. SCL turns the world upside down (the tune inverted, in its own key), ARP turns the heroes round (the tune backwards), GLO is the STAR (twice as fast), SEQ the SWARM (to get to the countdown when you want it). Knobs: GRAVITY, DANGER (0: a plain looper), SPEED, GLITCH.",
+   "voices": "4 channels: two pulses, a stepped triangle, noise with a drum; each pulse has a second voice, earned by playing",
+   "save": "Press SAVE: the four worlds and the suits go into the cartridge; PLAY on the title brings them back.",
+   "tags": [
+    "chiptune",
+    "sequencer",
+    "drums",
+    "mono"
+   ],
+   "accent": "#fc6c48",
+   "version": "1",
+   "original": "",
+   "license": "GPL-3.0-only",
+   "package": "firmware/fm1-dock-1.1.2.fwsc",
+   "script": "carts/continue.txt",
+   "builtin": false,
+   "own": true,
+   "shot": "shots/screen_continue.png",
+   "effects": true,
+   "flash": "carts/continue.flash",
+   "module": "CONTINUE?"
+  },
+  {
    "id": "cosmique",
    "title": "Cosmique",
    "by": "Emuwave",
