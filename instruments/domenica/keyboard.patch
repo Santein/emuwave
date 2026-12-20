@@ -1,0 +1,26 @@
+--- a/app/app.js
++++ b/app/app.js
+@@ -131,3 +131,17 @@
+ const heldKeys = new Map();
+-const keyId = (k, shift) => { const i = PIANO.indexOf(k.toLowerCase()); if (i >= 0) return 21 + i; return (k === " " && shift ? KEYBTN["shift "] : undefined) ?? KEYBTN[k.toLowerCase()] ?? -1; };
++const DOMENICA_KEYS = "qwertasdfgzxc\nyuiophjklvbnm";
++function keyId(key, shift) {
++  const k = key.toLowerCase();
++  if (current.id === "domenica") {
++    const action = k === "enter" ? "\n" : k;
++    const i = action.length === 1 ? DOMENICA_KEYS.indexOf(action) : -1;
++    if (i >= 0) return 14 + i;
++    if (k === "-") return 0;
++    if (k === "+" || k === "=") return 1;
++  } else {
++    const i = PIANO.indexOf(k);
++    if (i >= 0) return 21 + i;
++  }
++  return (k === " " && shift ? KEYBTN["shift "] : undefined) ?? KEYBTN[k] ?? -1;
++}
+ const typing = (e) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
+@@ -135,3 +149,3 @@
+   if (e.metaKey || e.ctrlKey || typing(e)) return;
+-  if (ENC_KEYS[e.key]) { e.preventDefault(); turnPanel(...ENC_KEYS[e.key]); return; }
++  if (ENC_KEYS[e.key]) { e.preventDefault(); const [i, step] = ENC_KEYS[e.key]; if (current.id === "domenica") turnEnc([0, 1, 6][i], step); else turnPanel(i, step); return; }
+   const id = keyId(e.key, e.shiftKey);

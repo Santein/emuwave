@@ -129,14 +129,27 @@ const PIANO = "awsedftgyhujkolp;'";
 const KEYBTN = { z: 0, x: 1, " ": 12, "shift ": 13, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 0: 11 };
 const ENC_KEYS = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowDown: [1, -1], ArrowUp: [1, 1], ",": [2, -1], ".": [2, 1] };
 const heldKeys = new Map();
-const keyId = (k, shift) => { const i = PIANO.indexOf(k.toLowerCase()); if (i >= 0) return 21 + i; return (k === " " && shift ? KEYBTN["shift "] : undefined) ?? KEYBTN[k.toLowerCase()] ?? -1; };
+const DOMENICA_KEYS = "qwertasdfgzxc\nyuiophjklvbnm";              // Domenica Sportiva: two players, 13 keys each
+const keyId = (key, shift) => {
+  const k = key.toLowerCase();
+  if (current.id === "domenica") {
+    const i = k === "enter" ? 13 : k.length === 1 ? DOMENICA_KEYS.indexOf(k) : -1;
+    if (i >= 0) return 14 + i;
+    if (k === "-") return 0;
+    if (k === "+" || k === "=") return 1;
+  } else {
+    const i = PIANO.indexOf(k);
+    if (i >= 0) return 21 + i;
+  }
+  return (k === " " && shift ? KEYBTN["shift "] : undefined) ?? KEYBTN[k] ?? -1;
+};
 const typing = (e) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
 addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || typing(e)) return;
   if (ENC_KEYS[e.key]) {
     e.preventDefault();
     const [index, clicks] = ENC_KEYS[e.key];
-    if (current.id === "voltsquad" || current.id === "pendolo") turnEnc([0, 1, 6][index], clicks);
+    if (["voltsquad", "pendolo", "domenica"].includes(current.id)) turnEnc([0, 1, 6][index], clicks);
     else turnPanel(index, clicks);
     return;
   }

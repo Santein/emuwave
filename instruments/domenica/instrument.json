@@ -1,0 +1,15 @@
+{
+ "title": "Domenica Sportiva",
+ "module": "DOMENICA",
+ "by": "G33nn4ro",
+ "kind": "keys",
+ "version": "3.0",
+ "license": "GPL-3.0-only",
+ "voices": "10 musical voices, nine field effects and a stereo crowd",
+ "description": "Play five-a-side football on the FM-1. In Flow, phrases guide the teams. In Live, every key plays a note and a move. Match keeps the field sounds, and Studio turns the pitch into a two-track instrument. Hold HOME and turn SELECT to change mode. EDIT picks a team, REC captures two bars and GLO opens Team Kit.",
+ "save": "SAVE stores both loops, instruments, kits, mix, mode and game controls. Each session starts with a fresh score.",
+ "tags": ["football", "tabletop", "sports", "two-player", "looper", "brass"],
+ "refreshCartridge": true,
+ "accent": "#e6b866",
+ "screenshot": "screen_domenica.png"
+}
