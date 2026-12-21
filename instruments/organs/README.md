@@ -2,6 +2,8 @@
 
 **▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=organs)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-organs/releases/latest)**
 
+https://github.com/user-attachments/assets/88e4b685-0d3e-4230-ae46-d6837d681335
+
 Ten organs for the FM-1 (an fm1-dock module), made for Emuwave, each one transplanted into an organ of the body.
 Every preset is a different organ, and the screen is its anatomical plate, alive while you play.
 
