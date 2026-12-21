@@ -3,7 +3,7 @@
  "module": "NASTRO",
  "by": "Emuwave",
  "kind": "ambient",
- "version": "2",
+ "version": "3",
  "license": "GPL-3.0-only",
  "voices": "6 (poly), and the tape loop",
  "description": "A tape-loop instrument: a 1970s reel-to-reel that records what you play into a 7.3-second loop and plays it round while you layer more on, wearing the tape every pass.",

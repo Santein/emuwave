@@ -21,7 +21,12 @@ tape wear.
   the tape at the heads shows the loop going by and gets dirtier as it wears; a REC lamp, two needle meters, the
   counter. FREEZE turns it sepia. The intro painting was made with ChatGPT's image generator (art/make_art.py)
 
-On the chip: about 0.9 ms of the 5.8 ms audio block at worst (15%), measured with `-DNASTRO_PROFILE`.
+On the chip: 37% of the audio block at worst, in fm1-emu's strict mode (eight notes held over a loop being recorded).
+
+**Version 3**: the notes last as long as they should (every decay, attack and release over 30 ms used to come out as
+30 ms, so the pianos and the bell were a short pluck); the dropouts really happen, and add up pass after pass; no click
+where the loop closes or as recording goes on and off; LFO twice always erases; FREEZE in the first take closes the
+loop and keeps it.
 
 ## Install it on an FM-1
 

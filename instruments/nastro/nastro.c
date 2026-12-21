@@ -69,8 +69,8 @@ static const patch_t PRESETS[N_PRESETS] = {
  * amp's decay and its sustain */
 enum { K_FM, K_ORGAN, K_SAW };
 typedef struct { uint8_t kind; float ratio, idx, idx_s, dec_s, sus, tine; } src_t;
-/* each source's level, so they sit together: the FM pianos came out several times quieter than the organ */
-static const float SGAIN[N_SRC] = {4.0f, 4.0f, 1.0f, 1.0f, 1.0f};
+/* each source's level, so they sit together */
+static const float SGAIN[N_SRC] = {1.25f, 1.35f, 0.9f, 1.4f, 1.1f};
 static const src_t SRC[N_SRC] = {
     {K_FM, 1.0f, 0.9f, 0.7f, 3.0f, 0.0f, 0.25f},     /* PIANO: a tine electric piano */
     {K_FM, 2.0f, 0.25f, 0.15f, 1.6f, 0.0f, 0.0f},    /* FELT: a felted upright, soft and short */
@@ -113,10 +113,15 @@ FI float wrap1(float t) { return t >= 1.0f ? t - 1.0f : t; }
 FI float wrapa(float t) { while (t >= 1.0f) t -= 1.0f; while (t < 0.0f) t += 1.0f; return t; }
 FI int32_t ifloor(float x) { int32_t i = (int32_t)x; return (float)i > x ? i - 1 : i; }
 FI float frac(float x) { return x - (float)ifloor(x); }
-FI float k_of_s(float sec)
+FI float k_of_s(float sec)                      /* a one-pole's step for a time constant of sec: 1 - e^-x. By its series
+                                                 * when x is small: fexp2 is 0.08 % off just under 0, which made every
+                                                 * time over 30 ms come out as 30 ms */
 {
+    float x;
     if (sec < 0.0001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f / (sec * SR));
+    x = 1.0f / (sec * SR);
+    if (x < 0.1f) return x * (1.0f - x * (0.5f - x * 0.1666667f));
+    return 1.0f - fexp2(-1.442695f * x);
 }
 FI float time_of(uint32_t p) { return 0.001f * fexp2((float)p * 0.1329f); }   /* 0..100: 1 ms .. 10 s */
 static uint32_t seed = 19760704u;
@@ -134,12 +139,13 @@ FI float fabsf_(float x) { return x < 0.0f ? -x : x; }
 /* ------------------------------------------------------------------------------------------------ state */
 static const hb_host_t *H;
 typedef struct {
-    float ph, mph, ph2, inc, amp, vel, ienv, lp, pan;
+    float ph, mph, ph2, inc, amp, vel, ienv, lp, pan, out;
     uint8_t stage, key, sus;
     uint32_t age;
 } voice_t;
 static voice_t vo[NV];
 static uint32_t age_ctr;
+static float tail_l, tail_r;                     /* what a voice cut short was at, let down in a few ms: no click */
 
 static patch_t P;
 static volatile uint32_t patch_rev, derived_rev = ~0u;
@@ -177,7 +183,8 @@ static volatile uint32_t tstate, run, dub, frozen, rev, half;
 static float pos, spd, segk = (float)N_SEG / (float)TAPE_N;
 static volatile int32_t len;
 static int32_t cell = -1, drop_left;
-static float acc, wl, drop_g = 1.0f;
+static float acc, wl, drop_g = 1.0f, drop_c = 1.0f;   /* a dropout's level, and the level now on its way there */
+static float recg;                              /* the record head's current: up and down in a few ms, no click */
 static uint32_t nacc, cur_seg = ~0u;
 static volatile uint8_t env_seg[N_SEG], grime[N_SEG], gap[N_SEG];
 static float wph, fph, wdrift, age_s, bend, wheel, chvol = 1.0f;
@@ -211,7 +218,7 @@ static void derive(void)
     D.keep = 1.0f - w * 0.035f;
     D.wk = 1.0f - w * 0.3f;
     D.hissw = w * (0.0004f + (float)p->hiss * 0.00003f);
-    D.drop_p = w * w * 60.0f;                    /* in 2^-32 per cell: at 100, a dropout or so a pass */
+    D.drop_p = w * w * 40000.0f;                 /* in 2^-32 per cell: at 100, a dropout or so a pass of the whole tape */
     D.wow = (float)p->wow * 0.00016f;
     D.flut = (float)p->flutter * 0.00004f;
     D.hiss = (float)p->hiss * 0.0004f;
@@ -232,6 +239,13 @@ static void derive(void)
 /* ------------------------------------------------------------------------------------------------ the voices */
 static void v_start(voice_t *v, uint32_t note, uint32_t vel)
 {
+    if (v->stage) {
+        tail_l += v->out * (1.0f - v->pan);
+        tail_r += v->out * (1.0f + v->pan);
+        v->amp = 0.0f;
+        v->lp = 0.0f;
+    }
+    v->out = 0.0f;
     v->key = (uint8_t)note;
     v->vel = 0.3f + 0.7f * (float)vel * (1.0f / 127.0f);
     v->age = ++age_ctr;
@@ -241,7 +255,7 @@ static void v_start(voice_t *v, uint32_t note, uint32_t vel)
     v->ph = v->mph = 0.0f;
     v->ph2 = 0.37f;
     v->pan = clampf(((float)note - 60.0f) * (1.0f / 40.0f), -0.6f, 0.6f);
-    if (D.src == S_ORGAN || D.src == S_STRINGS) v->amp = v->amp > 0.0f ? v->amp : 0.0f; else v->amp = 0.0f;
+    v->amp = 0.0f;
 }
 static void trig(uint32_t note, uint32_t vel)
 {
@@ -282,6 +296,8 @@ static void tape_clear(void)
     nacc = 0;
     wl = 0.0f;
     drop_left = 0;
+    drop_c = 1.0f;
+    recg = 0.0f;
     segk = (float)N_SEG / (float)TAPE_N;
 }
 static void close_loop(void)
@@ -321,7 +337,11 @@ static void events(void)
             if (tstate == T_REC1) close_loop();
             else run = !run;
             break;
-        case EV_FREEZE: frozen = !frozen; if (frozen) dub = 0; break;
+        case EV_FREEZE:
+            if (tstate == T_REC1) close_loop();     /* in the first take: the loop closes there, and stays */
+            frozen = !frozen;
+            if (frozen) dub = 0;
+            break;
         case EV_REV: if (tstate != T_REC1) rev = !rev; break;
         case EV_HALF: half = !half; break;
         case EV_CLEAR: tape_clear(); tstate = T_EMPTY; run = 0; dub = 0; frozen = 0; break;
@@ -335,9 +355,12 @@ static void write_cell(int32_t c)
 {
     float old, v, in = 0.0f;
     uint32_t sg;
-    int writing_in = dub && nacc;
+    int writing_in;
     if (c < 0 || c >= TAPE_N) { acc = 0.0f; nacc = 0; return; }
-    if (writing_in) in = acc / (float)nacc;
+    recg += ((dub ? 1.0f : 0.0f) - recg) * 0.03f;
+    if (recg < 0.001f || frozen) recg = 0.0f;
+    writing_in = recg > 0.0f && nacc;
+    if (writing_in) in = acc / (float)nacc * recg;
     acc = 0.0f;
     nacc = 0;
     sg = (uint32_t)((float)c * segk);
@@ -358,12 +381,14 @@ static void write_cell(int32_t c)
     v = wl * D.keep;
     if (D.keep < 1.0f) {
         v += noise() * D.hissw;
-        if (drop_left > 0) { drop_left--; v *= drop_g; }
+        if (drop_left > 0) { drop_left--; if (!gap[sg]) gap[sg] = 1; }
         else if (rnd() < (uint32_t)D.drop_p) {  /* a dropout: the oxide gone, for a few ms .. a tenth of a second */
             drop_left = 60 + (int32_t)(rnd() >> 21);
             drop_g = 0.15f + 0.5f * (float)(rnd() >> 8) * (1.0f / 16777216.0f);
             if (gap[sg] < 8u) gap[sg]++;
         }
+        drop_c += ((drop_left > 0 ? drop_g : 1.0f) - drop_c) * 0.03f;   /* its edges soft: a dip, not a click */
+        v *= drop_c;
     }
     if (writing_in) v = sat(v + in * D.rec);
     v = clampf(v, -1.3f, 1.3f) * TAPE_SCALE;
@@ -395,7 +420,7 @@ FI float tape_read(float p)
 static void block(int32_t *out, uint32_t n)
 {
     uint32_t i, j;
-    float tgt, mod, cps, bendf = fexp2(bend), pk_in = 0.0f, pk_out = 0.0f;
+    float tgt, mod, cps, headg, bendf = fexp2(bend), pk_in = 0.0f, pk_out = 0.0f;
     const src_t *s = &SRC[D.src];
     /* the voices: their pitch for the block */
     for (j = 0; j < NV; j++) {
@@ -415,6 +440,7 @@ static void block(int32_t *out, uint32_t n)
     fph = wrap1(fph + 7.3f * (float)BLK / SR);
     mod = 1.0f + (D.wow + wheel * 0.02f) * fsin1(wph) + D.flut * fsin1(fph);
     cps = spd * mod * (1.0f / 3.0f);            /* cells a frame */
+    headg = clampf(fabsf_(spd) * 12.0f, 0.0f, 1.0f);   /* a head hears the tape move: silent as it comes to rest */
     for (i = 0; i < n; i++) {
         float dry = 0.0f, dl = 0.0f, dr = 0.0f, t = 0.0f, l, r, e;
         int32_t c;
@@ -449,10 +475,16 @@ static void block(int32_t *out, uint32_t n)
                 x = v->lp;
             }
             x *= v->amp * v->vel * 0.28f * D.sgain;
+            v->out = x;
             dry += x;
             dl += x * (1.0f - v->pan);
             dr += x * (1.0f + v->pan);
         }
+        dry += (tail_l + tail_r) * 0.5f;
+        dl += tail_l;
+        dr += tail_r;
+        tail_l *= 0.994f;
+        tail_r *= 0.994f;
         /* the tape: the heads move, the cell they leave is written again */
         if (cps != 0.0f && tstate != T_EMPTY) {
             acc += dry;
@@ -468,7 +500,7 @@ static void block(int32_t *out, uint32_t n)
             t = tape_read(pos);
             age_s += (t - age_s) * D.kage;
             t = age_s + noise() * D.hiss * fabsf_(spd > 1.0f ? 1.0f : spd);
-            t = sat(t * D.sat) * D.satn;
+            t = sat(t * D.sat) * D.satn * headg;
         } else if (tstate == T_EMPTY && cps != 0.0f) {
             t = noise() * D.hiss * 0.5f * fabsf_(spd > 1.0f ? 1.0f : spd);   /* blank tape: just its hiss */
         }
@@ -513,6 +545,10 @@ FI float dnz(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
 static void flush_states(void)
 {
     ec_lp = dnz(ec_lp);
+    tail_l = dnz(tail_l);
+    tail_r = dnz(tail_r);
+    age_s = dnz(age_s);
+    wl = dnz(wl);
     dc_x = dnz(dc_x);
     dc_y = dnz(dc_y);
 }
@@ -1023,11 +1059,11 @@ static void draw_meters(void)
     if (t_erase && H->ms() - t_erase < 2500u) { st = "ERASE"; sc = C_RED; }
     else if (tstate == T_EMPTY) { st = "BLANK"; sc = C_GREY; }
     else if (tstate == T_REC1) { st = "REC"; sc = C_RED; }
+    else if (!run) { st = "STOP"; sc = C_GREY; }
     else if (frozen) { st = "FROZEN"; sc = C_TEAL; }
     else if (dub) { st = "DUB"; sc = C_RED; }
-    else if (run) { st = rev ? "REVERSE" : "PLAY"; sc = C_MUSTARD; }
-    else { st = "STOP"; sc = C_GREY; }
-    H->cv_text(68, 0, 0, st, sc);
+    else { st = rev ? "REVERSE" : "PLAY"; sc = C_MUSTARD; }
+    H->cv_text(68, -2, 0, st, sc);
     p = t;
     if (tstate == T_EMPTY) p = put_s(p, "7.3S TAPE");
     else {
@@ -1037,7 +1073,7 @@ static void draw_meters(void)
     }
     if (half) p = put_s(p, " H");
     (void)p;
-    H->cv_text(68, 12, 0, t, C_CREAM);
+    H->cv_text(68, 8, 0, t, C_CREAM);
     H->cv_blit(0, DK_Y + DK_H);
 }
 static void draw_foot(void)
@@ -1178,7 +1214,7 @@ static void ui(uint32_t ev, int32_t arg)
         case HB_BTN_SEL: push(EV_HALF, 0, 0); return;
         case HB_BTN_LFO:
             if (t_erase && H->ms() - t_erase < 2500u) { push(EV_CLEAR, 0, 0); t_erase = 0; }
-            else t_erase = H->ms() | 1u;
+            else t_erase = (H->ms() - 1u) | 1u;     /* never 0, never ahead of now: ahead, it ran out at once */
             drawn_page = ~0u;
             return;
         case HB_BTN_SAVE: {
