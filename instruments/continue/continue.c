@@ -1,25 +1,25 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* CONTINUE?: a chiptune game played with the keys, for fm1-dock, made for Emuwave.
+/* CONTINUE?: a chiptune instrument for fm1-dock, made for Emuwave, with a game inside it.
  *
- * The screen is the instrument and the level is the song. A hero runs a level of thirty-two columns (two bars of
- * sixteenths) round and round. A key sounds at once and leaves a block where the hero is; next lap the hero lands on
- * it and it sounds again. Four heroes run together, and they are the four channels of an old console: two pulses, a
- * mole under the ground (the stepped triangle, the bass) and a robot (the noise, the drums). You drive one of them.
+ * The keys play an old console's sound at once: two pulse waves (the KNIGHT and the CAT), a stepped 4-bit triangle
+ * (the MOLE, the bass) and the noise with a drum (the ROBOT). Chords sound as chords, or as the fast arpeggios of the
+ * old consoles with ARP. PLAY runs a loop of two bars and REC records into it: every note becomes a block of the
+ * level, and the heroes run over the blocks and play them. FX undoes a take.
  *
- * Bugs come to eat the music. The first bite moves a block to a near note the level already uses, the second eats it;
- * playing that note (in any octave, its keys blink) squashes the bug and mends the block. Notes and squashed bugs give
- * power, and power is timbre: a second voice, an echo, the echo an octave up. Stop playing and the bugs empty the
- * level: CONTINUE? counts down from nine while the song winds down. A key brings all of it back at once.
+ * A world is a whole sound and a song of its own: eight worlds (FIELDS, CAVE, CASTLE, SPACE, WATER, SKY, ICE, DESERT),
+ * each with its four sounds for each hero, its drum kits, its tempo, echo, glide and swing, and a short song to begin
+ * from. The game is there when you want it (SEQ): bugs come to eat your blocks; play any key as the heroes reach a bug,
+ * or its note, to squash it. When the level is eaten, CONTINUE? counts down: a key brings the whole song back.
  *
  * The panel (HB_F_PANEL: all of it ours; HOME held 1.5 s opens fm1-dock's list):
- *   SELECT the hero     ALGORITHM its suit (its sound)      PRESETS the world, 1-1 to 1-4 (from the next lap)
- *   KNOB1 GRAVITY       KNOB2 DANGER (the bugs)             KNOB3 SPEED       KNOB4 GLITCH (a badly seated cartridge)
- *   PLAY  start, pause; on the title, the last game         REC   whether the keys leave blocks
- *   SCL   the world upside down: the tune inverted          ARP   the heroes turn round: the tune backwards
- *   GLO   the STAR: twice as fast for four bars, bugs die   SEQ   the SWARM: the level eaten now
- *   EDIT  the BOMB: this hero's blocks go                   SAVE  the four worlds and the suits
- *   FX    mends everything the bugs have done
- * MIDI: notes, the pitch wheel, CC 1 vibrato, CC 7 volume, CC 64 sustain, PC the world; clock, start and stop.
+ *   SELECT the hero (the channel)   ALGORITHM its sound    PRESETS the world (its sound, its song)
+ *   KNOB1 WIDTH (of the pulse)      KNOB2 ECHO             KNOB3 GLIDE         KNOB4 TEMPO
+ *   PLAY  the loop, start and stop  REC   record into it   ARP   chords as arpeggios
+ *   SCL   the world upside down: the tune inverted         GLO   the STAR: double time for four bars
+ *   SEQ   the game: bugs on or off  EDIT  clear this hero's track (twice: the world)
+ *   FX    undo the last take or clear (again: redo)        SAVE  the eight worlds, into the cartridge
+ * MIDI: notes (channel 10 plays the ROBOT's drums), the pitch wheel, CC 1 vibrato, CC 7 volume, CC 64 sustain, PC the
+ * world; clock, start, continue and stop.
  *
  * Floats (single precision, the FPU's), no double, no libm. */
 #include <stdint.h>
@@ -36,29 +36,31 @@ static const hb_host_t *H;
 
 /* ------------------------------------------------------------------------------------------------ the level */
 enum { H_A, H_B, H_MOLE, H_BOT, NH };
-#define NW 4
+#define NW 8
 #define MAXLEN 16u
-typedef struct { uint8_t n[4], len, hp, pad[2]; } cell_t;    /* notes as they sound the right way up, 0 none */
+typedef struct { uint8_t n[4], len, hp, lvl, pad; } cell_t;     /* notes as they sound the right way up, 0 none;
+                                                                 * lvl the force 1..15 (0: 15) */
 typedef struct { cell_t c[NH][COLS]; } world_t;
-typedef struct { world_t w[NW]; uint8_t suit[NH]; } game_t;
-static game_t G, S;                             /* the live level, and all that was ever written in it */
-static game_t last;                             /* the game before: PLAY on the title */
-static uint32_t have_last;
-typedef struct { uint8_t grav, danger, speed, glitch, hero, oct, pad[2]; uint32_t hi; } set_t;
+typedef struct { uint8_t suit[NH], speed, echo, width, glide; } wset_t;
+typedef struct { world_t w[NW]; wset_t ws[NW]; } game_t;
+static game_t G, S;                             /* the live level, and the song as it was written (the bugs bite G) */
+static world_t undo_w;                          /* the world before the last take or clear: FX */
+static uint32_t undo_ok, undo_world;
+typedef struct { uint8_t hero, oct, arp, game, world, pad[3]; uint32_t hi; } set_t;
 static struct { uint32_t magic; set_t s; } set;
 #define P set.s
-#define SET_MAGIC 0x31544E43u                   /* "CNT1" */
-#define BANK_MAGIC 0x32544E43u
-static struct { uint32_t magic; game_t g; } bank;
+#define SET_MAGIC 0x32544E43u                   /* "CNT2" */
+#define BANK_MAGIC 0x33544E43u
+#define NREC 1150u
+static struct { uint32_t magic; wset_t ws[NW]; uint16_t n, pad; uint8_t r[NREC][7]; } bank;   /* only the blocks */
 
-enum { ST_TITLE, ST_RUN, ST_PAUSE, ST_CONT, ST_OVER };
+enum { ST_TITLE, ST_STOP, ST_RUN, ST_CONT, ST_OVER };
 static volatile uint32_t state;
-static uint32_t world, want_world, rec_on = 1, flip, flip_s[NH];
-static int32_t col, dir = 1;
+static uint32_t world, want_world, rec_on, flip, flip_s[NH], title_t;
+static int32_t col;
 static float sf;                                /* how far into the step, 0..1 */
-static uint32_t step_cnt, steps, idle, star, swarm;
+static uint32_t step_cnt, steps, idle, star;
 static uint32_t score, combo;
-static float energy;
 static uint32_t st_t;                           /* ticks in CONT and OVER */
 static int32_t cc_col;
 static volatile uint32_t hit_t[NH];             /* bumped at each note: the screen's bounce */
@@ -77,7 +79,7 @@ FI float fexp2(float x)
     if ((float)ip > x) ip--;
     fr = x - (float)ip;
     u.f = 1.0f + fr * (0.6931472f + fr * (0.2402265f + fr * (0.0555041f + fr * 0.0096181f)));
-    u.i += ip << 23;
+    u.i += (int32_t)((uint32_t)ip << 23);
     return u.f;
 }
 FI float note_hz(float n) { return 440.0f * fexp2((n - 69.0f) * (1.0f / 12.0f)); }
@@ -91,40 +93,107 @@ FI float fsin1(float t)
     return x * (1.5f - 0.5f * (x < 0.0f ? -x : x) * (x < 0.0f ? -x : x));
 }
 
+/* ------------------------------------------------------------------------------------------------ the sounds */
+/* a sound: how its pulse moves (mode; for the MOLE, 0 the triangle, 1 a 4-bit saw), its width in sixteenths, the
+ * attack in frames, the fall to the sustain (1/256 a frame, the sustain in sixteenths), the release (1/64 a frame),
+ * the vibrato (cents) after vdel frames, a fall into the note (drop semitones over dropt frames), a flick an octave
+ * up (frames), octaves hopping (every hop frames), the octave, and a second voice detuned (cents, when no echo) */
+typedef struct { char nm[8]; uint8_t mode, duty, att, dec, sus, rel, vib, vdel; int8_t drop; uint8_t dropt, flick, hop;
+                 int8_t oct; uint8_t det; } patch_t;
+static const patch_t PULSE[12] = {
+    {"LEAD",   1, 4, 0, 1, 11, 10, 22, 18,   0, 0, 0, 0, 0, 0},
+    {"COIN",   0, 8, 0, 6,  0, 10,  0,  0,   0, 0, 2, 0, 0, 0},
+    {"GHOST",  2, 4, 4, 0, 15,  8, 10,  0,   0, 0, 0, 0, 0, 0},
+    {"LASER",  3, 8, 0, 4,  7, 10,  0,  0,  19, 4, 0, 0, 0, 0},
+    {"FLUTE",  0, 8, 6, 0, 15,  6, 25, 10,   0, 0, 0, 0, 0, 0},
+    {"PLUCK",  0, 2, 0, 14, 0, 12,  0,  0,   0, 0, 0, 0, 0, 0},
+    {"BRASS",  1, 4, 3, 1, 12, 10, 18, 14,  -2, 4, 0, 0, 0, 0},
+    {"BELL",   0, 2, 0, 3,  0,  4,  0,  0,   0, 0, 1, 0, 0, 8},
+    {"ORGAN",  0, 8, 0, 0, 15, 16,  0,  0,   0, 0, 0, 0, 0, 6},
+    {"BUZZ",   0, 1, 0, 0, 15, 12, 12, 24,   0, 0, 0, 0, 0, 0},
+    {"WOBBLE", 4, 4, 2, 0, 15,  8, 50,  0,   0, 0, 0, 0, 0, 0},
+    {"STAB",   0, 4, 0, 10, 5, 14,  0,  0,   0, 0, 0, 0, 0, 0}};
+static const patch_t MOLE[8] = {
+    {"DIGGER", 0, 0, 0, 0, 15, 22,  0,  0,   0, 0, 0, 0, 0, 0},
+    {"HOPPER", 0, 0, 0, 0, 15, 22,  0,  0,   0, 0, 0, 5, 0, 0},
+    {"DRUMMER",0, 0, 0, 5,  3, 22,  0,  0,  24, 4, 0, 0, 0, 0},
+    {"POCKET", 1, 0, 0, 3,  9, 22,  0,  0,   0, 0, 0, 0, 0, 0},
+    {"BOUNCE", 0, 0, 0, 10, 0, 22,  0,  0,   0, 0, 0, 0, 0, 0},
+    {"SUB",    0, 0, 0, 0, 15, 16,  0,  0,   0, 0, 0, 0, -1, 0},
+    {"SLIDE",  0, 0, 0, 0, 15, 16,  0,  0, -12, 6, 0, 0, 0, 0},
+    {"GROWL",  1, 0, 0, 0, 15, 18,  8, 20,   0, 0, 0, 0, 0, 0}};
+/* a drum kit: the noise's pitch and its length, the drum's pitch and its length (x 100: 100 as the table), the short
+ * noise (a metallic ring) */
+typedef struct { char nm[8]; uint8_t nrate, nlen, kf, klen, shrt; } kit_t;
+static const kit_t KIT[8] = {
+    {"CLASSIC", 100, 100, 100, 100, 0}, {"METAL", 100, 100, 100, 100, 1}, {"HUGE", 70, 50, 85, 55, 0},
+    {"TINY", 150, 125, 160, 118, 0},    {"DUSTY", 45, 90, 90, 100, 0},    {"CRUNCH", 120, 100, 130, 110, 1},
+    {"THUNDER", 60, 45, 70, 40, 0},     {"CLOCK", 220, 160, 140, 150, 0}};
+/* a world: its four sounds for the pulses, the mole and the robot, which each hero starts on, its tempo, echo,
+ * width, glide, swing, the arpeggio's frames a note, attack added (frames) and vibrato added (cents) */
+typedef struct { char nm[8]; uint8_t pul[4], mol[4], kit[4], suit0[NH], speed, echo, width, glide, swing, arpt, att, vib; } wdef_t;
+static const wdef_t WD[NW] = {
+    {"FIELDS", {0, 1, 6, 3},  {0, 1, 3, 2}, {0, 3, 1, 2}, {0, 1, 0, 0}, 138, 0,  50, 0,  0,  2, 0, 0},
+    {"CAVE",   {5, 2, 7, 9},  {4, 5, 6, 3}, {4, 7, 1, 2}, {1, 0, 0, 0}, 112, 45, 50, 0,  0,  3, 0, 0},
+    {"CASTLE", {6, 9, 8, 3},  {7, 0, 2, 1}, {2, 6, 1, 0}, {0, 2, 0, 0}, 150, 15, 40, 0,  0,  1, 0, 0},
+    {"SPACE",  {10, 7, 2, 3}, {5, 6, 7, 1}, {5, 7, 6, 3}, {0, 1, 0, 0}, 100, 70, 50, 35, 0,  4, 2, 0},
+    {"WATER",  {4, 2, 7, 5},  {0, 6, 5, 4}, {4, 7, 0, 2}, {0, 1, 0, 0}, 96,  35, 55, 20, 25, 4, 4, 15},
+    {"SKY",    {0, 1, 8, 4},  {1, 0, 4, 3}, {3, 0, 7, 5}, {0, 1, 0, 0}, 160, 25, 60, 0,  0,  2, 0, 0},
+    {"ICE",    {7, 5, 2, 1},  {4, 0, 5, 6}, {7, 1, 3, 4}, {2, 0, 1, 0}, 120, 55, 25, 0,  0,  3, 0, 5},
+    {"DESERT", {9, 6, 0, 10}, {3, 7, 2, 1}, {5, 0, 2, 1}, {0, 1, 0, 0}, 104, 20, 45, 25, 30, 3, 0, 10}};
+static const patch_t *patch_of(uint32_t h)
+{
+    uint32_t s = G.ws[world].suit[h] & 3u;
+    return h == H_MOLE ? &MOLE[WD[world].mol[s]] : &PULSE[WD[world].pul[s]];
+}
+static const char *suit_name(uint32_t h)
+{
+    uint32_t s = G.ws[world].suit[h] & 3u;
+    return h == H_BOT ? KIT[WD[world].kit[s]].nm : patch_of(h)->nm;
+}
+
 /* ------------------------------------------------------------------------------------------------ the voices */
-typedef struct { uint16_t inc16; float inc, vol; } ech_t;
+typedef struct { float inc[4], vol, duty; uint8_t cnt, pad[3]; } ech_t;
 typedef struct {
-    uint8_t n[4], cnt, on, live, suit;
+    uint8_t n[4], cnt, on, live, oc;            /* the notes; oc: how many sound (one when arpeggiated) */
     int32_t gate;                               /* steps left; < 0: until let go */
-    uint32_t age, rel;
-    float last, inc, duty, vol, ph, amp;        /* the main oscillator */
-    float ainc, aduty, avol, aph, aamp;         /* the second: detune, echo, sound effects */
+    uint32_t age;
+    float lvl, env, gl, last;                   /* the force, the envelope, the glide (semitones off), the last note */
+    float inc[4], duty, vol, ph[4], amp;        /* the main voices */
+    uint8_t acnt, pad[3];
+    float ainc[4], aduty, avol, aph[4], aamp;   /* the second: its echo, its detune, the sound effects */
 } voice_t;
 static voice_t V[NH];
 static ech_t ech[2][64];
 static uint32_t tick_n, tick_blk;
-static float tri_tab[33], saw_tab[33];   /* the running sums of 32-step, 4-bit waves */
+static float tri_tab[33], saw_tab[33];          /* the running sums of 32-step, 4-bit waves */
 static const float *mole_tab = tri_tab;
 static struct { float ph, inc, f1, k, vol, dec, amp; } kd;             /* the drum on the triangle */
 static struct { uint32_t lfsr, shrt; float ph, rate, rmul, vol, dec, amp; } nz = {1u, 0u, 0, 0, 1, 0, 0, 0};
-enum { FX_NONE, FX_STOMP, FX_BITE, FX_POWER, FX_COUNT, FX_PAUSE, FX_STAR, FX_FLIP, FX_EAT };
+enum { FX_NONE, FX_STOMP, FX_BITE, FX_COUNT, FX_STAR, FX_FLIP, FX_EAT };
 static uint32_t fx_type, fx_age, fx_note = 72;
 static float bend, modw, chvol = 1.0f;
 static uint32_t ped;
 
-static void sfx(uint32_t t) { if (fx_type == FX_POWER && t == FX_BITE) return; fx_type = t; fx_age = 0; }
-static void trig(uint32_t h, const uint8_t *n, int32_t gate, uint32_t live)
+static void sfx(uint32_t t) { fx_type = t; fx_age = 0; }
+static void trig(uint32_t h, const uint8_t *n, int32_t gate, uint32_t live, float lvl)
 {
     voice_t *v = &V[h];
     uint32_t i, c = 0;
     for (i = 0; i < 4u; i++) if (n[i]) v->n[c++] = n[i];
     v->cnt = (uint8_t)c;
     for (; c < 4u; c++) v->n[c] = 0;
+    if (v->cnt) {                               /* the glide: from where the last note is now */
+        float f = (float)v->n[0];
+        if (G.ws[world].glide && v->last > 0.0f && (v->on || v->env > 0.0f)) v->gl = clampf(v->last + v->gl - f, -24.0f, 24.0f);
+        else v->gl = 0.0f;
+        v->last = f;
+    }
     v->gate = gate;
     v->live = (uint8_t)live;
     v->on = v->cnt ? 1u : 0u;
     v->age = 0;
-    v->rel = 0;
+    v->lvl = lvl;
 }
 
 /* the drums, by pitch class: noise from r0 falling by rm a tick, and the triangle from f0 to f1 */
@@ -143,122 +212,107 @@ static const drum_t DRUM[12] = {
     {0.04f, 1.14f, 0.60f, 0.90f, 1,  900.0f, 60.0f, 0.70f, 0.86f},      /* A#  zap */
     {1.60f, 0.99f, 0.65f, 0.955f, 0, 0.0f, 0.0f, 0.0f, 0.0f},           /* B   crash */
 };
-static void drum(uint32_t pc, uint32_t kit, float vel)
+static void drum(uint32_t pc, float vel)
 {
     const drum_t *d = &DRUM[pc % 12u];
-    float nd = d->dec, kdc = d->kdec, rm = 1.0f;
-    if (kit == 2u) { nd = 1.0f - (1.0f - nd) * 0.5f; kdc = 1.0f - (1.0f - kdc) * 0.55f; rm = 0.7f; }
-    if (kit == 3u) { nd *= 0.8f; kdc *= 0.85f; rm = 1.5f; }
+    const kit_t *k = &KIT[WD[world].kit[G.ws[world].suit[H_BOT] & 3u]];
+    float nd = clampf(1.0f - (1.0f - d->dec) * (float)k->nlen * 0.01f, 0.0f, 0.995f);
+    float kdc = clampf(1.0f - (1.0f - d->kdec) * (float)k->klen * 0.01f, 0.0f, 0.995f);
     if (d->vol * vel > 0.1f && d->vol * vel >= nz.vol * 0.5f) {
-        nz.rate = d->rate * rm;
+        nz.rate = d->rate * (float)k->nrate * 0.01f;
         nz.rmul = d->rmul;
         nz.vol = d->vol * vel;
         nz.dec = nd;
-        nz.shrt = d->shrt || kit == 1u;
+        nz.shrt = d->shrt || k->shrt;
         if (nz.shrt) nz.lfsr = 1u;
     }
     if (d->kvol > 0.0f) {
-        float k = kit == 3u ? 1.6f : kit == 2u ? 0.85f : 1.0f;
-        kd.inc = d->f0 * k / SR;
-        kd.f1 = d->f1 * k / SR;
+        float m = (float)k->kf * 0.01f;
+        kd.inc = d->f0 * m / SR;
+        kd.f1 = d->f1 * m / SR;
         kd.vol = d->kvol * vel;
         kd.dec = kdc;
         kd.ph = 0.0f;
     }
 }
 
-/* one television frame of a melodic voice: its suit decides the duty, the arpeggio, the level (sixteen of them) */
+/* one television frame of a melodic voice, as its sound says, at sixteen levels */
+static const float CG[5] = {0.0f, 1.0f, 0.72f, 0.6f, 0.52f};   /* a chord's notes, each a little softer */
 static void voice_tick(uint32_t h)
 {
     voice_t *v = &V[h];
-    uint32_t a = v->age, lvl = (uint32_t)energy, i;
-    float n, vol = 1.0f, duty = 0.25f, vib = 0.0f, t, g = ((float)P.grav - 50.0f) * 0.02f;
-    if (!v->cnt) { v->vol = 0.0f; v->avol = 0.0f; goto echo; }
-    i = v->cnt > 1u ? (a / (h == H_MOLE ? 4u : 2u)) % v->cnt : 0u;
-    n = (float)v->n[i] + bend;
-    if (P.glitch > 55u && rndf() < (float)(P.glitch - 55u) * 0.004f) n += (rnd() & 1u) ? 12.0f : -7.0f;
-    t = (float)a;
-    if (h != H_MOLE) {
-        switch (v->suit) {
-        case 0:                                 /* KNIGHT: a lead, thin then full, its vibrato late */
-            duty = a < 3u ? 0.125f : 0.25f;
-            vol = a < 2u ? 1.0f : 0.80f - (t < 60.0f ? t : 60.0f) * 0.004f;
-            vib = t > 18.0f ? 0.22f : 0.0f;
-            break;
-        case 1:                                 /* COIN: a flick an octave up, then it rings away */
-            duty = 0.5f;
-            if (a < 2u) n += 12.0f;
-            vol = 1.0f - t * 0.045f;
-            if (vol < 0.0f) vol = 0.0f;
-            break;
-        case 2: {                               /* GHOST: the pulse never stands still */
-            uint32_t k = (a / 5u) % 6u;
-            duty = k < 4u ? 0.125f + 0.125f * (float)k : 0.625f - 0.125f * (float)(k - 1u);
-            vol = a < 4u ? 0.4f + 0.12f * t : 0.85f;
-            vib = 0.10f;
-            break;
-        }
-        default:                                /* LASER: it falls into the note, and buzzes */
-            duty = (a & 1u) ? 0.125f : 0.5f;
-            if (a < 4u) n += 19.0f - 5.0f * t;
-            vol = 0.95f - (t < 30.0f ? t : 30.0f) * 0.016f;
-            break;
-        }
+    const wdef_t *wd = &WD[world];
+    const wset_t *ws = &G.ws[world];
+    const patch_t *p = patch_of(h);
+    uint32_t a = v->age, k, oc, att = (uint32_t)p->att + wd->att;
+    float t = (float)a, m = 0.0f, duty = 0.5f, vol, base[4];
+    if (!v->cnt) { v->vol = 0.0f; goto echo; }
+    if (v->on) {                                /* the envelope */
+        if (a < att) v->env = (t + 1.0f) / (float)(att + 1u);
+        else if (a == att) v->env = 1.0f;
+        else if (p->dec) { float s = (float)p->sus * (1.0f / 15.0f); v->env -= (float)p->dec * (1.0f / 256.0f); if (v->env < s) v->env = s; }
     } else {
-        mole_tab = tri_tab;
-        switch (v->suit) {
-        case 0: vol = 1.0f; break;              /* DIGGER: the round bass */
-        case 1: if ((a / 5u) & 1u) n += 12.0f; break;       /* HOPPER: octaves */
-        case 2: if (a < 4u) n += 24.0f - 6.0f * t; vol = t < 40.0f ? 1.0f - t * 0.02f : 0.2f; break;    /* DRUMMER */
-        default: mole_tab = saw_tab; vol = 0.85f - (t < 30.0f ? t : 30.0f) * 0.012f; break;             /* POCKET */
+        v->env -= (float)p->rel * (1.0f / 64.0f);
+        if (v->env <= 0.0f) { v->env = 0.0f; v->cnt = 0; v->vol = 0.0f; goto echo; }
+    }
+    if (a < p->dropt) m += (float)p->drop * (1.0f - t / (float)p->dropt);
+    if (a < p->flick) m += 12.0f;
+    if (p->hop && (a / p->hop) & 1u) m += 12.0f;
+    m += (float)p->oct * 12.0f + bend + v->gl;
+    if (ws->glide) { v->gl *= 0.6f + (float)ws->glide * 0.0038f; if (v->gl < 0.01f && v->gl > -0.01f) v->gl = 0.0f; }
+    else v->gl = 0.0f;
+    {
+        float vb = (float)(p->vib + wd->vib) * 0.01f + modw * 0.6f;
+        if (vb > 0.0f && a >= p->vdel) { float q = t * 0.095f; q -= (float)(int32_t)q; m += vb * fsin1(q); }
+    }
+    if (v->cnt > 1u && (P.arp || h == H_MOLE)) {    /* an arpeggio, or the bass's lowest note */
+        if (P.arp) base[0] = (float)v->n[(a / (wd->arpt ? wd->arpt : 1u)) % v->cnt];
+        else { uint32_t lo = v->n[0]; for (k = 1; k < v->cnt; k++) if (v->n[k] < lo) lo = v->n[k]; base[0] = (float)lo; }
+        oc = 1;
+    } else { for (k = 0; k < v->cnt; k++) base[k] = (float)v->n[k]; oc = v->cnt; }
+    for (k = 0; k < oc; k++) v->inc[k] = note_hz(clampf(base[k] + m, 12.0f, 118.0f)) / SR;
+    if (h != H_MOLE) {
+        float d0 = (float)p->duty * (1.0f / 16.0f);
+        switch (p->mode) {
+        case 1: duty = a < 3u ? d0 * 0.5f : d0; break;                  /* thin, then full */
+        case 2: { uint32_t q = (a / 5u) % 6u; duty = q < 4u ? 0.125f + 0.125f * (float)q : 0.625f - 0.125f * (float)(q - 1u); break; }
+        case 3: duty = (a & 1u) ? 0.125f : 0.5f; break;                 /* a buzz */
+        case 4: { uint32_t q = (a / 2u) % 8u; duty = 0.0625f + 0.0625f * (float)(q < 4u ? q : 8u - q); break; }
+        default: duty = d0; break;
         }
-    }
-    vib += modw * 0.6f;
-    if (g > 0.06f) {                            /* heavy: the note falls, more the longer it lasts */
-        float q = t * 0.05f;
-        if (q > 2.0f) q = 2.0f;
-        n -= (g - 0.06f) * 10.0f * q * q;
-    } else if (g < -0.06f) {                    /* light: it floats up into place and sways */
-        float q = -g - 0.06f;
-        n -= q * 7.0f * fexp2(-t * 0.18f);
-        vib += q * 0.7f;
-    }
-    if (vib > 0.0f) {
-        float p = t * 0.095f;
-        p -= (float)(int32_t)p;
-        n += vib * fsin1(p);
-    }
-    if (!v->on) {
-        float r = 1.0f - (float)v->rel * (h == H_MOLE ? 0.34f : 0.16f);
-        vol = r > 0.0f ? vol * r : 0.0f;
-        if (r <= 0.0f) v->cnt = 0;
-        v->rel++;
-    }
-    vol = (float)(int32_t)(clampf(vol, 0.0f, 1.0f) * 15.0f + 0.5f) * (1.0f / 15.0f);   /* a console's sixteen levels */
-    v->inc = note_hz(clampf(n, 12.0f, 118.0f)) / SR;
+        duty = clampf(duty * fexp2(((float)ws->width - 50.0f) * 0.03f), 0.03f, 0.5f);
+    } else mole_tab = p->mode ? saw_tab : tri_tab;
+    vol = (float)(int32_t)(clampf(v->env * v->lvl, 0.0f, 1.0f) * 15.0f + 0.5f) * (1.0f / 15.0f);   /* sixteen levels */
     v->duty = duty;
-    v->vol = vol;
+    v->vol = vol * CG[oc];
+    v->oc = (uint8_t)oc;
     v->age++;
 echo:
     if (h >= 2u) return;
-    ech[h][tick_n & 63u].inc = v->inc;
-    ech[h][tick_n & 63u].vol = v->vol;
-    v->aduty = duty;
-    if (lvl == 0u || state != ST_RUN) v->avol = 0.0f;
-    else if (lvl == 1u) { v->ainc = v->inc * 1.0065f; v->avol = v->vol * 0.65f; }
-    else {                                      /* the echo: three steps late */
-        uint32_t d = 2700u / (P.speed ? P.speed : 140u);
+    {
+        ech_t *e = &ech[h][tick_n & 63u];
+        for (k = 0; k < 4u; k++) e->inc[k] = v->inc[k];
+        e->cnt = v->oc; e->vol = v->vol; e->duty = duty;
+    }
+    if (ws->echo) {                             /* the echo: three sixteenths late */
+        uint32_t d = 2700u / (ws->speed ? ws->speed : 120u);
         const ech_t *e;
         if (d > 60u) d = 60u;
         e = &ech[h][(tick_n - d) & 63u];
-        v->ainc = e->inc * (lvl >= 3u && e->inc < 0.1f ? 2.0f : 1.0f);
-        v->avol = e->vol * 0.42f;
-        v->aduty = 0.5f;
-    }
+        for (k = 0; k < 4u; k++) v->ainc[k] = e->inc[k];
+        if (e->cnt) v->acnt = e->cnt;
+        v->avol = e->cnt ? e->vol * (float)ws->echo * 0.0075f : 0.0f;
+        v->aduty = e->duty;
+    } else if (p->det && v->oc) {               /* a second voice a little out of tune */
+        for (k = 0; k < v->oc; k++) v->ainc[k] = v->inc[k] * (1.0f + (float)p->det * 0.000578f);
+        v->acnt = v->oc;
+        v->avol = v->vol * 0.6f;
+        v->aduty = duty;
+    } else v->avol = 0.0f;
 }
-static void fx_tick(void)                       /* a sound effect steals the second pulse's second voice */
+static void fx_tick(void)                       /* a sound effect of the game steals the CAT's second voice */
 {
-    static const uint8_t STOMP[4] = {0, 7, 12, 19}, POW[6] = {0, 7, 12, 19, 24, 31}, STAR[8] = {0, 4, 7, 12, 16, 19, 24, 28};
+    static const uint8_t STOMP[4] = {0, 7, 12, 19}, STAR[8] = {0, 4, 7, 12, 16, 19, 24, 28};
     voice_t *v = &V[H_B];
     uint32_t a = fx_age++;
     float n = (float)fx_note, vol = 0.0f, d = 0.5f;
@@ -266,16 +320,15 @@ static void fx_tick(void)                       /* a sound effect steals the sec
     case FX_STOMP: if (a < 10u) { n += (float)STOMP[a < 8u ? a / 2u : 3u]; vol = 1.0f - 0.06f * (float)a; } break;
     case FX_BITE: if (a < 5u) { n = 52.0f - 4.0f * (float)a; vol = 0.5f; d = 0.125f; } break;
     case FX_EAT: if (a < 12u) { n = 60.0f - 2.5f * (float)a; vol = (a & 2u) ? 0.25f : 0.7f; d = 0.125f; } break;
-    case FX_POWER: if (a < 18u) { n += (float)POW[a / 3u] - 12.0f; vol = 0.8f; d = 0.25f; } break;
     case FX_COUNT: if (a < 5u) { n = 84.0f; vol = 0.5f; } break;
-    case FX_PAUSE: if (a < 14u) { n = (a / 3u) & 1u ? 79.0f : 84.0f; vol = 0.6f; } break;
     case FX_STAR: if (a < 24u) { n += (float)STAR[a / 3u] - 12.0f; vol = 0.9f; d = 0.125f; } break;
     case FX_FLIP: if (a < 12u) { n = (flip ? 60.0f : 84.0f) + (flip ? 2.0f : -2.0f) * (float)a; vol = 0.6f; } break;
     default: break;
     }
     if (vol <= 0.0f) { fx_type = FX_NONE; return; }
     while (n > 108.0f) n -= 12.0f;
-    v->ainc = note_hz(n) / SR;
+    v->ainc[0] = note_hz(n) / SR;
+    v->acnt = 1;
     v->avol = vol * 0.9f;
     v->aduty = d;
 }
@@ -323,15 +376,14 @@ static void build_tab(float *t, uint32_t kind)
     t[32] = s;
 }
 
-/* ------------------------------------------------------------------------------------------------ the game */
+/* ------------------------------------------------------------------------------------------------ the level */
 #define NBUG 8
 typedef struct { uint8_t on, hero, c, st; int32_t t; float x; } bug_t;      /* st 0 walks, 1 bites, 2 squashed */
 static bug_t bug[NBUG];
 static uint32_t skip_c[NH];                     /* a block just left ahead of the hero: not again this lap */
 static struct { uint8_t note, down; uint32_t t; } held[8];
 static uint32_t nheld, blk_n, t_press;
-static struct { uint32_t on, h, c, len, t; int32_t d; uint8_t n[4]; } rc;
-static void start_run(void);
+static struct { uint32_t on, h, c, len, t, lvl; uint8_t n[4]; } rc;
 
 FI uint32_t empty(const cell_t *c) { return !(c->n[0] | c->n[1] | c->n[2] | c->n[3]); }
 static uint32_t count_cells(const world_t *w)
@@ -382,31 +434,26 @@ static void set_flip(void)
         flip_s[h] = mid;
     }
 }
-static void zap_cell(cell_t *c) { c->n[0] = c->n[1] = c->n[2] = c->n[3] = 0; c->len = 0; c->hp = 0; }
-static void power(float d)
-{
-    uint32_t a = (uint32_t)energy;
-    energy = clampf(energy + d, 0.0f, 3.99f);
-    if ((uint32_t)energy > a) sfx(FX_POWER);
-}
-static void place(uint32_t h, uint32_t c, uint32_t len, const uint8_t *n)    /* a block, into the level and its copy */
+static void zap_cell(cell_t *c) { c->n[0] = c->n[1] = c->n[2] = c->n[3] = 0; c->len = 0; c->hp = 0; c->lvl = 0; c->pad = 0; }
+static void place(uint32_t h, uint32_t c, uint32_t len, const uint8_t *n, uint32_t lvl)    /* a block, into the level and the song */
 {
     uint32_t i, k;
     cell_t q;
     for (k = 0; k < 4u; k++) q.n[k] = n[k] ? (uint8_t)turned(h, n[k]) : 0u;
-    q.len = (uint8_t)len; q.hp = 2; q.pad[0] = q.pad[1] = 0;
+    q.len = (uint8_t)len; q.hp = 2; q.lvl = (uint8_t)lvl; q.pad = 0;
     for (i = 0; i < len; i++) { zap_cell(&G.w[world].c[h][(c + i) & 31u]); zap_cell(&S.w[world].c[h][(c + i) & 31u]); }
     G.w[world].c[h][c & 31u] = q;
     S.w[world].c[h][c & 31u] = q;
 }
-static void rec_write(void) { place(rc.h, rc.d > 0 ? rc.c : (rc.c + 33u - rc.len) & 31u, rc.len, rc.n); }
+static void rec_write(void) { place(rc.h, rc.c, rc.len, rc.n, rc.lvl); }
+static void keep_undo(void) { undo_w = S.w[world]; undo_world = world; undo_ok = 1; }
 static void mend(void)
 {
     uint32_t i;
     G.w[world] = S.w[world];
     for (i = 0; i < NBUG; i++) if (bug[i].on) { bug[i].st = 2; bug[i].t = 12; }
 }
-static void stomp(uint32_t note)                /* the bug on this note's block, if there is one */
+static void stomp(uint32_t note)                /* the bug the heroes are on, or the bug on this note's block */
 {
     uint32_t i, k;
     for (i = 0; i < NBUG; i++) {
@@ -414,18 +461,21 @@ static void stomp(uint32_t note)                /* the bug on this note's block,
         const cell_t *s;
         if (!b->on || b->st == 2u) continue;
         s = &S.w[world].c[b->hero][b->c];
-        for (k = 0; k < 4u; k++) if (s->n[k] && (turned(b->hero, s->n[k]) + 120u - note) % 12u == 0u) break;
-        if (k == 4u) continue;
+        if (((uint32_t)b->c + 33u - (uint32_t)col) % 32u > 2u) {
+            for (k = 0; k < 4u; k++) if (s->n[k] && (turned(b->hero, s->n[k]) + 120u - note) % 12u == 0u) break;
+            if (k == 4u) continue;
+        }
         b->st = 2; b->t = 12;
         G.w[world].c[b->hero][b->c] = *s;
         combo++;
         score += 100u * (combo > 9u ? 9u : combo);
         fx_note = 60u + note % 12u + 12u;
         sfx(FX_STOMP);
-        power(0.35f);
     }
 }
-static void live_voice(uint32_t retrig)         /* what is held sounds: the newest key first, then the rest going up */
+static float force(uint32_t vel) { return 0.45f + (float)(vel > 127u ? 127u : vel) * (0.55f / 127.0f); }
+static uint32_t lvl15(uint32_t vel) { return (uint32_t)(force(vel) * 15.0f + 0.5f); }
+static void live_voice(uint32_t retrig, uint32_t vel)  /* what is held sounds: the newest key first, then the rest going up */
 {
     uint8_t n[4] = {0, 0, 0, 0};
     uint32_t i, j, c = 0, from = nheld > 4u ? nheld - 4u : 0u;
@@ -438,8 +488,8 @@ static void live_voice(uint32_t retrig)         /* what is held sounds: the newe
         for (j = i; j > 1u && n[j - 1u] > x; j--) n[j] = n[j - 1u];
         n[j] = x;
     }
-    if (retrig) trig(P.hero, n, -1, 1);
-    else { for (i = 0; i < 4u; i++) v->n[i] = n[i]; v->cnt = (uint8_t)c; }
+    if (retrig) trig(P.hero, n, -1, 1, force(vel));
+    else { for (i = 0; i < 4u; i++) v->n[i] = n[i]; v->cnt = (uint8_t)c; v->on = 1; }
 }
 static uint32_t played(uint32_t h, uint32_t note)      /* a key's note for this hero: the mole two octaves down */
 {
@@ -449,40 +499,46 @@ static uint32_t played(uint32_t h, uint32_t note)      /* a key's note for this 
     while (note > 108u) note -= 12u;
     return note;
 }
+static uint32_t rec_col(void) { return (uint32_t)(sf < 0.5f ? col : col + 1) & 31u; }  /* the nearest step */
+static void wake(void) { if (state == ST_TITLE) state = ST_STOP; }
+static void bot_add(uint32_t note, uint32_t vel)        /* a drum from MIDI channel 10, into the robot's track */
+{
+    uint32_t c = rec_col(), i;
+    cell_t *q = &S.w[world].c[H_BOT][c];
+    for (i = 0; i < 4u; i++) if (!q->n[i] || q->n[i] == note) break;
+    q->n[i < 4u ? i : 3u] = (uint8_t)note;
+    q->len = 1; q->hp = 2; q->lvl = (uint8_t)lvl15(vel);
+    G.w[world].c[H_BOT][c] = *q;
+    if (c != (uint32_t)col) skip_c[H_BOT] = c;
+}
 static void note_on(uint32_t note, uint32_t vel)
 {
     uint32_t h = P.hero, i, joined = nheld && blk_n - t_press < 90u, c;
-    int32_t at;
     note = played(h, note);
-    if (state == ST_TITLE || state == ST_OVER) start_run();
-    else if (state == ST_CONT) {                /* all of it back at once, from the top */
+    wake();
+    if (state == ST_CONT) {                     /* all of it back at once, from the top */
         mend();
-        col = dir > 0 ? 31 : 0;
+        col = 31;
         step_cnt = 0x7FFFFFFFu;
         state = ST_RUN;
-        energy = energy < 1.0f ? 1.0f : energy;
         fx_note = 60u + note % 12u;
         sfx(FX_STAR);
-        drum(11, 0, 0.9f);
+        drum(11, 0.9f);
         rc.on = 0;
-        idle = 0; swarm = 0;
+        idle = 0;
         goto sound;
     }
-    idle = 0; swarm = 0;
+    idle = 0;
     if (state == ST_RUN) {
-        stomp(note);
-        score += 10u;
-        power(0.05f);
-        at = sf < 0.5f ? col : col + dir;
-        c = (uint32_t)(at + 32) & 31u;
+        if (P.game) { stomp(note); score += 10u; }
         if (rec_on) {
+            c = rec_col();
             if (joined && rc.on && rc.h == h) { /* a chord: into the same block */
                 for (i = 0; i < 4u; i++) if (!rc.n[i] || rc.n[i] == note) { rc.n[i] = (uint8_t)note; break; }
             } else {
-                if (rc.on) rec_write();
-                rc.on = 1; rc.h = h; rc.c = c; rc.len = 1; rc.t = steps; rc.d = dir;
+                rc.on = 1; rc.h = h; rc.c = c; rc.len = 1; rc.t = steps; rc.lvl = lvl15(vel);
                 rc.n[0] = (uint8_t)note; rc.n[1] = rc.n[2] = rc.n[3] = 0;
-                if (at != col) { skip_c[h] = c; rc.t = steps + 1u; }
+                if (c != (uint32_t)col) { skip_c[h] = c; rc.t = steps + 1u; }
             }
             rec_write();
         }
@@ -495,11 +551,8 @@ sound:
     }
     held[i].note = (uint8_t)note; held[i].down = 1; held[i].t = blk_n;
     hit_c[h] = 255; hit_t[h]++;
-    if (h == H_BOT) drum(note % 12u, G.suit[H_BOT], 0.55f + (float)vel * 0.0036f);
-    else {
-        V[h].suit = G.suit[h];
-        live_voice(!joined);
-    }
+    if (h == H_BOT) drum(note % 12u, 0.45f + (float)vel * 0.0045f);
+    else live_voice(!joined, vel);
     t_press = blk_n;
 }
 static void note_gone(uint32_t i)
@@ -509,8 +562,8 @@ static void note_gone(uint32_t i)
     nheld--;
     if (!nheld) {
         rc.on = 0;
-        if (P.hero != H_BOT && V[P.hero].live) { V[P.hero].on = 0; V[P.hero].rel = 0; }
-    } else if (P.hero != H_BOT) live_voice(0);
+        if (P.hero != H_BOT && V[P.hero].live) V[P.hero].on = 0;
+    } else if (P.hero != H_BOT) live_voice(0, 100);
 }
 static void note_off(uint32_t note)
 {
@@ -526,25 +579,36 @@ static void all_off(void)
 {
     uint32_t h;
     nheld = 0; rc.on = 0;
-    for (h = 0; h < NH; h++) { V[h].on = 0; V[h].rel = 0; }
+    for (h = 0; h < NH; h++) V[h].on = 0;
 }
 static void clear_bugs(void) { uint32_t i; for (i = 0; i < NBUG; i++) bug[i].on = 0; }
-static void start_run(void)                     /* a new game: empty levels, the first note makes the first block */
+static void go_world(uint32_t w)                /* a world's sound and song, now */
 {
-    uint32_t w, h, c;
-    for (w = 0; w < NW; w++) for (h = 0; h < NH; h++) for (c = 0; c < COLS; c++) {
-        zap_cell(&G.w[w].c[h][c]);
-        zap_cell(&S.w[w].c[h][c]);
-    }
+    world = w;
     clear_bugs();
-    score = 0; combo = 0; energy = 0.0f; idle = 0; swarm = 0; star = 0; flip = 0; dir = 1;
-    world = want_world;
-    col = 0; step_cnt = 0; sf = 0.0f;
+    rc.on = 0;
+    if (flip) set_flip();
+}
+static void start_loop(void)                    /* from the top: the first step is step 0 */
+{
+    uint32_t h;
+    if (want_world != world) go_world(want_world);
+    col = 31; step_cnt = 0x7FFFFFFFu; sf = 0.0f; idle = 0;
     for (h = 0; h < NH; h++) skip_c[h] = 99;
     state = ST_RUN;
 }
+static void stop_loop(void)
+{
+    uint32_t h;
+    state = ST_STOP;
+    rec_on = 0; rc.on = 0; star = 0;
+    col = 0; sf = 0.0f;
+    clear_bugs();
+    G.w[world] = S.w[world];
+    for (h = 0; h < NH; h++) if (!V[h].live) V[h].on = 0;
+}
 
-/* an original tune, for whoever presses PLAY before playing anything: hero, column, length, notes */
+/* the songs each world begins with, our own: world, hero, column, length, notes */
 static const uint8_t DEMO[][7] = {
     {0, 0, 0, 2, 76, 0, 0}, {0, 0, 2, 2, 79, 0, 0}, {0, 0, 4, 3, 84, 0, 0}, {0, 0, 7, 1, 83, 0, 0},
     {0, 0, 8, 2, 81, 0, 0}, {0, 0, 10, 1, 84, 0, 0}, {0, 0, 11, 4, 88, 0, 0},
@@ -562,7 +626,7 @@ static const uint8_t DEMO[][7] = {
     {0, 3, 8, 1, 36, 0, 0}, {0, 3, 10, 1, 36, 40, 0}, {0, 3, 12, 1, 38, 0, 0}, {0, 3, 14, 1, 41, 0, 0},
     {0, 3, 16, 1, 36, 0, 0}, {0, 3, 18, 1, 40, 0, 0}, {0, 3, 20, 1, 38, 0, 0}, {0, 3, 22, 1, 40, 0, 0}, {0, 3, 23, 1, 36, 0, 0},
     {0, 3, 24, 1, 36, 0, 0}, {0, 3, 26, 1, 36, 40, 0}, {0, 3, 28, 1, 38, 0, 0}, {0, 3, 30, 1, 38, 0, 0}, {0, 3, 31, 1, 43, 0, 0},
-    /* 1-2: the cave */
+    /* CAVE */
     {1, 0, 0, 3, 69, 0, 0}, {1, 0, 3, 3, 72, 0, 0}, {1, 0, 6, 2, 76, 0, 0}, {1, 0, 8, 3, 74, 0, 0}, {1, 0, 11, 5, 71, 0, 0},
     {1, 0, 16, 3, 72, 0, 0}, {1, 0, 19, 3, 69, 0, 0}, {1, 0, 22, 2, 65, 0, 0}, {1, 0, 24, 3, 68, 0, 0}, {1, 0, 27, 4, 71, 0, 0},
     {1, 1, 0, 6, 57, 60, 64}, {1, 1, 8, 6, 55, 59, 64}, {1, 1, 16, 6, 57, 60, 65}, {1, 1, 24, 6, 56, 59, 64},
@@ -572,22 +636,100 @@ static const uint8_t DEMO[][7] = {
     {1, 2, 24, 1, 40, 0, 0}, {1, 2, 26, 1, 40, 0, 0}, {1, 2, 27, 1, 28, 0, 0}, {1, 2, 30, 2, 44, 0, 0},
     {1, 3, 0, 1, 37, 0, 0}, {1, 3, 4, 1, 40, 0, 0}, {1, 3, 8, 1, 39, 0, 0}, {1, 3, 12, 1, 40, 0, 0}, {1, 3, 14, 1, 42, 0, 0},
     {1, 3, 16, 1, 37, 0, 0}, {1, 3, 20, 1, 40, 0, 0}, {1, 3, 24, 1, 39, 0, 0}, {1, 3, 29, 1, 43, 0, 0}, {1, 3, 30, 1, 44, 0, 0}, {1, 3, 31, 1, 45, 0, 0},
+    {2, 0, 0, 3, 76, 0, 0}, {2, 0, 3, 1, 79, 0, 0}, {2, 0, 4, 2, 78, 0, 0}, {2, 0, 6, 2, 76, 0, 0},
+    {2, 0, 8, 2, 74, 0, 0}, {2, 0, 10, 2, 76, 0, 0}, {2, 0, 12, 4, 71, 0, 0}, {2, 0, 16, 3, 72, 0, 0},
+    {2, 0, 19, 1, 74, 0, 0}, {2, 0, 20, 2, 76, 0, 0}, {2, 0, 22, 2, 79, 0, 0}, {2, 0, 24, 4, 78, 0, 0},
+    {2, 0, 28, 4, 75, 0, 0}, {2, 1, 0, 2, 64, 67, 71}, {2, 1, 6, 2, 64, 67, 71}, {2, 1, 8, 2, 60, 64, 67},
+    {2, 1, 14, 1, 60, 64, 67}, {2, 1, 16, 2, 57, 60, 64}, {2, 1, 22, 2, 57, 60, 64}, {2, 1, 24, 2, 59, 63, 66},
+    {2, 1, 28, 2, 59, 63, 66}, {2, 2, 0, 1, 40, 0, 0}, {2, 2, 2, 1, 40, 0, 0}, {2, 2, 4, 1, 52, 0, 0},
+    {2, 2, 6, 1, 40, 0, 0}, {2, 2, 8, 1, 36, 0, 0}, {2, 2, 10, 1, 36, 0, 0}, {2, 2, 12, 1, 48, 0, 0},
+    {2, 2, 14, 1, 36, 0, 0}, {2, 2, 16, 1, 33, 0, 0}, {2, 2, 18, 1, 33, 0, 0}, {2, 2, 20, 1, 45, 0, 0},
+    {2, 2, 22, 1, 33, 0, 0}, {2, 2, 24, 1, 35, 0, 0}, {2, 2, 26, 1, 35, 0, 0}, {2, 2, 28, 1, 47, 0, 0},
+    {2, 2, 30, 1, 35, 0, 0}, {2, 3, 0, 1, 36, 0, 0}, {2, 3, 2, 1, 40, 0, 0}, {2, 3, 4, 1, 36, 38, 0},
+    {2, 3, 6, 1, 40, 0, 0}, {2, 3, 8, 1, 36, 0, 0}, {2, 3, 10, 1, 40, 0, 0}, {2, 3, 12, 1, 36, 38, 0},
+    {2, 3, 14, 1, 40, 0, 0}, {2, 3, 16, 1, 36, 0, 0}, {2, 3, 18, 1, 40, 0, 0}, {2, 3, 20, 1, 36, 38, 0},
+    {2, 3, 22, 1, 40, 0, 0}, {2, 3, 24, 1, 36, 0, 0}, {2, 3, 26, 1, 40, 0, 0}, {2, 3, 28, 1, 36, 38, 0},
+    {2, 3, 30, 1, 38, 43, 0}, {3, 1, 0, 1, 62, 0, 0}, {3, 1, 1, 1, 65, 0, 0}, {3, 1, 2, 1, 69, 0, 0},
+    {3, 1, 3, 1, 72, 0, 0}, {3, 1, 4, 1, 74, 0, 0}, {3, 1, 5, 1, 72, 0, 0}, {3, 1, 6, 1, 69, 0, 0},
+    {3, 1, 7, 1, 65, 0, 0}, {3, 1, 8, 1, 62, 0, 0}, {3, 1, 9, 1, 65, 0, 0}, {3, 1, 10, 1, 69, 0, 0},
+    {3, 1, 11, 1, 72, 0, 0}, {3, 1, 12, 1, 74, 0, 0}, {3, 1, 13, 1, 72, 0, 0}, {3, 1, 14, 1, 69, 0, 0},
+    {3, 1, 15, 1, 65, 0, 0}, {3, 1, 16, 1, 58, 0, 0}, {3, 1, 17, 1, 62, 0, 0}, {3, 1, 18, 1, 65, 0, 0},
+    {3, 1, 19, 1, 69, 0, 0}, {3, 1, 20, 1, 70, 0, 0}, {3, 1, 21, 1, 69, 0, 0}, {3, 1, 22, 1, 65, 0, 0},
+    {3, 1, 23, 1, 62, 0, 0}, {3, 1, 24, 1, 58, 0, 0}, {3, 1, 25, 1, 62, 0, 0}, {3, 1, 26, 1, 65, 0, 0},
+    {3, 1, 27, 1, 69, 0, 0}, {3, 1, 28, 1, 70, 0, 0}, {3, 1, 29, 1, 69, 0, 0}, {3, 1, 30, 1, 65, 0, 0},
+    {3, 1, 31, 1, 62, 0, 0}, {3, 0, 0, 8, 81, 0, 0}, {3, 0, 8, 4, 79, 0, 0}, {3, 0, 12, 4, 77, 0, 0},
+    {3, 0, 16, 12, 74, 0, 0}, {3, 0, 28, 4, 72, 0, 0}, {3, 2, 0, 12, 38, 0, 0}, {3, 2, 12, 4, 33, 0, 0},
+    {3, 2, 16, 12, 34, 0, 0}, {3, 2, 28, 4, 41, 0, 0}, {3, 3, 0, 1, 36, 0, 0}, {3, 3, 4, 1, 40, 0, 0},
+    {3, 3, 8, 1, 39, 0, 0}, {3, 3, 10, 1, 36, 0, 0}, {3, 3, 12, 1, 40, 0, 0}, {3, 3, 16, 1, 36, 0, 0},
+    {3, 3, 20, 1, 40, 0, 0}, {3, 3, 24, 1, 39, 0, 0}, {3, 3, 26, 1, 36, 0, 0}, {3, 3, 28, 1, 40, 0, 0},
+    {3, 3, 30, 1, 40, 0, 0}, {4, 0, 0, 2, 72, 0, 0}, {4, 0, 2, 2, 77, 0, 0}, {4, 0, 4, 3, 81, 0, 0},
+    {4, 0, 7, 1, 79, 0, 0}, {4, 0, 8, 4, 77, 0, 0}, {4, 0, 12, 2, 74, 0, 0}, {4, 0, 14, 2, 76, 0, 0},
+    {4, 0, 16, 2, 77, 0, 0}, {4, 0, 18, 2, 79, 0, 0}, {4, 0, 20, 2, 81, 0, 0}, {4, 0, 22, 2, 84, 0, 0},
+    {4, 0, 24, 6, 81, 0, 0}, {4, 0, 30, 2, 79, 0, 0}, {4, 1, 0, 8, 65, 69, 72}, {4, 1, 8, 8, 62, 65, 69},
+    {4, 1, 16, 8, 58, 62, 65}, {4, 1, 24, 8, 60, 64, 67}, {4, 2, 0, 3, 41, 0, 0}, {4, 2, 4, 2, 48, 0, 0},
+    {4, 2, 6, 2, 41, 0, 0}, {4, 2, 8, 3, 38, 0, 0}, {4, 2, 12, 2, 45, 0, 0}, {4, 2, 14, 2, 38, 0, 0},
+    {4, 2, 16, 3, 34, 0, 0}, {4, 2, 20, 2, 41, 0, 0}, {4, 2, 22, 2, 34, 0, 0}, {4, 2, 24, 3, 36, 0, 0},
+    {4, 2, 28, 2, 43, 0, 0}, {4, 2, 30, 2, 36, 0, 0}, {4, 3, 0, 1, 36, 0, 0}, {4, 3, 8, 1, 36, 0, 0},
+    {4, 3, 16, 1, 36, 0, 0}, {4, 3, 24, 1, 36, 0, 0}, {4, 3, 2, 1, 40, 0, 0}, {4, 3, 6, 1, 40, 0, 0},
+    {4, 3, 10, 1, 40, 0, 0}, {4, 3, 14, 1, 40, 0, 0}, {4, 3, 18, 1, 40, 0, 0}, {4, 3, 22, 1, 40, 0, 0},
+    {4, 3, 26, 1, 40, 0, 0}, {4, 3, 30, 1, 40, 0, 0}, {4, 3, 12, 1, 39, 0, 0}, {4, 3, 28, 1, 39, 0, 0},
+    {5, 0, 0, 2, 79, 0, 0}, {5, 0, 2, 2, 83, 0, 0}, {5, 0, 4, 2, 86, 0, 0}, {5, 0, 6, 1, 83, 0, 0},
+    {5, 0, 7, 1, 79, 0, 0}, {5, 0, 8, 4, 81, 0, 0}, {5, 0, 12, 4, 78, 0, 0}, {5, 0, 16, 2, 76, 0, 0},
+    {5, 0, 18, 2, 79, 0, 0}, {5, 0, 20, 2, 83, 0, 0}, {5, 0, 22, 2, 81, 0, 0}, {5, 0, 24, 6, 79, 0, 0},
+    {5, 0, 30, 2, 74, 0, 0}, {5, 1, 2, 1, 67, 71, 74}, {5, 1, 6, 1, 67, 71, 74}, {5, 1, 10, 1, 66, 69, 74},
+    {5, 1, 14, 1, 66, 69, 74}, {5, 1, 18, 1, 64, 67, 71}, {5, 1, 22, 1, 64, 67, 71}, {5, 1, 26, 1, 66, 69, 74},
+    {5, 1, 30, 1, 66, 69, 74}, {5, 2, 0, 4, 43, 0, 0}, {5, 2, 4, 4, 43, 0, 0}, {5, 2, 8, 4, 38, 0, 0},
+    {5, 2, 12, 4, 38, 0, 0}, {5, 2, 16, 4, 40, 0, 0}, {5, 2, 20, 4, 40, 0, 0}, {5, 2, 24, 4, 38, 0, 0},
+    {5, 2, 28, 4, 38, 0, 0}, {5, 3, 0, 1, 36, 47, 0}, {5, 3, 2, 1, 40, 0, 0}, {5, 3, 4, 1, 38, 0, 0},
+    {5, 3, 6, 1, 40, 0, 0}, {5, 3, 8, 1, 36, 0, 0}, {5, 3, 10, 1, 40, 0, 0}, {5, 3, 12, 1, 38, 0, 0},
+    {5, 3, 14, 1, 40, 0, 0}, {5, 3, 16, 1, 36, 0, 0}, {5, 3, 18, 1, 40, 0, 0}, {5, 3, 20, 1, 38, 0, 0},
+    {5, 3, 22, 1, 40, 0, 0}, {5, 3, 24, 1, 36, 0, 0}, {5, 3, 26, 1, 40, 0, 0}, {5, 3, 28, 1, 38, 0, 0},
+    {5, 3, 30, 1, 40, 0, 0}, {6, 1, 0, 1, 69, 0, 0}, {6, 1, 3, 1, 76, 0, 0}, {6, 1, 6, 1, 72, 0, 0},
+    {6, 1, 8, 1, 81, 0, 0}, {6, 1, 11, 1, 76, 0, 0}, {6, 1, 14, 1, 72, 0, 0}, {6, 1, 16, 1, 65, 0, 0},
+    {6, 1, 19, 1, 72, 0, 0}, {6, 1, 22, 1, 69, 0, 0}, {6, 1, 24, 1, 77, 0, 0}, {6, 1, 27, 1, 72, 0, 0},
+    {6, 1, 30, 1, 69, 0, 0}, {6, 0, 0, 6, 76, 0, 0}, {6, 0, 6, 2, 74, 0, 0}, {6, 0, 8, 6, 72, 0, 0},
+    {6, 0, 14, 2, 71, 0, 0}, {6, 0, 16, 6, 69, 0, 0}, {6, 0, 22, 2, 71, 0, 0}, {6, 0, 24, 4, 72, 0, 0},
+    {6, 0, 28, 4, 74, 0, 0}, {6, 2, 0, 4, 45, 0, 0}, {6, 2, 4, 2, 52, 0, 0}, {6, 2, 6, 2, 45, 0, 0},
+    {6, 2, 8, 4, 45, 0, 0}, {6, 2, 12, 2, 52, 0, 0}, {6, 2, 14, 2, 43, 0, 0}, {6, 2, 16, 4, 41, 0, 0},
+    {6, 2, 20, 2, 48, 0, 0}, {6, 2, 22, 2, 41, 0, 0}, {6, 2, 24, 4, 43, 0, 0}, {6, 2, 28, 2, 50, 0, 0},
+    {6, 2, 30, 2, 40, 0, 0}, {6, 3, 0, 1, 36, 0, 0}, {6, 3, 2, 1, 40, 0, 0}, {6, 3, 4, 1, 40, 0, 0},
+    {6, 3, 6, 1, 40, 0, 0}, {6, 3, 8, 1, 38, 0, 0}, {6, 3, 10, 1, 36, 0, 0}, {6, 3, 12, 1, 40, 0, 0},
+    {6, 3, 14, 1, 40, 0, 0}, {6, 3, 16, 1, 36, 0, 0}, {6, 3, 18, 1, 40, 0, 0}, {6, 3, 20, 1, 40, 0, 0},
+    {6, 3, 22, 1, 40, 0, 0}, {6, 3, 24, 1, 38, 0, 0}, {6, 3, 26, 1, 36, 0, 0}, {6, 3, 28, 1, 40, 0, 0},
+    {6, 3, 30, 1, 40, 0, 0}, {7, 0, 0, 3, 74, 0, 0}, {7, 0, 3, 1, 75, 0, 0}, {7, 0, 4, 4, 78, 0, 0},
+    {7, 0, 8, 2, 79, 0, 0}, {7, 0, 10, 2, 78, 0, 0}, {7, 0, 12, 4, 75, 0, 0}, {7, 0, 16, 2, 74, 0, 0},
+    {7, 0, 18, 2, 75, 0, 0}, {7, 0, 20, 2, 78, 0, 0}, {7, 0, 22, 2, 81, 0, 0}, {7, 0, 24, 2, 79, 0, 0},
+    {7, 0, 26, 2, 78, 0, 0}, {7, 0, 28, 2, 75, 0, 0}, {7, 0, 30, 2, 74, 0, 0}, {7, 1, 0, 2, 62, 66, 69},
+    {7, 1, 6, 2, 62, 66, 69}, {7, 1, 12, 4, 63, 67, 70}, {7, 1, 16, 2, 62, 66, 69}, {7, 1, 22, 2, 62, 66, 69},
+    {7, 1, 28, 4, 60, 64, 67}, {7, 2, 0, 2, 38, 0, 0}, {7, 2, 3, 1, 38, 0, 0}, {7, 2, 4, 2, 50, 0, 0},
+    {7, 2, 6, 2, 38, 0, 0}, {7, 2, 8, 2, 39, 0, 0}, {7, 2, 10, 2, 38, 0, 0}, {7, 2, 12, 2, 50, 0, 0},
+    {7, 2, 14, 2, 38, 0, 0}, {7, 2, 16, 2, 38, 0, 0}, {7, 2, 19, 1, 38, 0, 0}, {7, 2, 20, 2, 50, 0, 0},
+    {7, 2, 22, 2, 38, 0, 0}, {7, 2, 24, 2, 39, 0, 0}, {7, 2, 26, 2, 38, 0, 0}, {7, 2, 28, 2, 50, 0, 0},
+    {7, 2, 30, 2, 36, 0, 0}, {7, 3, 0, 1, 36, 0, 0}, {7, 3, 2, 1, 40, 0, 0}, {7, 3, 4, 1, 40, 0, 0},
+    {7, 3, 6, 1, 36, 0, 0}, {7, 3, 8, 1, 39, 0, 0}, {7, 3, 10, 1, 36, 0, 0}, {7, 3, 12, 1, 40, 0, 0},
+    {7, 3, 14, 1, 43, 0, 0}, {7, 3, 15, 1, 44, 0, 0}, {7, 3, 16, 1, 36, 0, 0}, {7, 3, 18, 1, 40, 0, 0},
+    {7, 3, 20, 1, 40, 0, 0}, {7, 3, 22, 1, 36, 0, 0}, {7, 3, 24, 1, 39, 0, 0}, {7, 3, 26, 1, 36, 0, 0},
+    {7, 3, 28, 1, 40, 0, 0}, {7, 3, 30, 1, 44, 0, 0}, {7, 3, 31, 1, 45, 0, 0},
 };
-static void load_game(const game_t *g)          /* g 0: the tune above */
+static void load_factory(void)
 {
-    uint32_t i;
-    start_run();
-    if (g) { G = *g; S = *g; }
-    else for (i = 0; i < sizeof DEMO / sizeof DEMO[0]; i++) {
+    uint32_t i, w, h, c;
+    for (w = 0; w < NW; w++) {
+        for (h = 0; h < NH; h++) for (c = 0; c < COLS; c++) { zap_cell(&G.w[w].c[h][c]); zap_cell(&S.w[w].c[h][c]); }
+        for (h = 0; h < NH; h++) G.ws[w].suit[h] = WD[w].suit0[h];
+        G.ws[w].speed = WD[w].speed; G.ws[w].echo = WD[w].echo; G.ws[w].width = WD[w].width; G.ws[w].glide = WD[w].glide;
+        S.ws[w] = G.ws[w];
+    }
+    for (i = 0; i < sizeof DEMO / sizeof DEMO[0]; i++) {
         const uint8_t *d = DEMO[i];
-        cell_t q = {{d[4], d[5], d[6], 0}, d[3], 2, {0, 0}};
+        cell_t q = {{d[4], d[5], d[6], 0}, d[3], 2, 0, 0};
+        if (empty(&q)) continue;
         G.w[d[0]].c[d[1]][d[2]] = q;
         S.w[d[0]].c[d[1]][d[2]] = q;
     }
-    col = 31;
-    step_cnt = 0x7FFFFFFFu;
 }
 
+/* ------------------------------------------------------------------------------------------------ the game */
 static uint32_t near_note(uint32_t h, uint32_t n)       /* the nearest other note the level already uses */
 {
     uint32_t mask = 0, k, c, i, d;
@@ -615,26 +757,14 @@ static void bite(uint32_t h, uint32_t c)
     } else {
         zap_cell(q);
         combo = 0;
-        energy = clampf(energy - 0.3f, 0.0f, 3.99f);
         sfx(FX_EAT);
     }
 }
 static void bugs_step(void)
 {
-    uint32_t i, k, total = count_cells(&G.w[world]);
-    float p = (float)P.danger * 0.01f;
-    p = p * p * 0.28f;
+    uint32_t i, j, total = count_cells(&G.w[world]);
+    float p = 0.035f;
     if (idle > 128u) p *= 1.0f + (float)(idle - 128u) * 0.04f;
-    if (swarm) {
-        swarm++;
-        for (k = 0; k < 2u && total; k++) {     /* two blocks a step go, the lowest music last */
-            uint32_t h = rnd() % NH, c = rnd() & 31u, j;
-            for (j = 0; j < NH * COLS && empty(&G.w[world].c[h][c]); j++) { c = (c + 1u) & 31u; if (!c) h = (h + 1u) % NH; }
-            G.w[world].c[h][c].hp = G.w[world].c[h][c].hp > 1u && swarm < 24u ? 2u : 1u;
-            bite(h, c);
-        }
-        p = 1.0f;
-    }
     if (star) p = 0.0f;
     for (i = 0; i < NBUG; i++) {
         bug_t *b = &bug[i];
@@ -644,18 +774,18 @@ static void bugs_step(void)
         if (empty(q)) { b->on = 0; continue; }
         if (star) { b->st = 2; b->t = 12; *q = S.w[world].c[b->hero][b->c]; score += 100u; continue; }
         if (b->st == 0u) {
-            float d = (float)b->c - b->x, v = swarm ? 1.2f : 0.35f;
-            if (d > v) b->x += v;
-            else if (d < -v) b->x -= v;
-            else { b->x = (float)b->c; b->st = 1; b->t = 8; }
+            float d = (float)b->c - b->x;
+            if (d > 0.3f) b->x += 0.3f;
+            else if (d < -0.3f) b->x -= 0.3f;
+            else { b->x = (float)b->c; b->st = 1; b->t = 12; }
         } else if (--b->t <= 0) {
-            b->t = 12;
+            b->t = 16;
             bite(b->hero, b->c);
         }
     }
-    if ((total >= 6u || swarm) && total && rndf() < p)
+    if (total >= 6u && rndf() < p)
         for (i = 0; i < NBUG; i++) if (!bug[i].on) {
-            uint32_t h = rnd() % NH, c = rnd() & 31u, j;
+            uint32_t h = rnd() % NH, c = rnd() & 31u;
             for (j = 0; j < NH * COLS && empty(&G.w[world].c[h][c]); j++) { c = (c + 1u) & 31u; if (!c) h = (h + 1u) % NH; }
             for (j = 0; j < NBUG; j++) if (bug[j].on && bug[j].hero == h && bug[j].c == c) break;
             if (j < NBUG) break;
@@ -664,69 +794,45 @@ static void bugs_step(void)
             bug[i].on = 1;
             break;
         }
-    if (!total && count_cells(&S.w[world]) >= 4u && (swarm || idle > 24u)) {
+    if (!total && count_cells(&S.w[world]) >= 4u && idle > 24u) {
         state = ST_CONT;
-        st_t = 0; cc_col = -1; star = 0; swarm = 0;
+        st_t = 0; cc_col = -1; star = 0;
         clear_bugs();
         all_off();
     }
 }
-static uint32_t gl_off, gl_left;
 static void play_col(void)
 {
     uint32_t h, c = (uint32_t)col;
     const world_t *w = &G.w[world];
-    if (P.glitch > 4u) {                        /* a badly seated cartridge reads the wrong place for a moment */
-        float g = (float)P.glitch * 0.01f;
-        if (gl_left) gl_left--;
-        else {
-            gl_off = 0;
-            if (rndf() < g * g * 0.5f) { gl_off = 1u + rnd() % (P.glitch > 50u ? 8u : 3u); gl_left = 1u + (rnd() & 3u); }
-        }
-        c = (c - gl_off) & 31u;
-    } else gl_off = 0;
     for (h = 0; h < NH; h++) {
         const cell_t *q = &w->c[h][c];
-        uint32_t k, cc = c;
+        uint32_t k;
         voice_t *v = &V[h];
-        if (v->on && v->gate > 0 && --v->gate == 0) { v->on = 0; v->rel = 0; }
-        if (dir < 0 && empty(q)) {              /* backwards a long block begins at its far end */
-            for (k = 1; k < MAXLEN; k++) { q = &w->c[h][(c - k) & 31u]; if (!empty(q)) break; }
-            if (k == MAXLEN || q->len != k + 1u) continue;
-            cc = (c - k) & 31u;
-        } else if (dir < 0 && q->len > 1u) continue;
+        float lv = q->lvl ? (float)q->lvl * (1.0f / 15.0f) : 1.0f;
+        if (v->on && v->gate > 0 && --v->gate == 0) v->on = 0;
+        if (empty(q)) continue;
         if (skip_c[h] == (uint32_t)col) { skip_c[h] = 99; continue; }
         if (h == P.hero && nheld && h != H_BOT) continue;       /* you come first */
         if (h == H_BOT) {
-            for (k = 0; k < 4u; k++) if (q->n[k]) drum(q->n[k] % 12u, G.suit[H_BOT], 0.85f);
+            for (k = 0; k < 4u; k++) if (q->n[k]) drum(q->n[k] % 12u, 0.85f * lv);
         } else {
             uint8_t n[4];
             for (k = 0; k < 4u; k++) n[k] = (uint8_t)turned(h, q->n[k]);
-            v->suit = G.suit[h];
-            trig(h, n, (int32_t)q->len, 0);
+            trig(h, n, (int32_t)q->len, 0, lv);
         }
-        hit_c[h] = (uint8_t)cc; hit_t[h]++;
+        hit_c[h] = (uint8_t)c; hit_t[h]++;
     }
     if (skip_c[P.hero] == (uint32_t)col) skip_c[P.hero] = 99;
-    if (!(col & 3) && !count_hero(w, H_BOT) && V[H_A].cnt + V[H_B].cnt + V[H_MOLE].cnt + nheld == 0u)
-        drum(4, 3, (col & 15) ? 0.30f : 0.55f);     /* the hero's footsteps keep the beat till the robot does */
-    else if (!(col & 3) && !count_hero(w, H_BOT)) drum(4, 3, 0.30f);
+    if (rec_on && !(col & 3) && !count_hero(w, H_BOT)) drum(4, (col & 15) ? 0.30f : 0.55f);   /* the beat, to record to */
 }
 static void on_step(void)
 {
-    col += dir;
-    if (col > 31 || col < 0) {
-        col &= 31;
-        energy = clampf(energy - (idle > 32u ? 0.25f : 0.06f), 0.0f, 3.99f);
-    }
+    col++;
+    if (col > 31) col = 0;
     steps++;
     idle++;
-    if (col == (dir > 0 ? 0 : 31) && want_world != world) {
-        world = want_world;
-        clear_bugs();
-        rc.on = 0;
-        if (flip) set_flip();
-    }
+    if (col == 0 && want_world != world) go_world(want_world);
     if (star) star--;
     if (rc.on && nheld && rc.h != H_BOT && (int32_t)(steps - rc.t) >= (int32_t)rc.len && rc.len < MAXLEN) {
         rc.len = steps - rc.t + 1u;             /* held: the block grows into a platform */
@@ -734,12 +840,12 @@ static void on_step(void)
         rec_write();
     }
     play_col();
-    bugs_step();
+    if (P.game) bugs_step();
 }
 /* CONTINUE?: what the level was, at half speed, sinking, on the triangle alone */
 static void cont_tick(void)
 {
-    uint32_t sec = st_t / 60u, every = 1800u / (P.speed ? P.speed : 140u), h, best = 0, bn = 0;
+    uint32_t sec = st_t / 60u, every = 1800u / (G.ws[world].speed ? G.ws[world].speed : 120u), h, best = 0, bn = 0;
     if (st_t % 60u == 0u) sfx(FX_COUNT);
     if (st_t % (every ? every : 12u) == 0u) {
         const cell_t *q;
@@ -750,16 +856,13 @@ static void cont_tick(void)
             uint8_t n[4] = {0, 0, 0, 0};
             int32_t x = (int32_t)q->n[0] - (best == H_MOLE ? 0 : 12) - (int32_t)sec / 2;
             n[0] = (uint8_t)(x < 24 ? 24 : x);
-            V[H_MOLE].suit = 0;
-            trig(H_MOLE, n, -1, 0);
+            trig(H_MOLE, n, -1, 0, 1.0f);
         }
     }
     if (V[H_MOLE].age > every * 2u) V[H_MOLE].on = 0;
     if (++st_t >= 600u) {
         state = ST_OVER;
         st_t = 0;
-        last = S;
-        have_last = 1;
         if (score > P.hi) P.hi = score;
     }
 }
@@ -771,18 +874,18 @@ static void over_tick(void)
     for (i = 0; i < sizeof OVER_N / 3u; i++) {
         if (t == st_t) {
             uint8_t a[4] = {OVER_N[i][1], 0, 0, 0}, b[4] = {OVER_N[i][2], 0, 0, 0};
-            V[H_A].suit = 1; V[H_MOLE].suit = 0;
-            trig(H_A, a, -1, 0);
-            if (b[0]) trig(H_MOLE, b, -1, 0);
+            trig(H_A, a, -1, 0, 1.0f);
+            if (b[0]) trig(H_MOLE, b, -1, 0, 1.0f);
         }
         t += OVER_N[i][0];
     }
     if (st_t == t) all_off();
-    if (++st_t > 480u) state = ST_TITLE;
+    if (++st_t > 300u) { score = 0; combo = 0; stop_loop(); }      /* the song was never lost */
 }
 
 /* ------------------------------------------------------------------------------------------------ events */
-enum { EV_ON, EV_OFF, EV_PLAY, EV_STAR, EV_SWARM, EV_FLIP, EV_TURN, EV_BOMB, EV_MEND, EV_HERO, EV_ALLOFF, EV_PED, EV_SUIT };
+enum { EV_ON, EV_OFF, EV_DRUM, EV_PLAY, EV_REC, EV_STAR, EV_GAME, EV_FLIP, EV_CLEAR, EV_UNDO, EV_HERO, EV_ALLOFF,
+       EV_PED, EV_SUIT, EV_WORLD, EV_START, EV_CONT, EV_STOP };
 static struct { uint8_t t, a, b; } evq[128];
 static volatile uint32_t ev_w, ev_r;
 static void push(uint32_t t, uint32_t a, uint32_t b)
@@ -798,49 +901,77 @@ static void events(void)
     while (ev_r != ev_w) {
         uint32_t t = evq[ev_r & 127u].t, a = evq[ev_r & 127u].a, b = evq[ev_r & 127u].b, c;
         ev_r++;
+        if (t != EV_ALLOFF && t != EV_PED && t != EV_OFF) wake();
         switch (t) {
         case EV_ON: note_on(a, b); break;
         case EV_OFF: note_off(a); break;
+        case EV_DRUM:
+            drum(a % 12u, 0.45f + (float)b * 0.0045f);
+            hit_c[H_BOT] = 255; hit_t[H_BOT]++;
+            if (state == ST_RUN && rec_on) bot_add(36u + a % 12u, b);
+            break;
         case EV_ALLOFF: all_off(); break;
         case EV_PED:
             ped = a;
             if (!ped) for (c = nheld; c-- > 0u;) if (!held[c].down) note_gone(c);
             break;
         case EV_PLAY:
-            if (state == ST_RUN) { state = ST_PAUSE; all_off(); fx_note = 72; sfx(FX_PAUSE); }
-            else if (state == ST_PAUSE) { state = ST_RUN; idle = 0; }
-            else if (state == ST_CONT) { mend(); state = ST_RUN; idle = 0; col = dir > 0 ? 31 : 0; step_cnt = 0x7FFFFFFFu; }
-            else {
-                if (state == ST_OVER) all_off();
-                load_game(have_last ? &last : 0);
-            }
+            if (state == ST_RUN) stop_loop();
+            else if (state == ST_CONT || state == ST_OVER) { mend(); score = 0; combo = 0; all_off(); start_loop(); }
+            else start_loop();
             break;
+        case EV_REC:
+            rec_on = !rec_on;
+            rc.on = 0;
+            if (rec_on) { keep_undo(); if (state != ST_RUN) start_loop(); }
+            break;
+        case EV_START: start_loop(); col = 31; clk_cnt = 5; clk_steps = 0; break;
+        case EV_CONT: if (state == ST_STOP) state = ST_RUN; break;
+        case EV_STOP: if (state == ST_RUN) stop_loop(); break;
         case EV_STAR:
             if (state != ST_RUN) break;
             star = star ? 0u : 128u;
-            if (star) { energy = energy < 3.0f ? 3.0f : energy; fx_note = 72; sfx(FX_STAR); }
+            if (star) { fx_note = 72; sfx(FX_STAR); }
             break;
-        case EV_SWARM: if (state == ST_RUN && count_cells(&G.w[world])) { swarm = swarm ? 0u : 1u; star = 0; } break;
+        case EV_GAME:
+            P.game = !P.game;
+            if (!P.game) { clear_bugs(); G.w[world] = S.w[world]; }
+            score = 0; combo = 0;
+            break;
         case EV_FLIP:
             if (nheld) rc.on = 0;
             set_flip();
             flip = !flip;
             sfx(FX_FLIP);
             break;
-        case EV_TURN: rc.on = 0; dir = -dir; col = (col + dir) & 31; for (c = 0; c < NH; c++) skip_c[c] = 99; break;
-        case EV_BOMB:
-            if (state == ST_RUN || state == ST_PAUSE)
-                for (c = 0; c < COLS; c++) { zap_cell(&G.w[world].c[P.hero][c]); zap_cell(&S.w[world].c[P.hero][c]); }
+        case EV_CLEAR:                          /* a: 0 this hero's track, 1 the whole world */
+            keep_undo();
+            for (c = 0; c < COLS; c++) {
+                uint32_t h;
+                for (h = 0; h < NH; h++) if (a || h == P.hero) { zap_cell(&G.w[world].c[h][c]); zap_cell(&S.w[world].c[h][c]); }
+            }
             rc.on = 0;
-            drum(11, 2, 1.0f); drum(1, 2, 1.0f);
+            clear_bugs();
             break;
-        case EV_MEND: if (state == ST_RUN || state == ST_PAUSE) { mend(); fx_note = 72; sfx(FX_STOMP); } break;
+        case EV_UNDO:
+            if (undo_ok && undo_world == world) {
+                world_t x = S.w[world];
+                S.w[world] = undo_w; undo_w = x;
+                G.w[world] = S.w[world];
+                rc.on = 0;
+                clear_bugs();
+            }
+            break;
         case EV_HERO:
             nheld = 0; rc.on = 0;
-            if (V[P.hero].live) { V[P.hero].on = 0; V[P.hero].rel = 0; V[P.hero].live = 0; }
+            if (V[P.hero].live) { V[P.hero].on = 0; V[P.hero].live = 0; }
             P.hero = (uint8_t)a;
             break;
-        case EV_SUIT: G.suit[P.hero] = S.suit[P.hero] = (uint8_t)a; V[P.hero].suit = (uint8_t)a; break;
+        case EV_SUIT: G.ws[world].suit[P.hero] = S.ws[world].suit[P.hero] = (uint8_t)a; break;
+        case EV_WORLD:
+            want_world = a;
+            if (state != ST_RUN && state != ST_CONT) go_world(a);
+            break;
         default: break;
         }
     }
@@ -852,6 +983,7 @@ static void tick(void)
 {
     uint32_t h, i;
     tick_n++;
+    if (state == ST_TITLE && ++title_t > 210u) state = ST_STOP;
     if (state == ST_CONT) cont_tick();
     else if (state == ST_OVER) over_tick();
     for (h = 0; h < 3u; h++) voice_tick(h);
@@ -866,11 +998,13 @@ static void tick(void)
 }
 static void block(int32_t *out, uint32_t n)
 {
-    uint32_t i, h;
-    float r = 1.0f / (float)n, ra[2], rb[2], d1[2], d2[2], rm, dm, rk, dk, dn, vol = chvol * 11500.0f;
+    uint32_t i, h, k;
+    float r = 1.0f / (float)n, ra[2][4], rb[2][4], d1[2], d2[2], rm, dm, rk, dk, dn, vol = chvol * 11500.0f;
     if (state == ST_RUN) {
-        float len = SR * 15.0f / (float)P.speed;
+        float len = SR * 15.0f / (float)(G.ws[world].speed ? G.ws[world].speed : 120u);
+        float sw = (float)WD[world].swing * 0.0033f;
         if (star) len *= 0.5f;
+        len *= (col & 1) ? 1.0f - sw : 1.0f + sw;      /* the swing: the off sixteenths late */
         if (ext_clk && blk_n - clk_blk > 700u) ext_clk = 0;
         if (ext_clk) {
             while (clk_steps) { clk_steps--; on_step(); step_cnt = 0; if (star) { on_step(); } }
@@ -888,38 +1022,47 @@ static void block(int32_t *out, uint32_t n)
     }
     if (++tick_blk >= TICK_BLKS) { tick_blk = 0; tick(); }
     for (h = 0; h < 2u; h++) {
-        ra[h] = V[h].inc > 1e-6f ? 1.0f / V[h].inc : 0.0f;
-        rb[h] = V[h].ainc > 1e-6f ? 1.0f / V[h].ainc : 0.0f;
+        for (k = 0; k < V[h].oc; k++) ra[h][k] = V[h].inc[k] > 1e-6f ? 1.0f / V[h].inc[k] : 0.0f;
+        for (k = 0; k < V[h].acnt; k++) rb[h][k] = V[h].ainc[k] > 1e-6f ? 1.0f / V[h].ainc[k] : 0.0f;
         d1[h] = (V[h].vol - V[h].amp) * r;
         d2[h] = (V[h].avol - V[h].aamp) * r;
     }
-    rm = V[H_MOLE].inc > 1e-6f ? 1.0f / V[H_MOLE].inc : 0.0f;
+    rm = V[H_MOLE].inc[0] > 1e-6f ? 1.0f / V[H_MOLE].inc[0] : 0.0f;
     dm = (V[H_MOLE].vol - V[H_MOLE].amp) * r;
     kd.inc += 0.055f * (kd.f1 - kd.inc);
     rk = kd.inc > 1e-6f ? 1.0f / kd.inc : 0.0f;
     dk = (kd.vol - kd.amp) * r;
     dn = (nz.vol - nz.amp) * r;
     for (i = 0; i < n; i++) {
-        float a = 0.0f, b = 0.0f, m = 0.0f, L, R, y;
-        if (V[0].amp > 0.0f || d1[0] > 0.0f) { V[0].amp += d1[0]; a = 0.36f * V[0].amp * pulse(&V[0].ph, V[0].inc, ra[0], V[0].duty); }
-        if (V[0].aamp > 0.0f || d2[0] > 0.0f) { V[0].aamp += d2[0]; b = 0.24f * V[0].aamp * pulse(&V[0].aph, V[0].ainc, rb[0], V[0].aduty); }
-        if (V[1].amp > 0.0f || d1[1] > 0.0f) { V[1].amp += d1[1]; b += 0.25f * V[1].amp * pulse(&V[1].ph, V[1].inc, ra[1], V[1].duty); }
-        if (V[1].aamp > 0.0f || d2[1] > 0.0f) { V[1].aamp += d2[1]; a += 0.20f * V[1].aamp * pulse(&V[1].aph, V[1].ainc, rb[1], V[1].aduty); }
-        if (V[2].amp > 0.0f || dm > 0.0f) { V[2].amp += dm; m = 0.50f * V[2].amp * stepped(mole_tab, &V[2].ph, V[2].inc, rm); }
+        float a = 0.0f, b = 0.0f, m = 0.0f, L, R, y, s;
+        for (h = 0; h < 2u; h++) {
+            voice_t *v = &V[h];
+            if (v->amp > 0.0f || d1[h] > 0.0f) {
+                v->amp += d1[h];
+                for (s = 0.0f, k = 0; k < v->oc; k++) s += pulse(&v->ph[k], v->inc[k], ra[h][k], v->duty);
+                if (h) b += 0.30f * v->amp * s; else a += 0.36f * v->amp * s;
+            }
+            if (v->aamp > 0.0f || d2[h] > 0.0f) {
+                v->aamp += d2[h];
+                for (s = 0.0f, k = 0; k < v->acnt; k++) s += pulse(&v->aph[k], v->ainc[k], rb[h][k], v->aduty);
+                if (h) a += 0.22f * v->aamp * s; else b += 0.24f * v->aamp * s;
+            }
+        }
+        if (V[2].amp > 0.0f || dm > 0.0f) { V[2].amp += dm; m = 0.50f * V[2].amp * stepped(mole_tab, &V[2].ph[0], V[2].inc[0], rm); }
         if (kd.amp > 0.0f || dk > 0.0f) { kd.amp += dk; m += 0.62f * kd.amp * stepped(tri_tab, &kd.ph, kd.inc, rk); }
         if (nz.amp > 0.0f || dn > 0.0f) {       /* the noise: a 15-bit register, its bits averaged over the sample */
-            float ph = nz.ph + nz.rate, s = (nz.lfsr & 1u) ? 1.0f : -1.0f, c = 1.0f;
+            float ph = nz.ph + nz.rate, q = (nz.lfsr & 1u) ? 1.0f : -1.0f, c = 1.0f;
             while (ph >= 1.0f) {
                 uint32_t f = (nz.lfsr ^ (nz.lfsr >> (nz.shrt ? 6 : 1))) & 1u;
                 nz.lfsr = (nz.lfsr >> 1) | (f << 14);
                 ph -= 1.0f;
-                s += (nz.lfsr & 1u) ? 1.0f : -1.0f;
+                q += (nz.lfsr & 1u) ? 1.0f : -1.0f;
                 c += 1.0f;
             }
             nz.ph = ph;
             nz.amp += dn;
-            if (c > 1.0f) s /= c;
-            m += 0.30f * nz.amp * s;
+            if (c > 1.0f) q /= c;
+            m += 0.30f * nz.amp * q;
         }
         L = m + a + 0.45f * b;
         R = m + b + 0.45f * a;
@@ -946,12 +1089,57 @@ static void render(int32_t *out, uint32_t n)
 
 #include "screen.h"
 
+/* ------------------------------------------------------------------------------------------------ the cartridge */
+static uint32_t pack_bank(void)                 /* the song as blocks, only those there are: its length in bytes */
+{
+    uint32_t w, h, c, n = 0;
+    bank.magic = BANK_MAGIC;
+    for (w = 0; w < NW; w++) bank.ws[w] = G.ws[w];
+    for (w = 0; w < NW; w++) for (h = 0; h < NH; h++) for (c = 0; c < COLS; c++) {
+        const cell_t *q = &S.w[w].c[h][c];
+        uint8_t *r;
+        if (empty(q) || n >= NREC) continue;
+        r = bank.r[n++];
+        r[0] = (uint8_t)(w << 2 | h); r[1] = (uint8_t)c;
+        r[2] = (uint8_t)(((q->len ? q->len - 1u : 0u) & 15u) << 4 | (q->lvl & 15u));
+        r[3] = q->n[0]; r[4] = q->n[1]; r[5] = q->n[2]; r[6] = q->n[3];
+    }
+    bank.n = (uint16_t)n; bank.pad = 0;
+    return (uint32_t)((const uint8_t *)bank.r[n] - (const uint8_t *)&bank);
+}
+static void unpack_bank(void)                   /* and back, each field inside its ranges */
+{
+    uint32_t i, w, h, c, k;
+    for (w = 0; w < NW; w++) {
+        for (h = 0; h < NH; h++) for (c = 0; c < COLS; c++) { zap_cell(&G.w[w].c[h][c]); zap_cell(&S.w[w].c[h][c]); }
+        G.ws[w] = bank.ws[w];
+        for (h = 0; h < NH; h++) G.ws[w].suit[h] &= 3u;
+        if (G.ws[w].speed < 60u || G.ws[w].speed > 220u) G.ws[w].speed = WD[w].speed;
+        if (G.ws[w].echo > 100u) G.ws[w].echo = WD[w].echo;
+        if (G.ws[w].width > 100u) G.ws[w].width = 50;
+        if (G.ws[w].glide > 100u) G.ws[w].glide = 0;
+        S.ws[w] = G.ws[w];
+    }
+    for (i = 0; i < bank.n && i < NREC; i++) {
+        const uint8_t *r = bank.r[i];
+        cell_t q;
+        w = r[0] >> 2; h = r[0] & 3u; c = r[1];
+        if (w >= NW || c >= COLS) continue;
+        for (k = 0; k < 4u; k++) q.n[k] = r[3 + k] >= 12u && r[3 + k] <= 120u ? r[3 + k] : 0u;
+        q.len = (uint8_t)((r[2] >> 4) + 1u); q.hp = 2; q.lvl = r[2] & 15u; q.pad = 0;
+        if (h == H_BOT) q.len = 1;
+        if (empty(&q)) continue;
+        G.w[w].c[h][c] = q;
+        S.w[w].c[h][c] = q;
+    }
+}
+
 /* ------------------------------------------------------------------------------------------------ the controls */
 static void knob(uint8_t *v, int32_t arg, int32_t lo, int32_t hi)
 {
     int32_t x = (int32_t)*v + arg;
     *v = (uint8_t)(x < lo ? lo : x > hi ? hi : x);
-    touched();
+    S.ws[world] = G.ws[world];
 }
 static uint32_t base(void) { return 29u + 12u * P.oct; }
 static void key_up(uint32_t k)
@@ -959,6 +1147,7 @@ static void key_up(uint32_t k)
     if (k < 27u && key_held[k] != HB_NO_NOTE) { push(EV_OFF, key_held[k], 0); key_held[k] = HB_NO_NOTE; }
 }
 static void key_play(uint32_t note, uint32_t vel) { push(vel ? EV_ON : EV_OFF, note, vel); }
+static uint32_t t_edit;
 static void ui(uint32_t ev, int32_t arg)
 {
     uint32_t id = HB_EV_ID(ev);
@@ -974,25 +1163,32 @@ static void ui(uint32_t ev, int32_t arg)
     case HB_EV_KEY_UP: hb_key_note(H, base() + id, id, 0); key_up(id); return;
     case HB_EV_BTN_DOWN:
         switch (id) {
-        case HB_BTN_PLAY: push(EV_PLAY, 0, 0); return;
-        case HB_BTN_REC: rec_on = !rec_on; if (!rec_on) rc.on = 0; say(rec_on ? "BUILD: ON" : "BUILD: OFF, JUST PLAY"); return;
+        case HB_BTN_PLAY: push(EV_PLAY, 0, 0); say(state == ST_RUN ? "STOP" : "PLAY"); return;
+        case HB_BTN_REC: push(EV_REC, 0, 0); say(rec_on ? "RECORDED. FX UNDOES IT" : "REC: PLAY, IT STAYS"); return;
+        case HB_BTN_ARP: P.arp = !P.arp; touched(); say(P.arp ? "ARPEGGIO" : "CHORDS"); return;
         case HB_BTN_SEL: push(EV_FLIP, 0, 0); say(flip ? "RIGHT WAY UP" : "UPSIDE DOWN!"); return;
-        case HB_BTN_ARP: push(EV_TURN, 0, 0); say(dir > 0 ? "BACKWARDS!" : "FORWARDS"); return;
-        case HB_BTN_GLO: push(EV_STAR, 0, 0); if (state == ST_RUN) say("STAR!"); return;
-        case HB_BTN_SEQ: push(EV_SWARM, 0, 0); if (state == ST_RUN) say("SWARM! PLAY TO STOP IT"); return;
-        case HB_BTN_EDIT: push(EV_BOMB, 0, 0); say("BOOM! THIS HERO'S GONE"); return;
-        case HB_BTN_FX: push(EV_MEND, 0, 0); say("ALL MENDED"); return;
-        case HB_BTN_SAVE:
-            bank.magic = BANK_MAGIC;
-            bank.g = state == ST_TITLE && have_last ? last : S;
-            if (H->bank_save(&bank, sizeof bank) == 0) { last = bank.g; have_last = 1; say("SAVED IN THE CARTRIDGE"); }
+        case HB_BTN_GLO: push(EV_STAR, 0, 0); say(state == ST_RUN ? "STAR!" : "STAR: PRESS PLAY FIRST"); return;
+        case HB_BTN_SEQ: push(EV_GAME, 0, 0); touched(); say(P.game ? "GAME OFF: JUST MUSIC" : "GAME ON: SQUASH THE BUGS"); return;
+        case HB_BTN_EDIT: {
+            uint32_t now = H->ms(), all = now - t_edit < 1500u;
+            push(EV_CLEAR, all, 0);
+            t_edit = all ? 0u : now;
+            say(all ? "WORLD CLEARED. FX: UNDO" : "TRACK CLEARED. AGAIN: ALL");
             return;
+        }
+        case HB_BTN_FX: push(EV_UNDO, 0, 0); say(undo_ok && undo_world == world ? "UNDO. AGAIN: REDO" : "NOTHING TO UNDO"); return;
+        case HB_BTN_SAVE: {
+            uint32_t n = pack_bank();
+            if (H->bank_save(&bank, n) == 0) say("SAVED IN THE CARTRIDGE");
+            return;
+        }
         case HB_BTN_OCT_DOWN: if (P.oct > 0u) P.oct--; touched(); return;
         case HB_BTN_OCT_UP: if (P.oct < 4u) P.oct++; touched(); return;
         default: return;
         }
     case HB_EV_ENC: {
         int32_t d = arg > 0 ? 1 : -1;
+        wset_t *ws = &G.ws[world];
         switch (id) {
         case HB_ENC_SELECT: {
             int32_t h = (int32_t)P.hero + d;
@@ -1003,21 +1199,24 @@ static void ui(uint32_t ev, int32_t arg)
             return;
         }
         case HB_ENC_ALGORITHM: {
-            int32_t s = (int32_t)G.suit[P.hero] + d;
+            int32_t s = (int32_t)ws->suit[P.hero] + d;
             push(EV_SUIT, (uint32_t)(s < 0 ? 0 : s > 3 ? 3 : s), 0);
             say_hero = 1; t_say = H->ms();
             return;
         }
         case HB_ENC_PRESETS: {
             int32_t w = (int32_t)want_world + d;
-            want_world = (uint32_t)(w < 0 ? 0 : w > 3 ? 3 : w);
-            say(want_world != world && state == ST_RUN ? "WARP ON THE NEXT LAP" : "WORLD");
+            w = w < 0 ? 0 : w >= (int32_t)NW ? (int32_t)NW - 1 : w;
+            push(EV_WORLD, (uint32_t)w, 0);
+            P.world = (uint8_t)w;
+            touched();
+            say(state == ST_RUN && (uint32_t)w != world ? "WARP AT THE END OF THE LAP" : WD[w].nm);
             return;
         }
-        case HB_ENC_KNOB1: knob(&P.grav, arg, 0, 100); return;
-        case HB_ENC_KNOB2: knob(&P.danger, arg, 0, 100); return;
-        case HB_ENC_KNOB3: knob(&P.speed, arg, 60, 220); return;
-        case HB_ENC_KNOB4: knob(&P.glitch, arg, 0, 100); return;
+        case HB_ENC_KNOB1: knob(&ws->width, arg, 0, 100); return;
+        case HB_ENC_KNOB2: knob(&ws->echo, arg, 0, 100); return;
+        case HB_ENC_KNOB3: knob(&ws->glide, arg, 0, 100); return;
+        case HB_ENC_KNOB4: knob(&ws->speed, arg, 60, 220); return;
         default: return;
         }
     }
@@ -1027,10 +1226,13 @@ static void ui(uint32_t ev, int32_t arg)
 static void midi(uint32_t st, uint32_t d1, uint32_t d2)
 {
     switch (st & 0xF0u) {
-    case 0x90: push(d2 ? EV_ON : EV_OFF, d1 & 127u, d2); break;
-    case 0x80: push(EV_OFF, d1 & 127u, 0); break;
+    case 0x90:
+        if ((st & 15u) == 9u) { if (d2) push(EV_DRUM, d1 & 127u, d2); }
+        else push(d2 ? EV_ON : EV_OFF, d1 & 127u, d2);
+        break;
+    case 0x80: if ((st & 15u) != 9u) push(EV_OFF, d1 & 127u, 0); break;
     case 0xE0: bend = (float)((int32_t)(d1 | d2 << 7) - 8192) * (2.0f / 8192.0f); break;
-    case 0xC0: if (d1 < NW) want_world = d1; break;
+    case 0xC0: if (d1 < NW) { push(EV_WORLD, d1, 0); P.world = (uint8_t)d1; } break;
     case 0xB0:
         switch (d1) {
         case 1: modw = (float)d2 * (1.0f / 127.0f); break;
@@ -1045,60 +1247,41 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
             ext_clk = 1; clk_blk = blk_n;
             if (state == ST_RUN && ++clk_cnt >= 6u) { clk_cnt = 0; clk_steps++; }
         } else if (st == 0xFAu) {               /* step 0 on the first clock after Start */
-            if (state == ST_TITLE || state == ST_OVER) load_game(have_last ? &last : 0);
-            else state = ST_RUN;
-            col = dir > 0 ? 31 : 0; clk_cnt = 5; clk_steps = 0; ext_clk = 1; clk_blk = blk_n; idle = 0;
-        } else if (st == 0xFBu) { if (state == ST_PAUSE) state = ST_RUN; }
-        else if (st == 0xFCu) { if (state == ST_RUN) { state = ST_PAUSE; push(EV_ALLOFF, 0, 0); } }
+            push(EV_START, 0, 0);
+            ext_clk = 1; clk_blk = blk_n;
+        } else if (st == 0xFBu) push(EV_CONT, 0, 0);
+        else if (st == 0xFCu) push(EV_STOP, 0, 0);
         break;
     default: break;
     }
 }
-static void note(uint32_t ch, uint32_t key, uint32_t vel) { push(vel ? EV_ON : EV_OFF, key & 127u, vel); }
+static void note(uint32_t ch, uint32_t key, uint32_t vel) { midi((vel ? 0x90u : 0x80u) | (ch & 15u), key & 127u, vel); }
 static void cc(uint32_t ch, uint32_t num, uint32_t val) { midi(0xB0u | ch, num, val); }
 
-/* a game read from flash, back inside its ranges */
-static void game_fix(game_t *g)
-{
-    uint32_t w, h, c, i;
-    for (h = 0; h < NH; h++) g->suit[h] &= 3u;
-    for (w = 0; w < NW; w++) for (h = 0; h < NH; h++) for (c = 0; c < COLS; c++) {
-        cell_t *q = &g->w[w].c[h][c];
-        for (i = 0; i < 4u; i++) if (q->n[i] && (q->n[i] < 12u || q->n[i] > 120u)) q->n[i] = 0;
-        if (empty(q)) zap_cell(q);
-        else { if (q->len < 1u || q->len > MAXLEN) q->len = 1; q->hp = 2; }
-    }
-}
 static int init(const hb_host_t *h)
 {
     uint32_t i;
-    static const uint8_t SUIT0[NH] = {0, 1, 0, 0};
     H = h;
     hb_play_entry(H, key_play);
     build_tab(tri_tab, 0);
     build_tab(saw_tab, 1);
     for (i = 0; i < 27u; i++) key_held[i] = HB_NO_NOTE;
-    for (i = 0; i < NH; i++) { G.suit[i] = S.suit[i] = SUIT0[i]; skip_c[i] = 99; }
+    for (i = 0; i < NH; i++) skip_c[i] = 99;
     if (H->load(&set, sizeof set) || set.magic != SET_MAGIC) {
         set.magic = SET_MAGIC;
-        P.grav = 50; P.danger = 30; P.speed = 138; P.glitch = 0; P.hero = 0; P.oct = 2; P.hi = 0;
+        P.hero = 0; P.oct = 2; P.arp = 0; P.game = 0; P.world = 0; P.hi = 0;
     }
-    if (P.grav > 100u) P.grav = 50;
-    if (P.danger > 100u) P.danger = 30;
-    if (P.speed < 60u || P.speed > 220u) P.speed = 138;
-    if (P.glitch > 100u) P.glitch = 0;
     if (P.hero >= NH) P.hero = 0;
     if (P.oct > 4u) P.oct = 2;
+    P.arp &= 1u; P.game &= 1u;
+    if (P.world >= NW) P.world = 0;
     if (P.hi > 999999u) P.hi = 0;
-    if (H->bank_load(&bank, sizeof bank) == 0 && bank.magic == BANK_MAGIC) {
-        game_fix(&bank.g);
-        last = bank.g;
-        have_last = 1;
-        for (i = 0; i < NH; i++) G.suit[i] = S.suit[i] = last.suit[i];
-    }
+    load_factory();
+    if (H->bank_load(&bank, sizeof bank) == 0 && bank.magic == BANK_MAGIC) unpack_bank();
+    world = want_world = P.world;
     rs ^= H->rand() | 1u;
     if (!rs) rs = 1985u;
-    state = ST_TITLE;
+    state = ST_TITLE; title_t = 0;
     need_full = 1;
     if (HB_HOST_HAS(H, sound_name)) H->sound_name("CONTINUE?");
     H->log("continue: ready");

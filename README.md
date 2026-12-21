@@ -258,9 +258,10 @@ a band, the room's air and a tape; SCL plays each room's event (see `instruments
 walkers (a bass, plucked strings, FM bells, a pad) play loops that change slowly by themselves over the key or chord
 you hold; GROWTH, MUTATION, SEASON and WIND steer them, the same seed always grows the same garden, and the screen is
 the landscape they cross (see `instruments/walkoflife/README.md`).
-**CONTINUE?** is a chiptune game played with the keys, where your song is the level: every note leaves a block the hero
-lands on next lap, four heroes are the four channels of an old console, bugs eat the blocks, and silence brings a
-countdown that any key turns into the whole song at once (see `instruments/continue/README.md`).
+**CONTINUE?** is a chiptune instrument: the four channels of an old games console (two pulses, a 4-bit bass, noise
+drums), played live with chords or arpeggios, looped and recorded over two bars, in eight worlds that each bring their
+own sounds, tempo, echo and a song; every note is a block the heroes run over, and a game of bugs is there when you
+want it (see `instruments/continue/README.md`).
 `tools/build_instrument.sh NAME` compiles one (it needs JieLi's
 toolchain, `vendor/fm1-dock/tools/get_toolchain.sh`, and Docker on a Mac); `tools/build_carts.py` puts every
 instrument with an `instrument.json` at the top of the library.

@@ -110,7 +110,11 @@ static const wcol_t WC[NW] = {
     {C3(92, 148, 252), C3(148, 196, 252), C3(96, 168, 196), C3(64, 168, 88), C3(96, 216, 64), C3(168, 92, 40), C3(136, 68, 28)},
     {C3(20, 16, 44), C3(36, 28, 72), C3(52, 40, 96), C3(72, 56, 124), C3(96, 220, 200), C3(48, 52, 100), C3(36, 36, 76)},
     {C3(60, 20, 48), C3(128, 44, 56), C3(84, 28, 56), C3(52, 20, 44), C3(188, 180, 180), C3(108, 100, 112), C3(80, 72, 88)},
-    {C3(4, 4, 16), C3(12, 8, 40), C3(44, 36, 84), C3(80, 60, 128), C3(228, 224, 240), C3(132, 128, 160), C3(100, 96, 132)}};
+    {C3(4, 4, 16), C3(12, 8, 40), C3(44, 36, 84), C3(80, 60, 128), C3(228, 224, 240), C3(132, 128, 160), C3(100, 96, 132)},
+    {C3(16, 56, 116), C3(24, 80, 144), C3(20, 100, 112), C3(44, 140, 116), C3(236, 208, 140), C3(196, 160, 96), C3(168, 132, 76)},
+    {C3(112, 176, 252), C3(160, 208, 252), C3(224, 236, 252), C3(252, 252, 252), C3(252, 252, 252), C3(200, 224, 252), C3(172, 204, 244)},
+    {C3(168, 212, 240), C3(204, 230, 248), C3(112, 152, 196), C3(232, 244, 252), C3(252, 252, 252), C3(148, 196, 228), C3(116, 168, 212)},
+    {C3(252, 160, 64), C3(252, 200, 108), C3(212, 128, 56), C3(232, 172, 92), C3(248, 216, 140), C3(220, 172, 100), C3(196, 144, 76)}};
 static uint32_t scroll;
 static uint32_t v_col, v_flip, v_world, v_state;
 static float v_x;
@@ -140,7 +144,11 @@ static void ground_rows(void)                   /* the sky, what is far, the gro
             case 1: hf[x] = (uint8_t)(GY - 10 - tri8(a, 46, 30)); hn[x] = (uint8_t)(GY - tri8(b, 30, 14)); break;
             case 2: hf[x] = (uint8_t)(GY - ((a / 24u) % 3u == 0u ? 62 : (a / 24u) % 3u == 1u ? 40 : 30) + ((a / 6u) & 1u ? 0 : 5));
                     hn[x] = (uint8_t)(GY - 12 - ((b / 8u) & 1u ? 6 : 0)); break;
-            default: hf[x] = (uint8_t)(GY - 6 - tri8(a + 11u, 90, 16)); hn[x] = (uint8_t)(GY - tri8(b, 52, 10)); break;
+            case 3: hf[x] = (uint8_t)(GY - 6 - tri8(a + 11u, 90, 16)); hn[x] = (uint8_t)(GY - tri8(b, 52, 10)); break;
+            case 4: hf[x] = (uint8_t)(GY - 8 - tri8(a, 18, 44) * ((a / 18u) % 3u == 0u ? 1 : 0)); hn[x] = (uint8_t)(GY - 2 - tri8(b, 24, 10)); break;
+            case 5: hf[x] = (uint8_t)(GY - 30 - tri8(a, 60, 18)); hn[x] = (uint8_t)(GY - 8 - tri8(b, 40, 12)); break;
+            case 6: hf[x] = (uint8_t)(GY - 10 - tri8(a, 56, 64)); hn[x] = (uint8_t)(GY - 2 - tri8(b + 20u, 90, 16)); break;
+            default: hf[x] = (uint8_t)(GY - 4 - (a % 150u < 96u ? tri8(a % 150u, 96, 60) : 0)); hn[x] = (uint8_t)(GY - tri8(b, 84, 10)); break;
             }
         }
     }
@@ -190,7 +198,29 @@ static void ground_rows(void)                   /* the sky, what is far, the gro
             box(cx - 24, cy, 48, 2, C3(252, 216, 148));
         }
     }
-    if (v_world == 0) {                         /* two clouds */
+    if (v_world == 4) {                         /* bubbles, going up */
+        uint32_t k;
+        for (k = 0; k < 14u; k++) {
+            int32_t bx = (int32_t)((k * 53u + 240u - scroll / 5u % 240u) % 240u), by = PF0 + 120 - (int32_t)((frame * 2u + k * 37u) % 118u);
+            box(bx + (int32_t)((frame / 4u + k) & 1u), by, 2, 2, C3(188, 232, 252));
+        }
+    }
+    if (v_world == 6) {                         /* snow */
+        uint32_t k;
+        for (k = 0; k < 24u; k++) {
+            int32_t fx = (int32_t)((k * 71u + 240u - scroll / 3u % 240u + (frame / 6u + k) % 3u) % 240u), fy = PF0 + (int32_t)((frame + k * 29u) % 126u);
+            px(fx, fy, K_WHITE);
+        }
+    }
+    if (v_world == 7) {                         /* the sun */
+        int32_t cx = 46, cy = PF0 + 34, yy;
+        for (yy = -12; yy <= 12; yy++) {
+            int32_t q = 0;
+            while (q * q + yy * yy < 150) q++;
+            box(cx - q, cy + yy, q * 2, 1, (yy & 3) == 3 && yy > 0 ? C3(252, 200, 108) : C3(252, 236, 140));
+        }
+    }
+    if (v_world == 0 || v_world == 5) {         /* clouds */
         uint32_t k;
         for (k = 0; k < 3u; k++) {
             int32_t cx = (int32_t)((k * 97u + 300u - scroll / 6u % 300u) % 300u) - 30, cy = PF0 + 12 + (int32_t)(k * 17u % 40u);
@@ -234,7 +264,7 @@ static void brick(int32_t x, int32_t y, int32_t w, uint32_t h, uint32_t pc, uint
     box(x + 1, y + 1, w - 3 > 3 ? 3 : w - 3, 1, li);
     if (hp < 2u) { box(x + 2, y + 1, 1, 3, K_BLACK); box(x + 3, y + 3, 1, 3, K_BLACK); px(x + 4, y + 5, K_BLACK); }
 }
-static float jump_w(void) { return 3.2f - (float)((int32_t)P.grav - 50) * 0.036f; }   /* light: long arcs; heavy: short */
+static float jump_w(void) { return 3.2f; }
 static float hero_lift(uint32_t h, float x)     /* how high a hero is: the arcs to the blocks before and after it */
 {
     float best = 0.0f, w = jump_w();
@@ -246,7 +276,7 @@ static float hero_lift(uint32_t h, float x)     /* how high a hero is: the arcs 
         if (empty(q)) continue;
         for (i = 0; i < 4u; i++) if (q->n[i] && turned(h, q->n[i]) > n) n = turned(h, q->n[i]);
         top = (float)(GY - block_y(h, n));
-        d = dir > 0 ? (float)c - x : x - (float)(c + q->len - 1u);
+        d = (float)c - x;
         while (d < -16.0f) d += 32.0f;
         while (d > 16.0f) d -= 32.0f;
         if (d > w) continue;
@@ -288,8 +318,8 @@ static void level_strip(uint32_t fade)
     for (h = NH; h-- > 0u;) {
         int32_t x = hero_x[h], y = hero_y[h];
         uint32_t a = (uint32_t)((int32_t)(v_x * 2.0f)) & 1u;
-        if (h == H_MOLE) { for (i = 1; i < 5u; i++) box(x + 3 - (int32_t)i * 7 * dir, y + 4 + (int32_t)(i & 1u), 4, 4, C3(40, 24, 20)); }
-        sprite(x, y, h, v_state == ST_RUN ? a : 0u, dir < 0, star != 0u);
+        if (h == H_MOLE) { for (i = 1; i < 5u; i++) box(x + 3 - (int32_t)i * 7, y + 4 + (int32_t)(i & 1u), 4, 4, C3(40, 24, 20)); }
+        sprite(x, y, h, v_state == ST_RUN ? a : 0u, 0, star != 0u);
         if (h == P.hero && (frame & 8u || v_state != ST_RUN)) {
             box(x + 4, y - 7, 5, 2, K_WHITE); box(x + 5, y - 5, 3, 1, K_WHITE); px(x + 6, y - 4, K_WHITE);
         }
@@ -316,19 +346,6 @@ static void level_strip(uint32_t fade)
             if (ch != '.') px(x + k, y + j, ch == 'K' ? C3(20, 28, 12) : ch == 'R' ? C3(252, 40, 60) : C3(140, 232, 60));
         }
     }
-    if (P.glitch > 4u && gl_off) {              /* the cartridge slips: rows shift and tiles turn to letters */
-        uint32_t r = (frame * 73u + (uint32_t)s_y0 * 31u) & 255u;
-        if (r < 40u + P.glitch) {
-            int32_t sh = (int32_t)(r & 31u) + 4, j, x;
-            for (j = 4; j < 12; j++) for (x = 0; x + sh < 240; x++) strip[j * 240 + x] = strip[j * 240 + x + sh];
-            for (i = 0; i < 6u; i++) {
-                uint32_t q = (r * (i + 3u) * 97u + frame) >> 1;
-                const uint8_t *f = FONT[q % 59u];
-                int32_t a, b, tx = (int32_t)(q * 13u % 232u);
-                for (a = 0; a < 5; a++) for (b = 0; b < 7; b++) strip[(b + 4) * 240 + tx + a] = f[a] >> b & 1 ? HM[q & 3u] : K_BLACK;
-            }
-        }
-    }
     if (fade) {                                 /* the lights go down */
         uint32_t k;
         for (k = 0; k < 240u * SROWS; k++) {
@@ -340,38 +357,44 @@ static void level_strip(uint32_t fade)
 
 /* ------------------------------------------------------------------------------------------------ the rest of it */
 static const char *const HERO_N[NH] = {"KNIGHT", "CAT", "MOLE", "ROBOT"};
-static const char *const SUIT_N[NH][4] = {{"LEAD", "COIN", "GHOST", "LASER"}, {"LEAD", "COIN", "GHOST", "LASER"},
-                                          {"DIGGER", "HOPPER", "DRUMMER", "POCKET"}, {"CLASSIC", "METAL", "HUGE", "TINY"}};
-static void hud(void)                           /* the top 24 rows */
+static void wname(char *b, uint32_t w) { b[0] = (char)('1' + w / 4u); b[1] = '-'; b[2] = (char)('1' + w % 4u); b[3] = 0; }
+static void hud(void)                           /* the top 24 rows: the world, the tempo, the loop */
 {
     char b[12];
-    uint32_t e = (uint32_t)(energy * 8.0f), i, now = v_state;
-    static const char *const LV[4] = {"SMALL", "BIG", "ECHO", "MAX"};
-    txt(8, 3, 1, "SCORE", HM[0]);
-    num(b, score % 1000000u, 6); txt(8, 13, 1, b, K_WHITE);
-    txt(72, 3, 1, "HI", HM[0]);
-    num(b, P.hi > score ? P.hi : score, 6); txt(72, 13, 1, b, K_WHITE);
-    txt(136, 3, 1, "WORLD", HM[0]);
-    b[0] = '1'; b[1] = '-'; b[2] = (char)('1' + (now == ST_TITLE ? want_world : world)); b[3] = 0;
-    if (want_world != world && now == ST_RUN) { b[3] = '>'; b[4] = (char)('1' + want_world); b[5] = 0; }
-    txt(136, 13, 1, b, K_WHITE);
-    txt(184, 3, 1, LV[e / 8u > 3u ? 3u : e / 8u], star ? HM[frame & 3u] : C3(252, 216, 60));
-    for (i = 0; i < 4u; i++) {
-        uint32_t f = e >= (i + 1u) * 8u ? 8u : e > i * 8u ? e - i * 8u : 0u;
-        box(184 + (int32_t)i * 12, 13, 10, 7, C3(72, 72, 88));
-        box(185 + (int32_t)i * 12, 14, (int32_t)f, 5, i == 0u ? C3(140, 232, 60) : i == 1u ? C3(252, 216, 60) : i == 2u ? C3(252, 140, 40) : HM[0]);
+    uint32_t i, now = v_state, w = now == ST_RUN ? world : want_world;
+    wname(b, w);
+    txt(8, 3, 1, b, K_WHITE);
+    txt(32, 3, 1, WD[w].nm, C3(252, 216, 60));
+    if (want_world != world && now == ST_RUN) { wname(b, want_world); txt(80, 3, 1, ">", K_WHITE); txt(88, 3, 1, b, K_WHITE); }
+    num(b, G.ws[w].speed, 3); txt(122, 3, 1, b, K_WHITE); txt(142, 3, 1, "BPM", C3(148, 148, 168));
+    if (now == ST_RUN && rec_on) { if (frame & 8u) box(190, 3, 7, 7, HM[0]); txt(200, 3, 1, "REC", HM[0]); }
+    else if (now == ST_RUN) txt(196, 3, 1, "PLAY", C3(140, 232, 60));
+    else txt(196, 3, 1, "STOP", C3(148, 148, 168));
+    if (P.game) {
+        txt(8, 13, 1, "SCORE", HM[0]);
+        num(b, score % 1000000u, 6); txt(42, 13, 1, b, K_WHITE);
+        txt(86, 13, 1, "HI", HM[0]);
+        num(b, P.hi > score ? P.hi : score, 6); txt(100, 13, 1, b, K_WHITE);
+    } else for (i = 0; i < 8u; i++) {           /* the eight beats of the loop */
+        uint32_t on = (now == ST_RUN || now == ST_CONT) && v_col / 4u == i;
+        box(8 + (int32_t)i * 13, 14, 11, 6, on ? (rec_on ? HM[0] : C3(140, 232, 60)) : (i & 3u) ? C3(48, 48, 64) : C3(80, 80, 104));
     }
+    if (P.arp) txt(150, 13, 1, "ARP", C3(252, 216, 60));
+    if (v_flip) txt(172, 13, 1, "FLIP", C3(60, 188, 252));
+    if (star) txt(200, 13, 1, "STAR", HM[frame & 3u]);
+    else if (P.game) txt(200, 13, 1, "GAME", C3(140, 232, 60));
 }
 static void foot(void)                          /* the bottom 40: what was just done, or the heroes; the four knobs */
 {
-    static const char *const KN[4] = {"GRAVITY", "DANGER", "SPEED", "GLITCH"};
+    static const char *const KN[4] = {"WIDTH", "ECHO", "GLIDE", "TEMPO"};
+    const wset_t *ws = &G.ws[world];
     uint32_t i, talk = H->ms() - t_say < 1800u && (say_s[0] || say_hero);
-    uint32_t v[4] = {P.grav, P.danger, (P.speed - 60u) * 100u / 160u, P.glitch};
+    uint32_t v[4] = {ws->width, ws->echo, ws->glide, (ws->speed - 60u) * 100u / 160u};
     box(0, 200, 240, 1, C3(72, 72, 88));
     if (talk && !say_hero) txt(-1, 206, 1, say_s, C3(252, 216, 60));
     else for (i = 0; i < NH; i++) {
         uint32_t on = i == P.hero;
-        const char *s = on ? SUIT_N[i][G.suit[i] & 3u] : HERO_N[i];
+        const char *s = on ? suit_name(i) : HERO_N[i];
         int32_t x = 4 + (int32_t)i * 59;
         if (on) box(x, 203, 56, 13, HD[i]);
         txt(x + 4, 206, 1, s, on ? K_WHITE : HM[i]);
@@ -384,7 +407,7 @@ static void foot(void)                          /* the bottom 40: what was just 
             int32_t z = (int32_t)v[0] / 2;
             if (z < 25) box(x + 4 + z, 231, 25 - z, 3, HM[1]); else box(x + 29, 231, z - 25, 3, HM[0]);
             box(x + 29, 230, 1, 5, K_WHITE);
-        } else box(x + 4, 231, (int32_t)v[i] / 2, 3, i == 1u ? C3(140, 232, 60) : i == 2u ? C3(252, 216, 60) : C3(216, 96, 232));
+        } else box(x + 4, 231, (int32_t)v[i] / 2, 3, i == 1u ? C3(140, 232, 60) : i == 2u ? C3(216, 96, 232) : C3(252, 216, 60));
     }
 }
 static void title_strip(void)
@@ -401,9 +424,10 @@ static void title_strip(void)
         txt(x + 3, y + 3, 4, c, HD[0]);
         txt(x, y, 4, c, i == 8 ? C3(252, 216, 60) : C3(252, 108, 72));
     }
-    txt(-1, 96, 1, "YOUR SONG IS THE LEVEL", C3(148, 196, 252));
-    if (frame % 24u < 16u) txt(-1, 124, 1, "PRESS ANY KEY", K_WHITE);
-    txt(-1, 140, 1, have_last ? "PLAY: YOUR LAST GAME" : "PLAY: HEAR A LEVEL", C3(148, 148, 168));
+    txt(-1, 96, 1, "A CHIPTUNE INSTRUMENT", C3(148, 196, 252));
+    if (frame % 24u < 16u) txt(-1, 120, 1, "PLAY THE KEYS", K_WHITE);
+    txt(-1, 136, 1, "PLAY: THE LOOP   REC: RECORD", C3(148, 148, 168));
+    txt(-1, 148, 1, "PRESETS: EIGHT WORLDS", C3(148, 148, 168));
     box(0, 180, 240, 3, WC[0].top);
     box(0, 183, 240, 17, WC[0].earth);
     for (k = 0; k < NH; k++) {
@@ -433,7 +457,8 @@ static void screen_begin(uint32_t full)         /* what this picture shows, take
     v_world = world;
     v_col = (uint32_t)col & 31u;
     v_flip = flip;
-    v_x = (float)v_col + (dir > 0 ? sf : 1.0f - sf);
+    if (v_state != ST_RUN && v_state != ST_CONT) v_col = 0;
+    v_x = v_state == ST_RUN ? (float)v_col + sf : (float)v_col;
     if (v_state == ST_RUN) scroll += star ? 4u : 2u;
     for (h = 0; h < NH; h++) {
         static uint32_t seen[NH];
@@ -448,14 +473,14 @@ static void screen_begin(uint32_t full)         /* what this picture shows, take
         }
         if (h == P.hero && nheld && h != H_BOT) lift_t[h] = 0.0f;
         else lift_t[h] += 0.30f;
-        hero_x[h] = CX(0) + (int32_t)(v_x * 7.0f) - 3 - (h == H_B ? 9 * dir : h == H_BOT ? -7 * dir : 0);
+        hero_x[h] = CX(0) + (int32_t)(v_x * 7.0f) - 3 - (h == H_B ? 9 : h == H_BOT ? -7 : 0);
         if (h == H_MOLE) {
             float y = V[h].on && V[h].cnt ? (float)block_y(h, V[h].n[0]) - 2.0f : 150.0f;
             mole_y += 0.45f * (y - mole_y);
             hero_y[h] = PF0 + (int32_t)mole_y;
             continue;
         }
-        l = v_state == ST_RUN || v_state == ST_PAUSE ? hero_lift(h, h == H_B ? v_x - 1.3f * (float)dir : v_x) : 0.0f;
+        l = v_state == ST_RUN || v_state == ST_STOP ? hero_lift(h, h == H_B ? v_x - 1.3f : v_x) : 0.0f;
         if (h == H_BOT) l *= 0.6f;
         hero_y[h] = PF0 + GY - 12 - (int32_t)l;
     }
@@ -481,7 +506,6 @@ static void screen_some(uint32_t n)             /* the next n strips: the keys a
             }
             if (s_y0 < PF0) hud();
             if (s_y0 + SROWS > 200) foot();
-            if (v_state == ST_PAUSE) { box(72, 92, 96, 30, K_BLACK); box(74, 94, 92, 26, K_WHITE); box(76, 96, 88, 22, K_BLACK); txt(-1, 100, 2, "PAUSE", K_WHITE); }
             if (v_state == ST_CONT) {
                 char c[2];
                 uint32_t n = 9u - st_t / 60u;
@@ -497,7 +521,7 @@ static void screen_some(uint32_t n)             /* the next n strips: the keys a
                 num(b, score % 1000000u, 6);
                 txt(-1, 126, 2, b, K_WHITE);
                 if (score && score >= P.hi) txt(-1, 150, 1, "NEW HIGH SCORE", HM[frame >> 2 & 3u]);
-                txt(-1, 176, 1, "PLAY BRINGS THE SONG BACK", C3(148, 148, 168));
+                txt(-1, 176, 1, "YOUR SONG IS SAFE", C3(148, 148, 168));
             }
         }
         for (i = 0; i < 120u * SROWS; i++) hs = (hs ^ w[i]) * 16777619u;
@@ -513,12 +537,12 @@ static void leds(void)
 {
     uint32_t i, k, bad = 0, now = 0, h = P.hero;
     for (i = 0; i < 14u; i++) {
-        uint32_t on = (i == HB_BTN_PLAY && state == ST_RUN) || (i == HB_BTN_REC && rec_on) || (i == HB_BTN_SEL && flip) ||
-                      (i == HB_BTN_ARP && dir < 0) || (i == HB_BTN_GLO && star) || (i == HB_BTN_SEQ && swarm);
+        uint32_t on = (i == HB_BTN_PLAY && state == ST_RUN) || (i == HB_BTN_REC && rec_on && (frame & 4u)) || (i == HB_BTN_SEL && flip) ||
+                      (i == HB_BTN_ARP && P.arp) || (i == HB_BTN_GLO && star) || (i == HB_BTN_SEQ && P.game);
         if (i == HB_BTN_HOME || i == HB_BTN_ENV || i == HB_BTN_LFO) continue;
         led1(i, i, on ? 1u : 2u);
     }
-    if (state == ST_RUN)
+    if (state == ST_RUN && P.game)
         for (i = 0; i < NBUG; i++) if (bug[i].on && bug[i].st < 2u) {
             const cell_t *q = &S.w[world].c[bug[i].hero][bug[i].c];
             for (k = 0; k < 4u; k++) if (q->n[k]) bad |= 1u << (turned(bug[i].hero, q->n[k]) % 12u);
