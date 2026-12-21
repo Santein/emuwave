@@ -428,6 +428,34 @@
    "module": "NASTRO"
   },
   {
+   "id": "organs",
+   "title": "Organs Implant",
+   "by": "Emuwave",
+   "kind": "keys",
+   "description": "Ten organs, each transplanted into an organ of the body: a tonewheel in the heart, a cathedral in the lungs, a harmonium in the diaphragm, a calliope in the stomach.",
+   "more": "HEART (a tonewheel organ with its click, percussion and turning speaker), LARYNX (the bright Italian combo of \"Walk of Life\"), LUNGS (cathedral pipes, their chiff and the wind), DIAPHRAGM (a harmonium pumped by feet), EAR (a chapel's stopped flutes), EYE (a theatre organ and its tremulant), NOSE (a nasal garage combo), STOMACH (a steam calliope, out of tune), GUTS (a seventies home organ with its rhythm box) and BRAIN (a string machine). Eight stops from 16' to 1', 0 to 8 like drawbars; chiff or key click, percussion, vibrato, the speaker slow and fast (SEL), ensemble, drive, a room up to a cathedral; the swell pedal on ALGORITHM; SELECT transplants a sound into another organ. Each organ is an anatomical plate that lives on the screen: the heart beats with the speaker, the lungs breathe as you hold, the eye blinks, the stomach steams, the brain sparks.",
+   "voices": "10 voices, each eight stops of its organ's pipe or wheel; a rhythm box (kick, snare, hat, clave)",
+   "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the ten). Edits are kept by themselves.",
+   "tags": [
+    "poly",
+    "vintage",
+    "rhythm",
+    "drums"
+   ],
+   "accent": "#e0463c",
+   "version": "1",
+   "original": "",
+   "license": "GPL-3.0-only",
+   "package": "firmware/fm1-dock-1.1.2.fwsc",
+   "script": "carts/organs.txt",
+   "builtin": false,
+   "own": true,
+   "shot": "shots/screen_organs.png",
+   "effects": true,
+   "flash": "carts/organs.flash",
+   "module": "ORGANS IMPLANT"
+  },
+  {
    "id": "pazziate",
    "title": "Pazziate Pazzi\u00e0 Pazziatat\u00e0",
    "by": "Emuwave",

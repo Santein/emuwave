@@ -74,7 +74,7 @@ the FM-1 is in the bag.
 | **Stock** | FM-1 Stock V15, M-VAVE's DX7-style FM synth, as the FM-1 ships (it listens on MIDI channel 2; Emuwave moves your keys there) |
 | **Analog** | COSMIQUE, CARPENTERIAN, ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
 | **Digital** | CONTINUE?, FM-1 SID, GATOR, FM6, ARTIHIVE, VECTOR37 (with its wavetable pack), ESQ-1 |
-| **Keys** | A DAMN FINE CUP OF SYNTHS, PAZZIATE PAZZIÀ PAZZIATATÀ, HOLLY JOLLY XMAS, TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
+| **Keys** | ORGANS IMPLANT, A DAMN FINE CUP OF SYNTHS, PAZZIATE PAZZIÀ PAZZIATATÀ, HOLLY JOLLY XMAS, TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
 | **Ambient** | WALK OF LIFE, AMB-1, FoMni, MONK-1, DUB-1, Niagara Drift |
 | **Utility** | SINE |
 
@@ -207,6 +207,7 @@ FM-1 with fm1-dock without Emuwave:
 [PAZZIATE PAZZIÀ PAZZIATATÀ](https://github.com/Santein/fm1-pazziate) ·
 [A DAMN FINE CUP OF SYNTHS](https://github.com/Santein/fm1-damnfine) ·
 [WALK OF LIFE](https://github.com/Santein/fm1-walkoflife) ·
+[ORGANS IMPLANT](https://github.com/Santein/fm1-organs) ·
 [CONTINUE?](https://github.com/Santein/fm1-continue).
 `tools/push_instruments.sh` pushes a change made here to them (`RELEASE=1` also releases a new version).
 
@@ -258,6 +259,10 @@ a band, the room's air and a tape; SCL plays each room's event (see `instruments
 walkers (a bass, plucked strings, FM bells, a pad) play loops that change slowly by themselves over the key or chord
 you hold; GROWTH, MUTATION, SEASON and WIND steer them, the same seed always grows the same garden, and the screen is
 the landscape they cross (see `instruments/walkoflife/README.md`).
+**ORGANS IMPLANT** is ten organs, each transplanted into an organ of the body: a tonewheel with its turning speaker in
+the HEART, the Italian combo of "Walk of Life" in the LARYNX, cathedral pipes in the LUNGS, a harmonium in the
+DIAPHRAGM, a calliope in the STOMACH, a home organ and its rhythm box in the GUTS, a string machine in the BRAIN; eight
+stops like drawbars, and each organ an anatomical plate that lives on the screen (see `instruments/organs/README.md`).
 **CONTINUE?** is a chiptune instrument: the four channels of an old games console (two pulses, a 4-bit bass, noise
 drums), played live with chords or arpeggios, looped and recorded over two bars, in eight worlds that each bring their
 own sounds, tempo, echo and a song; every note is a block the heroes run over, and a game of bugs is there when you
