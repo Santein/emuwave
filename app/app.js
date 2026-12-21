@@ -131,8 +131,15 @@ const KEYBTN = { z: 0, x: 1, " ": 12, "shift ": 13, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6
 const ENC_KEYS = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowDown: [1, -1], ArrowUp: [1, 1], ",": [2, -1], ".": [2, 1] };
 const heldKeys = new Map();
 const DOMENICA_KEYS = "qwertasdfgzxc\nyuiophjklvbnm";              // Domenica Sportiva: two players, 13 keys each
+// Ibiscus: 1-4 the chord's type, 5-8 what is added to it (as on its panel), 9 the page, 0 KEY mode, Space the loop
+const IBISCUS_KEYS = { 1: 4, 2: 5, 3: 6, 4: 7, 5: 10, 6: 11, 7: 12, 8: 13, 9: 2, 0: 3, " ": 8, "shift ": 9 };
+const SHIFTED = { "!": 1, "@": 2, "#": 3, $: 4, "%": 5, "^": 6, "&": 7, "*": 8 };
 const keyId = (key, shift) => {
   const k = key.toLowerCase();
+  if (current.id === "ibiscus") {
+    const id = IBISCUS_KEYS[k === " " && shift ? "shift " : SHIFTED[k] ?? k];
+    if (id !== undefined) return id;
+  }
   if (current.id === "domenica") {
     const i = k === "enter" ? 13 : k.length === 1 ? DOMENICA_KEYS.indexOf(k) : -1;
     if (i >= 0) return 14 + i;
@@ -150,7 +157,7 @@ addEventListener("keydown", (e) => {
   if (ENC_KEYS[e.key]) {
     e.preventDefault();
     const [index, clicks] = ENC_KEYS[e.key];
-    if (["voltsquad", "pendolo", "domenica"].includes(current.id)) turnEnc([0, 1, 6][index], clicks);
+    if (["voltsquad", "pendolo", "domenica", "ibiscus"].includes(current.id)) turnEnc([0, 1, 6][index], clicks);
     else turnPanel(index, clicks);
     return;
   }
@@ -415,13 +422,18 @@ function showAbout() {
   if (current.midiChannel) p("meta", `<b>MIDI</b> listens on channel ${current.midiChannel}: your MPK's keys are moved there automatically (KEYS CH: Auto).`);
   a.append(img, txt);
 }
+const KEY_HELP = $("keyhelp").innerHTML;
+const IBISCUS_HELP = `Hold a chord button and press a key: <b>1 2 3 4</b> DIM MIN MAJ SUS · <b>5 6 7 8</b> add 6, m7, maj7, 9 ·
+  <b>A W S E D F T G Y H U J K O L P</b> play · <b>↑ ↓</b> voicing · <b>← →</b> bass voicing · <b>, .</b> sound · <b>9</b> knob page ·
+  <b>0</b> KEY mode · <b>Z</b> loop (hold: undo) · <b>Space</b> loop play / stop · <b>X</b> beat (hold: drums) · <b>Shift+Space</b> save`;
+const showHelp = () => { $("keyhelp").innerHTML = current?.id === "ibiscus" ? IBISCUS_HELP : KEY_HELP; };
 function select(e) {
   current = e;
   store("emuwave.cart", e.id);
-  renderCards(); showAbout();
+  renderCards(); showAbout(); renderMpk(); showHelp();
   if (node) boot(e);
 }
-renderCards(); showAbout();
+renderCards(); showAbout(); showHelp();
 
 // ------------------------------------------------------------------ the MPK Mini
 // Factory program 1 of the MPK mini (mk3, also the mk2 / Play / IV defaults): keys on channel 1, pads on channel 10
@@ -439,12 +451,15 @@ const DEFAULT_MAP = {
     ["note", 10, 44, "OCT-"], ["note", 10, 45, "OCT+"], ["note", 10, 46, "KEYS MODE"], ["note", 10, 47, "PANIC"],
     ["note", 10, 48, "SCL"], ["note", 10, 49, "EDIT"], ["note", 10, 50, "SAVE"], ["note", 10, 51, "HOME"]],
 };
+// Ibiscus: the pads are its chord buttons, the types on the upper row; a pad the player has set keeps what it was given
+const IBISCUS_PADS = ["ARP", "SEQ", "PLAY", "REC", "ENV", "LFO", "EDIT", "GLO", "OCT-", "OCT+", "KEYS MODE", "PANIC", "SCL", "FX", "SAVE", "HOME"];
+const padTo = (i) => current?.id === "ibiscus" && map.pads[i][3] === DEFAULT_MAP.pads[i][3] ? IBISCUS_PADS[i] : map.pads[i][3];
 let map = (() => { try { return JSON.parse(stored("emuwave.map")) || structuredClone(DEFAULT_MAP); } catch { return structuredClone(DEFAULT_MAP); } })();
 const saveMap = () => store("emuwave.map", JSON.stringify(map));
 let bank = "A", learning = null;           // learning: ["knobs" | "pads", index]
 
 function controlEl(group, i) {
-  const [type, ch, num, to] = map[group][i];
+  const [type, ch, num] = map[group][i], to = group === "pads" ? padTo(i) : map[group][i][3];
   const el = document.createElement("div");
   el.className = group === "knobs" ? "knob" : "pad";
   el.dataset.group = group; el.dataset.i = i;
@@ -549,14 +564,14 @@ function midiMessage(e) {
       else act(to, d[2] > 63);
       return;
     }
-    if (pd >= 0) { act(map.pads[pd][3], d[2] > 63); return; }
+    if (pd >= 0) { act(padTo(pd), d[2] > 63); return; }
   }
   if (st === 0x90 || st === 0x80) {
     const on = st === 0x90 && d[2] > 0;
     const p = map.pads.findIndex(([t, c, n]) => t === "note" && c === ch && n === d[1]);
     if (p >= 0) {
       if (on) flash("pads", p); else unflash("pads", p);
-      const to = map.pads[p][3];
+      const to = padTo(p);
       if (to in ENC_IDS) { if (on) turnEnc(ENC_IDS[to], 1); }
       else act(to, on);
       return;

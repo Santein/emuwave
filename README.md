@@ -74,7 +74,7 @@ the FM-1 is in the bag.
 | **Stock** | FM-1 Stock V15, M-VAVE's DX7-style FM synth, as the FM-1 ships (it listens on MIDI channel 2; Emuwave moves your keys there) |
 | **Analog** | COSMIQUE, CARPENTERIAN, ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
 | **Digital** | CONTINUE?, FM-1 SID, GATOR, FM6, ARTIHIVE, VECTOR37 (with its wavetable pack), ESQ-1 |
-| **Keys** | ORGANS IMPLANT, HERO'S JOURNEY, A DAMN FINE CUP OF SYNTHS, PAZZIATE PAZZIÀ PAZZIATATÀ, HOLLY JOLLY XMAS, TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
+| **Keys** | IBISCUS, ORGANS IMPLANT, HERO'S JOURNEY, A DAMN FINE CUP OF SYNTHS, PAZZIATE PAZZIÀ PAZZIATATÀ, HOLLY JOLLY XMAS, TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
 | **Ambient** | WALK OF LIFE, AMB-1, FoMni, MONK-1, DUB-1, Niagara Drift |
 | **Utility** | SINE |
 
@@ -260,6 +260,8 @@ a band, the room's air and a tape; SCL plays each room's event (see `instruments
 walkers (a bass, plucked strings, FM bells, a pad) play loops that change slowly by themselves over the key or chord
 you hold; GROWTH, MUTATION, SEASON and WIND steer them, the same seed always grows the same garden, and the screen is
 the landscape they cross (see `instruments/walkoflife/README.md`).
+**IBISCUS** plays chords with one finger, after the Orchid's way: hold a chord button, press a key; a voicing dial, strums,
+arpeggios and patterns, a bass that follows, twenty beats and a looper (see `instruments/ibiscus/README.md`).
 **ORGANS IMPLANT** is ten organs, each transplanted into an organ of the body: a tonewheel with its turning speaker in
 the HEART, the Italian combo of "Walk of Life" in the LARYNX, cathedral pipes in the LUNGS, a harmonium in the
 DIAPHRAGM, a calliope in the STOMACH, a home organ and its rhythm box in the GUTS, a string machine in the BRAIN; eight
