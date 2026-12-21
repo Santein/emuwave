@@ -101,7 +101,8 @@ final class Emulator: ObservableObject {
         keepSaves()
         guard let pkg = library.data(inst.package) else { status = "\(inst.title): its firmware is missing"; return }
         let saved = Saves.load(inst.id)
-        let sectors = saved ?? library.data(inst.flash) ?? Data()
+        let cart = library.data(inst.flash)          // (the stock firmware: none, its save as it is)
+        let sectors = saved.map { s in cart.map { Saves.over($0, s) } ?? s } ?? cart ?? Data()
         let script = library.script(inst)
         down = [UInt8](repeating: 0, count: 41)
         holds = [Int](repeating: 0, count: 41)

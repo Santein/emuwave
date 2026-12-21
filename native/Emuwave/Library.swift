@@ -84,4 +84,19 @@ enum Saves {
     static func load(_ id: String) -> Data? { try? Data(contentsOf: url(id)) }
     static func write(_ id: String, _ data: Data) { try? data.write(to: url(id), options: .atomic) }
     static func drop(_ id: String) { try? FileManager.default.removeItem(at: url(id)) }
+
+    /// A save holds the whole flash, the synth's module as it was then too. A cart boots with its own module as built
+    /// now, and from the save only what the player wrote (fm1-dock's flash map, dock.c): the settings' sector and what
+    /// is above the modules' area (the preset banks). A record: the sector's offset (u32 LE), its 4096 bytes. As the
+    /// web app's withSaves (app/app.js).
+    static func over(_ cart: Data, _ saved: Data) -> Data {
+        let record = 4 + 4096, settingsAt = 0x95000, modulesEnd = 0xE0000
+        let bytes = [UInt8](saved)
+        var out = cart
+        for o in stride(from: 0, through: bytes.count - record, by: record) {
+            let at = Int(bytes[o]) | Int(bytes[o + 1]) << 8 | Int(bytes[o + 2]) << 16 | Int(bytes[o + 3]) << 24
+            if at == settingsAt || at >= modulesEnd { out.append(contentsOf: bytes[o..<o + record]) }
+        }
+        return out
+    }
 }

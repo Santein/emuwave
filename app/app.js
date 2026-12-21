@@ -180,6 +180,21 @@ const idb = (mode, fn) => new Promise((res, rej) => {
 const loadSave = (id) => idb("readonly", (s) => s.get(id)).catch(() => null);
 const writeSave = (id, bytes) => idb("readwrite", (s) => s.put(bytes, id));
 const dropSave = (id) => idb("readwrite", (s) => s.delete(id));
+// A save holds the whole flash, the synth's module as it was then too. A cart boots with its own module as published
+// now, and from the save only what the player wrote (fm1-dock's flash map, dock.c): the settings' sector and what is
+// above the modules' area (the preset banks). A record: the sector's offset (u32), its 4096 bytes.
+const RECORD = 4 + 4096, SETTINGS_AT = 0x95000, MODULES_END = 0xe0000;
+function withSaves(cart, saved) {
+  const view = new DataView(saved.buffer, saved.byteOffset, saved.byteLength), keep = [];
+  for (let o = 0; o + RECORD <= saved.byteLength; o += RECORD) {
+    const at = view.getUint32(o, true);
+    if (at === SETTINGS_AT || at >= MODULES_END) keep.push(saved.subarray(o, o + RECORD));
+  }
+  const out = new Uint8Array(cart.byteLength + keep.length * RECORD);
+  out.set(new Uint8Array(cart));
+  keep.forEach((r, i) => out.set(r, cart.byteLength + i * RECORD));
+  return out.buffer;
+}
 
 // ------------------------------------------------------------------ the machine
 let seq = 0, running = null;               // running: { seq, entry, base }
@@ -248,8 +263,8 @@ function boot(entry) {
     status.textContent = `booting ${entry.title}…`;
     const pkg = await bytesOf(entry.package);
     const saved = await loadSave(entry.id);
-    const sectors = saved ? saved.buffer.slice(saved.byteOffset, saved.byteOffset + saved.byteLength)
-      : entry.flash ? (await bytesOf(entry.flash)).slice(0) : null;
+    const cart = entry.flash ? await bytesOf(entry.flash) : null;      // (the stock firmware: none, its save as it is)
+    const sectors = saved ? (cart ? withSaves(cart, saved) : saved.slice().buffer) : cart?.slice(0) ?? null;
     const script = entry.script ? (await bytesOf(entry.script)).slice(0) : null;
     const mhz = Number($("mhz").value);
     const ready = new Promise((resolve, reject) => {
