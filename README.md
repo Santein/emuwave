@@ -74,7 +74,7 @@ the FM-1 is in the bag.
 | **Stock** | FM-1 Stock V15, M-VAVE's DX7-style FM synth, as the FM-1 ships (it listens on MIDI channel 2; Emuwave moves your keys there) |
 | **Analog** | COSMIQUE, CARPENTERIAN, ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
 | **Digital** | CONTINUE?, FM-1 SID, GATOR, FM6, ARTIHIVE, VECTOR37 (with its wavetable pack), ESQ-1 |
-| **Keys** | ORGANS IMPLANT, A DAMN FINE CUP OF SYNTHS, PAZZIATE PAZZIÀ PAZZIATATÀ, HOLLY JOLLY XMAS, TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
+| **Keys** | ORGANS IMPLANT, HERO'S JOURNEY, A DAMN FINE CUP OF SYNTHS, PAZZIATE PAZZIÀ PAZZIATATÀ, HOLLY JOLLY XMAS, TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
 | **Ambient** | WALK OF LIFE, AMB-1, FoMni, MONK-1, DUB-1, Niagara Drift |
 | **Utility** | SINE |
 
@@ -263,6 +263,9 @@ the landscape they cross (see `instruments/walkoflife/README.md`).
 the HEART, the Italian combo of "Walk of Life" in the LARYNX, cathedral pipes in the LUNGS, a harmonium in the
 DIAPHRAGM, a calliope in the STOMACH, a home organ and its rhythm box in the GUTS, a string machine in the BRAIN; eight
 stops like drawbars, and each organ an anatomical plate that lives on the screen (see `instruments/organs/README.md`).
+**HERO'S JOURNEY** is medieval music in the twelve stages of the hero's journey: a lute, a horn, a harp, monks, a
+hurdy-gurdy, bagpipes and more in the church modes, with organum, canon, a drone, dances and a minstrel who improvises,
+on the page of an illuminated manuscript (see `instruments/herosjourney/README.md`).
 **CONTINUE?** is a chiptune instrument: the four channels of an old games console (two pulses, a 4-bit bass, noise
 drums), played live with chords or arpeggios, looped and recorded over two bars, in eight worlds that each bring their
 own sounds, tempo, echo and a song; every note is a block the heroes run over, and a game of bugs is there when you

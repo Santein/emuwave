@@ -1,0 +1,15 @@
+{
+ "title": "Hero's Journey",
+ "module": "HERO'S JOURNEY",
+ "by": "Emuwave",
+ "kind": "keys",
+ "version": "1",
+ "license": "GPL-3.0-only",
+ "voices": "12 voices (plucked strings, bowed and blown waves through a body, bells), a drone, drums",
+ "description": "Medieval music in twelve illuminated stages: lute, horn, harp, monks, hurdy-gurdy, shawm and more, in the church modes, with organum, canon, a drone and a minstrel.",
+ "more": "The twelve stages of the hero's journey, each with its instrument, mode, dance, room and miniature: ORDINARY WORLD (a lute), THE CALL (a horn), THE REFUSAL (a harp), THE MENTOR (monks), THE THRESHOLD (a hurdy-gurdy and its buzzing bridge), THE TRIALS (a shawm), THE CAVE (a portative organ), THE ORDEAL (bagpipes), THE REWARD (a psaltery), THE ROAD BACK (a flute), RESURRECTION (bells) and THE RETURN (a vielle). Every key falls in the mode: one outside it plays its neighbour with a grace (KEYS: FICTA plays them as written). ORGANUM adds the voices of the time: parallel fifths or fourths, gymel, fauxbourdon, discant in contrary motion. CANON sings your line again 1 to 8 beats later, at the unison, the fifth or the octave. PLAY starts the band, in one of the six rhythmic modes, an estampie, a saltarello, a trotto, a ductia, a march or a procession; ARP the minstrel, who improvises estampies with open and closed endings and stops to listen when you play; SEL holds the drone. Pythagorean tuning. The screen is a page of a manuscript: your notes appear as neumes on a four-line staff, the beast in the margin plays along, and a rabbit knight jousts with a snail in time with the dance.",
+ "save": "Press SAVE: the sound goes into a USER slot (PRESETS past the twelve). Edits are kept by themselves.",
+ "tags": ["poly", "physical model", "drone", "generative", "drums"],
+ "accent": "#c8961e",
+ "screenshot": "screen_herosjourney.png"
+}
