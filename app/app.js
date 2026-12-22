@@ -73,9 +73,10 @@ function setPot(v) {
 
 function draw() {
   const mem = () => ui.memory.buffer;
-  if (frame) {
-    if (frame.lcd) { new Uint16Array(mem(), ui.panel_lcd(), 240 * 240).set(frame.lcd); frame.lcd = null; }
-    new Float32Array(mem(), ui.panel_leds(), 41).set(frame.leds);
+  if (frame) {                             // (the pointers first: getting one can grow the memory, which detaches its buffer)
+    const lcd = ui.panel_lcd(), leds = ui.panel_leds();
+    if (frame.lcd) { new Uint16Array(mem(), lcd, 240 * 240).set(frame.lcd); frame.lcd = null; }
+    new Float32Array(mem(), leds, 41).set(frame.leds);
   }
   for (let i = 0; i < 64; i++) ui.panel_set(0, i, down[i]);
   for (let i = 0; i < 8; i++) ui.panel_set(1, i, encClicks[i]);
@@ -184,12 +185,40 @@ const dropSave = (id) => idb("readwrite", (s) => s.delete(id));
 // now, and from the save only what the player wrote (fm1-dock's flash map, dock.c): the settings' sector and what is
 // above the modules' area (the preset banks). A record: the sector's offset (u32), its 4096 bytes.
 const RECORD = 4 + 4096, SETTINGS_AT = 0x95000, MODULES_END = 0xe0000;
-function withSaves(cart, saved) {
-  const view = new DataView(saved.buffer, saved.byteOffset, saved.byteLength), keep = [];
-  for (let o = 0; o + RECORD <= saved.byteLength; o += RECORD) {
-    const at = view.getUint32(o, true);
-    if (at === SETTINGS_AT || at >= MODULES_END) keep.push(saved.subarray(o, o + RECORD));
+function crc32(bytes) {
+  let c = ~0;
+  for (const b of bytes) { c ^= b; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; }
+  return ~c >>> 0;
+}
+// The settings' sector (dock.c st_t) naming the cart's synth as the one to start, over the player's own settings if
+// there are any. So fm1-dock starts it at once, and once: a SELECT sent after the boot started it a second time.
+const ST_MAGIC = 0x53425248, ST_LEN = 2016;
+function settingsFor(entry, saved) {
+  const rec = new Uint8Array(RECORD).fill(0xff), body = rec.subarray(4), v = new DataView(rec.buffer, 4);
+  if (saved) body.set(saved.subarray(4));
+  if (v.getUint32(0, true) !== ST_MAGIC || v.getUint32(4, true) !== ST_LEN || v.getUint32(8, true) !== crc32(body.subarray(12, ST_LEN))) {
+    body.fill(0xff).fill(0, 0, ST_LEN);
+    v.setUint32(0, ST_MAGIC, true);
+    v.setUint32(4, ST_LEN, true);
   }
+  // a module's key: the CRC of its name, 23 characters at most (the sine is the host's own, "(built in)")
+  v.setUint32(12, crc32(new TextEncoder().encode(entry.id === "sine" ? "(built in)" : entry.module).subarray(0, 23)), true);
+  v.setUint32(8, crc32(body.subarray(12, ST_LEN)), true);
+  new DataView(rec.buffer).setUint32(0, SETTINGS_AT, true);
+  return rec;
+}
+function bootFlash(entry, cart, saved) {
+  const keep = [];
+  let settings = null;
+  if (saved) {
+    const view = new DataView(saved.buffer, saved.byteOffset, saved.byteLength);
+    for (let o = 0; o + RECORD <= saved.byteLength; o += RECORD) {
+      const at = view.getUint32(o, true);
+      if (at === SETTINGS_AT) settings = saved.subarray(o, o + RECORD);
+      else if (at >= MODULES_END) keep.push(saved.subarray(o, o + RECORD));
+    }
+  }
+  keep.push(settingsFor(entry, settings));
   const out = new Uint8Array(cart.byteLength + keep.length * RECORD);
   out.set(new Uint8Array(cart));
   keep.forEach((r, i) => out.set(r, cart.byteLength + i * RECORD));
@@ -264,14 +293,13 @@ function boot(entry) {
     const pkg = await bytesOf(entry.package);
     const saved = await loadSave(entry.id);
     const cart = entry.flash ? await bytesOf(entry.flash) : null;      // (the stock firmware: none, its save as it is)
-    const sectors = saved ? (cart ? withSaves(cart, saved) : saved.slice().buffer) : cart?.slice(0) ?? null;
-    const script = entry.script ? (await bytesOf(entry.script)).slice(0) : null;
+    const sectors = cart ? bootFlash(entry, cart, saved) : saved?.slice().buffer ?? null;
     const mhz = Number($("mhz").value);
     const ready = new Promise((resolve, reject) => {
       waiters.set(my, { resolve, reject, entry });
       setTimeout(() => { if (waiters.delete(my)) reject(new Error("boot timed out")); }, 30000);
     });
-    send({ type: "boot", seq: my, wasm: wasm.slice(0), package: pkg.slice(0), sectors, syx: null, script, mhz, jit: true, chip: "p25q80" });
+    send({ type: "boot", seq: my, wasm: wasm.slice(0), package: pkg.slice(0), sectors, syx: null, script: null, mhz, jit: true, chip: "p25q80" });
     await ready;
     if (pot !== POT_REST) send({ type: "pot", value: pot });
     status.textContent = `${entry.title} · ${mhz} MHz${saved ? " · your saves restored" : ""}`;

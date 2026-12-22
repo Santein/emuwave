@@ -102,16 +102,13 @@ final class Emulator: ObservableObject {
         guard let pkg = library.data(inst.package) else { status = "\(inst.title): its firmware is missing"; return }
         let saved = Saves.load(inst.id)
         let cart = library.data(inst.flash)          // (the stock firmware: none, its save as it is)
-        let sectors = saved.map { s in cart.map { Saves.over($0, s) } ?? s } ?? cart ?? Data()
-        let script = library.script(inst)
+        let sectors = cart.map { Saves.over(inst, $0, saved) } ?? saved ?? Data()
         down = [UInt8](repeating: 0, count: 41)
         holds = [Int](repeating: 0, count: 41)
         let r: Int32 = pkg.withUnsafeBytes { p in
             sectors.withUnsafeBytes { s in
-                (script?.bytes ?? []).withUnsafeBufferPointer { sc in
-                    ew_boot(p.bindMemory(to: UInt8.self).baseAddress, p.count, s.bindMemory(to: UInt8.self).baseAddress, s.count,
-                            UInt32(mhz), script?.ms ?? 0, sc.baseAddress, sc.count)
-                }
+                ew_boot(p.bindMemory(to: UInt8.self).baseAddress, p.count, s.bindMemory(to: UInt8.self).baseAddress, s.count,
+                        UInt32(mhz), 0, nil, 0)
             }
         }
         if r != 0 { status = "\(inst.title): its saves could not be read"; return }
