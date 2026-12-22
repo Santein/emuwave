@@ -3,7 +3,7 @@
  "module": "WALK OF LIFE",
  "by": "Emuwave",
  "kind": "keys",
- "version": "1",
+ "version": "2",
  "license": "GPL-3.0-only",
  "voices": "four walkers: a bass, 6 plucked strings, 4 FM bells, a pad (7 voices, shared with your chord), and footsteps",
  "description": "A generative garden. Four walkers play loops that slowly change by themselves. Hold a key or a chord to set the harmony, then steer the walk with four knobs.",

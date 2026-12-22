@@ -116,10 +116,16 @@ FI int32_t ifloor(float x) { int32_t i = (int32_t)x; return (float)i > x ? i - 1
 FI float frac(float x) { return x - (float)ifloor(x); }
 FI float sinw(float t) { return fsin1(frac(t)); }            /* sin(2 pi t), any t */
 FI float cosw(float t) { return fsin1(frac(t + 0.25f)); }
+FI float em1(float x)                          /* 1 - e^-x. By its series when x is small: fexp2 is 0.08 % off just under 0,
+                                                 * which made every time over 30 ms come out as 30 ms */
+{
+    if (x < 0.1f) return x * (1.0f - x * (0.5f - x * 0.1666667f));
+    return 1.0f - fexp2(-1.442695f * x);
+}
 FI float k_of_s(float sec)
 {
     if (sec < 0.0001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f / (sec * SR));
+    return em1(1.0f / (sec * SR));
 }
 FI float time_of(uint32_t p) { return 0.001f * fexp2((float)p * 0.1329f); }   /* 0..100: 1 ms .. 10 s */
 static uint32_t seed = 16920213u;
@@ -248,8 +254,8 @@ static void derive(void)
     D.tenor = (float)p->drones * 0.0042f;
     D.bass = (float)p->bass * 0.0048f;
     D.groan = (float)p->groan * 0.075f;          /* up to 7.5 semitones of moan */
-    D.kstrike = k_of_s(0.1f + (float)p->groan * 0.005f) * (float)BLK;
-    D.kdie = k_of_s(0.2f + (float)p->groan * 0.008f) * (float)BLK;
+    D.kstrike = k_of_s(0.05f + (float)p->groan * 0.0025f) * (float)BLK;
+    D.kdie = k_of_s(0.1f + (float)p->groan * 0.004f) * (float)BLK;
     D.bag_s = 0.05f + (float)p->bag * (float)p->bag * 0.0003f;   /* 50 ms .. 3 s */
     D.glen = (float)p->glen * 0.0075f;
     sz = 0.45f + (float)p->size * 0.0055f;

@@ -99,10 +99,16 @@ FI float fsin1(float t)                         /* sin(2 pi t) for t in [0, 1) *
     return x * (1.5f - 0.5f * x * x);
 }
 FI float wrap1(float t) { return t >= 1.0f ? t - 1.0f : t; }
+FI float em1(float x)                          /* 1 - e^-x. By its series when x is small: fexp2 is 0.08 % off just under 0,
+                                                 * which made every time over 30 ms come out as 30 ms */
+{
+    if (x < 0.1f) return x * (1.0f - x * (0.5f - x * 0.1666667f));
+    return 1.0f - fexp2(-1.442695f * x);
+}
 FI float k_of_s(float sec)
 {
     if (sec < 0.0001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f / (sec * SR));
+    return em1(1.0f / (sec * SR));
 }
 FI float time_of(uint32_t p) { return 0.001f * fexp2((float)p * 0.1329f); }   /* 0..100: 1 ms .. 10 s */
 FI float fsqrt(float x)
@@ -212,7 +218,7 @@ static void derive(void)
     D.kr = k_of_s(r);
     D.sus = (float)p->sustain * 0.01f;
     D.kfd = k_of_s(time_of(p->fdecay) * 0.3f);
-    D.kglide = mono ? 1.0f - fexp2(-1.442695f * (float)BLK / (0.004f * fexp2((float)p->glide * 0.075f) * SR)) : 1.0f;
+    D.kglide = mono ? em1((float)BLK / (0.004f * fexp2((float)p->glide * 0.075f) * SR)) : 1.0f;
     D.det = (float)p->detune * (p->wave == W_SUPER ? 0.00025f : 0.00012f);
     D.sub = (float)p->sub * 0.007f;
     D.res = (float)p->reso * 0.037f;
@@ -302,7 +308,7 @@ static void hit(uint32_t which, uint32_t arg, float g)
     case DRM_SNARE: s_tone = 1.0f; s_nz = 1.0f; s_t = 0; s_g = g; break;
     case DRM_CLAP: c_amp = 1.0f; c_burst = 1.0f; c_t = 0; c_g = g; break;
     case DRM_CH: h_amp = 0.55f; h_k = k_of_s(0.022f); h_g = g; break;     /* and it chokes the open one */
-    case DRM_OH: h_amp = 0.9f; h_k = k_of_s(0.11f); h_g = g; break;
+    case DRM_OH: h_amp = 0.7f; h_k = k_of_s(0.11f); h_g = g; break;
     case DRM_TOM: {
         static const float TOM_HZ[8] = {330.0f, 280.0f, 240.0f, 205.0f, 175.0f, 150.0f, 128.0f, 110.0f};
         t_hz = TOM_HZ[arg & 7u]; t_pe = 1.0f; t_amp = 1.0f; t_g = g; break;

@@ -120,10 +120,16 @@ static float cos_s(float x)                     /* cos x, |x| <= pi / 2 */
     float x2 = x * x;
     return 1.0f - x2 * (0.5f - x2 * (1.0f / 24.0f - x2 * (1.0f / 720.0f)));
 }
+FI float em1(float x)                          /* 1 - e^-x. By its series when x is small: fexp2 is 0.08 % off just under 0,
+                                                 * which made every time over 30 ms come out as 30 ms */
+{
+    if (x < 0.1f) return x * (1.0f - x * (0.5f - x * 0.1666667f));
+    return 1.0f - fexp2(-1.442695f * x);
+}
 FI float k_of_s(float sec)                      /* a one-pole's coefficient for a time constant, per sample */
 {
     if (sec < 0.00001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f / (sec * SR));
+    return em1(1.0f / (sec * SR));
 }
 FI float k_of_hz(float hz, float rate) { return 1.0f - fexp2(-9.0647203f * hz / rate); }   /* 2 pi / ln 2 */
 static float fsqrt(float x)
@@ -239,8 +245,10 @@ static volatile float wheel_bend, cc_vib, press_vib, chvol = 1.0f;
 static uint32_t ring_ped, mute_hold, boost, boost_ui;
 static uint32_t sample_ctr, last_on, strum_n;
 static float vib_ph, vib_env;
-static struct { uint8_t key, note, vel; int32_t wait; } pend[16];
-static uint32_t n_pend;
+#define N_PEND 24u
+static struct { uint8_t key, note, vel; int32_t wait; } pend[N_PEND];
+static uint32_t n_pend, n_struck;                /* strings waiting for the pick; struck in this buffer so far */
+#define MAX_STRUCK 2u                           /* a pluck costs: two a buffer (5.8 ms), the next one takes the rest */
 static uint8_t lg_stack[8];
 static uint32_t n_lg;
 static int32_t lg_v = -1;
@@ -437,8 +445,8 @@ static void all_off(void)
 static void queue(uint32_t key, uint32_t note, uint32_t vel, float wait)
 {
     if (note > 127u) return;
-    if (wait < 1.0f) { v_start(key, note, vel); return; }
-    if (n_pend >= 16u) return;
+    if (wait < 1.0f && n_struck < MAX_STRUCK) { v_start(key, note, vel); n_struck++; return; }
+    if (n_pend >= N_PEND) return;
     pend[n_pend].key = (uint8_t)key;
     pend[n_pend].note = (uint8_t)note;
     pend[n_pend].vel = (uint8_t)vel;
@@ -596,7 +604,7 @@ static void block(int32_t *out, uint32_t n)
         m = mute_hold ? (D.mute > 0.85f ? D.mute : 0.85f) : D.mute;
         if (v->held || v->sus) t60 = D.t60_sus + (0.1f - D.t60_sus) * m;
         else t60 = D.t60_rel;
-        g = fexp2(-9.965784f * Pt / (t60 * SR));
+        g = 1.0f - em1(6.90776f * Pt / (t60 * SR));
         a = v->held || v->sus ? D.a_open + 0.2f * m : 0.22f;
         q1 = D.pu1 * Pt;
         q2 = D.pu2 * Pt;
@@ -854,13 +862,15 @@ static void render(int32_t *out, uint32_t n)
         if (md != D.mode) { for (i = 0; i < NV; i++) v_release(&vo[i]); n_lg = 0; lg_v = -1; }
         derive();
     }
+    n_struck = 0;
     events();
     if (intro_on) intro_step();
     for (o = 0; o < n; o += BLK) {
         uint32_t m = n - o < BLK ? n - o : BLK;
         for (i = 0; i < n_pend;) {                   /* the strum: the strings that are due */
             pend[i].wait -= (int32_t)m;
-            if (pend[i].wait <= 0) {
+            if (pend[i].wait <= 0 && n_struck < MAX_STRUCK) {
+                n_struck++;
                 v_start(pend[i].key, pend[i].note, pend[i].vel);
                 for (j = i; j + 1u < n_pend; j++) pend[j] = pend[j + 1u];
                 n_pend--;

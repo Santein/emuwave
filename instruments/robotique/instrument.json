@@ -3,7 +3,7 @@
  "module": "ROBOTIQUE",
  "by": "Emuwave",
  "kind": "analog",
- "version": "2",
+ "version": "3",
  "license": "GPL-3.0-only",
  "voices": "6 (poly), or 1 (mono with glide)",
  "description": "A French-touch robot synth: six Juno-style voices through one big resonant filter, a talk box that sings U O A E I, the side-chain pump, disco arpeggios and a 909-style beat.",

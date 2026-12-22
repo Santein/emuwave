@@ -3,7 +3,7 @@
  "module": "EFFIN GUITARS",
  "by": "Emuwave",
  "kind": "analog",
- "version": "2",
+ "version": "3",
  "license": "GPL-3.0-only",
  "voices": "6 strings (poly, power chords, octaves), or 1 (legato, with hammer-ons)",
  "description": "An electric guitar: six plucked strings with real pickups into a nine-pedal board, a two-stage amp and a cabinet. Bends, wah, palm mute and twelve styles, CLEAN to METAL.",

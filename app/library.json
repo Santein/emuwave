@@ -28,7 +28,7 @@
     "drums"
    ],
    "accent": "#ff6418",
-   "version": "2",
+   "version": "3",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -58,7 +58,7 @@
     "drums"
    ],
    "accent": "#3cdcd7",
-   "version": "2",
+   "version": "3",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -116,7 +116,7 @@
     "lead"
    ],
    "accent": "#b45cff",
-   "version": "2",
+   "version": "3",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -147,7 +147,7 @@
     "drums"
    ],
    "accent": "#c8221e",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -207,7 +207,7 @@
     "amp"
    ],
    "accent": "#ff5a28",
-   "version": "2",
+   "version": "3",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -237,7 +237,7 @@
     "whoopee"
    ],
    "accent": "#f88cb6",
-   "version": "2",
+   "version": "3",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -296,7 +296,7 @@
     "march"
    ],
    "accent": "#ff7600",
-   "version": "2",
+   "version": "3",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -326,7 +326,7 @@
     "arpeggiator"
    ],
    "accent": "#ff3caa",
-   "version": "2",
+   "version": "3",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -385,7 +385,7 @@
     "chords"
    ],
    "accent": "#e8333a",
-   "version": "2",
+   "version": "3",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -415,7 +415,7 @@
     "drums"
    ],
    "accent": "#d0182c",
-   "version": "2",
+   "version": "3",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -472,7 +472,7 @@
     "drums"
    ],
    "accent": "#e0463c",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -503,7 +503,7 @@
     "clarinet"
    ],
    "accent": "#5aaaeb",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -561,7 +561,7 @@
     "arpeggiator"
    ],
    "accent": "#ecba48",
-   "version": "2",
+   "version": "3",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -621,7 +621,7 @@
     "physical model"
    ],
    "accent": "#8fd46a",
-   "version": "1",
+   "version": "2",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",

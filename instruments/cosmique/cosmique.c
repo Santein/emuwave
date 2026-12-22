@@ -64,7 +64,7 @@ static const patch_t PRESETS[N_PRESETS] = {
     /* wave       det oct     ens  cut res atk rel  bass line         ton dec  lead gli vib ton  rvb ech pha swp  bpm drums       kit stars chord */
     {W_STRINGS,   35, OC_16,  80,  70, 15, 45, 55,  80, L_OCTAVES,    55, 30,  65, 45, 60, 15,  60, 35, 30, 25,  124, DR_GALAXY,   80, 0,  CH_OFF,  {0}, "MAGIC ORBIT"},
     {W_BRASS,     30, OC_8,   40,  50, 30, 8,  35,  85, L_SEQUENCE,   60, 25,  0,  0,  0,  0,   40, 30, 20, 40,  128, DR_STARSHIP, 80, 0,  CH_FIFTH, {0}, "STARSHIP"},
-    {W_VOX,       45, OC_16,  90,  55, 20, 75, 80,  0,  L_PEDAL,      40, 60,  40, 60, 70, 10,  90, 40, 55, 10,  100, DR_OFF,      0,  55, CH_MAJ7, {0}, "NEBULA"},
+    {W_VOX,       45, OC_16,  90,  55, 20, 68, 80,  0,  L_PEDAL,      40, 60,  40, 60, 70, 10,  90, 40, 55, 10,  100, DR_OFF,      0,  55, CH_MAJ7, {0}, "NEBULA"},
     {W_STRINGS,   30, OC_4,   70,  65, 20, 35, 45,  85, L_OCTAVES,    50, 20,  0,  0,  0,  0,   45, 25, 35, 30,  120, DR_HUSTLE,   80, 0,  CH_MIN7, {0}, "COSMO HUSTLE"},
     {W_GLASS,     25, OC_8,   60,  80, 10, 5,  60,  60, L_PEDAL,      35, 50,  55, 55, 65, 5,   75, 45, 20, 15,  96,  DR_SLOW,     70, 60, CH_OFF,  {0}, "ZERO GRAVITY"},
     {W_BRASS,     35, OC_16,  50,  55, 35, 10, 40,  85, L_GALLOP,     65, 20,  50, 25, 50, 40,  45, 35, 25, 45,  126, DR_SYNDRUM,  85, 0,  CH_OFF,  {0}, "LASER LOVE"},
@@ -120,10 +120,16 @@ FI float wrap1(float t) { return t >= 1.0f ? t - 1.0f : t; }
 FI int32_t ifloor(float x) { int32_t i = (int32_t)x; return (float)i > x ? i - 1 : i; }
 FI float wrapm(float x) { return x < 0.0f ? x + 1.0f : x >= 1.0f ? x - 1.0f : x; }   /* x within (-1, 2) */
 FI float fracp(float x) { return x - (float)(int32_t)x; }                              /* x >= 0 */
+FI float em1(float x)                          /* 1 - e^-x. By its series when x is small: fexp2 is 0.08 % off just under 0,
+                                                 * which made every time over 30 ms come out as 30 ms */
+{
+    if (x < 0.1f) return x * (1.0f - x * (0.5f - x * 0.1666667f));
+    return 1.0f - fexp2(-1.442695f * x);
+}
 FI float k_of_s(float sec)
 {
     if (sec < 0.0001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f / (sec * SR));
+    return em1(1.0f / (sec * SR));
 }
 FI float time_of(uint32_t p) { return 0.001f * fexp2((float)p * 0.1329f); }   /* 0..100: 1 ms .. 10 s */
 static uint32_t seed = 19770707u;
@@ -257,7 +263,7 @@ static void derive(void)
     D.step_inc = (float)bpm * 4.0f / 60.0f / SR;
     D.kit = (float)p->kit * 0.01f;
     D.stars = (float)p->stars * 0.0055f;
-    D.bass = (float)p->bass * 0.0062f;
+    D.bass = (float)p->bass * 0.0055f;
     D.btone = (float)p->btone * 0.01f;
     D.bdm = 1.0f - k_of_s(0.06f * fexp2((float)p->bdecay * 0.05f));
     D.lead = (float)p->lead * 0.0055f;
@@ -323,8 +329,8 @@ static void hit(uint32_t which, uint32_t arg, float g)
     case DRM_CLAP: c_n = 0; c_amp = 1.0f; c_g = g; break;
     case DRM_SNARE: s_tone = 1.0f; s_nz = 1.0f; s_g = g; break;
     case DRM_HAT: h_amp = 0.6f; h_k = k_of_s(0.025f); h_g = g; break;
-    case DRM_OHAT: h_amp = 0.85f; h_k = k_of_s(0.2f); h_g = g; break;
-    case DRM_CRASH: h_amp = 1.0f; h_k = k_of_s(0.9f); h_g = g; break;
+    case DRM_OHAT: h_amp = 0.6f; h_k = k_of_s(0.2f); h_g = g; break;
+    case DRM_CRASH: h_amp = 0.7f; h_k = k_of_s(0.9f); h_g = g; break;
     case DRM_SYN: y_ph = 0.0f; y_hz = SYN_HZ[arg & 7u]; y_amp = 1.0f; y_g = g; break;
     case DRM_SHAKE: sh_amp = 1.0f; sh_g = g; break;
     case DRM_ZAP: z_ph = 0.0f; z_hz = 3200.0f; z_amp = 1.0f; z_g = g; break;

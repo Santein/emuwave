@@ -117,10 +117,16 @@ FI float fsin1(float t)                         /* sin(2 pi t) for t in [0, 1) *
 FI float wrap1(float t) { return t >= 1.0f ? t - 1.0f : t; }
 FI float frac(float t) { return t - (float)(int32_t)t; }   /* t >= 0 */
 FI int32_t ifloor(float x) { int32_t i = (int32_t)x; return (float)i > x ? i - 1 : i; }
+FI float em1(float x)                          /* 1 - e^-x. By its series when x is small: fexp2 is 0.08 % off just under 0,
+                                                 * which made every time over 30 ms come out as 30 ms */
+{
+    if (x < 0.1f) return x * (1.0f - x * (0.5f - x * 0.1666667f));
+    return 1.0f - fexp2(-1.442695f * x);
+}
 FI float k_of_s(float sec)                      /* a one-pole's coefficient for a time constant */
 {
     if (sec < 0.0001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f / (sec * SR));
+    return em1(1.0f / (sec * SR));
 }
 FI float k_of_hz(float hz)                      /* a one-pole lowpass at hz */
 {
@@ -129,7 +135,7 @@ FI float k_of_hz(float hz)                      /* a one-pole lowpass at hz */
 }
 FI float decay_of(float t60)                    /* a per-sample factor that falls 60 dB in t60 s */
 {
-    return fexp2(-9.966f / (t60 * SR));
+    return 1.0f - em1(6.90776f / (t60 * SR));
 }
 static uint32_t seed = 19851985u;
 FI float noise(void) { seed = seed * 1664525u + 1013904223u; return (float)(int32_t)seed * (1.0f / 2147483648.0f); }
@@ -164,7 +170,7 @@ FI float ks_d(float hz, float s)
 }
 static void ks_decay(ks_t *k, float hz, float t60)
 {
-    k->g = fexp2(-9.966f / (hz * t60));        /* 60 dB in t60 s: a pass a period */
+    k->g = 1.0f - em1(6.90776f / (hz * t60));        /* 60 dB in t60 s: a pass a period */
     if (k->g > 0.9999f) k->g = 0.9999f;
 }
 static void ks_pluck(ks_t *k, float *b, float hz, float s, float t60, float amp, float bright)

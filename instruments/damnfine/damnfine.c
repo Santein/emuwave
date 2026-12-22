@@ -137,10 +137,16 @@ FI float dbl1(float t) { t += t; return t >= 1.0f ? t - 1.0f : t; }   /* the oct
 FI float tri1(float t) { return t < 0.5f ? t * 4.0f - 1.0f : 3.0f - t * 4.0f; }  /* t in [0, 1) */
 FI int32_t ifloor(float x) { int32_t i = (int32_t)x; return (float)i > x ? i - 1 : i; }
 FI float fabsf_(float x) { return x < 0.0f ? -x : x; }
+FI float em1(float x)                          /* 1 - e^-x. By its series when x is small: fexp2 is 0.08 % off just under 0,
+                                                 * which made every time over 30 ms come out as 30 ms */
+{
+    if (x < 0.1f) return x * (1.0f - x * (0.5f - x * 0.1666667f));
+    return 1.0f - fexp2(-1.442695f * x);
+}
 FI float k_of_s(float sec)                      /* a one-pole's step for a time constant of sec */
 {
     if (sec < 0.0001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f / (sec * SR));
+    return em1(1.0f / (sec * SR));
 }
 FI float time_of(uint32_t p) { return 0.002f * fexp2((float)p * 0.1229f); }   /* 0..100: 2 ms .. 10 s */
 static uint32_t seed = 19900408u;
@@ -241,7 +247,8 @@ static float trem_ph, vib_ph, pad_lfo, dc_x[2], dc_y[2];
 #define TP_N 16384u
 static float tp_buf[TP_N];
 static uint32_t tp_w;
-static float tp_wow, tp_flut, tp_drift, tp_dn, tp_hp, tp_lp, tp_lp2, tp_extra, tp_mix, tp_gain = 1.0f;
+static float trem_t[2] = {1.0f, 1.0f};      /* the tremolo's level, each side */
+static float tp_wow, tp_flut, tp_drift, tp_dn, tp_hp, tp_lp, tp_lp2, tp_extra, tp_mix, tp_gain = 1.0f, tp_dl;
 /* the echo, at half rate in 16 bits */
 #define EC_N 16384u
 static int16_t ec_l[EC_N], ec_r[EC_N];
@@ -250,7 +257,6 @@ static float ec_ol, ec_or, ec_sl, ec_sr, ec_acc, ec_lp;
 /* the room's reverb: four lines that feed one another (a Householder matrix), two diffusers before, at half rate */
 static const uint16_t FD_LEN[4] = {1123, 1447, 1789, 2113}, AP_LEN[2] = {241, 347};
 static float fd0[1123 + 16], fd1[1447], fd2[1789], fd3[2113], ap0[241], ap1[347];
-static float *const FD[4] = {fd0, fd1, fd2, fd3};
 static uint32_t fd_i[4], ap_i[2], half;
 static float fd_g[4], fd_lp[4], fd_mph, rv_acc, rv_ol, rv_or, rv_sl, rv_sr;
 /* the bass: an upright, plucked */
@@ -315,7 +321,7 @@ static void derive(void)
     case R_STAKES: D.sus = 0.72f; D.kd = k_of_s(0.3f); break;
     case R_STEEL: D.sus = 0.0f; D.kd = k_of_s(4.5f); break;
     case R_JUST: D.sus = 0.9f; D.kd = k_of_s(0.6f); break;
-    case R_LOG: D.sus = 0.0f; D.kd = k_of_s(0.55f); break;
+    case R_LOG: D.sus = 0.0f; D.kd = k_of_s(0.14f); break;
     default: D.sus = 1.0f; D.kd = k_of_s(0.3f); break;
     }
     {   /* where a note starts under its pitch, and how fast it slides up: the mute's bend, the steel's bar, a singer */
@@ -327,7 +333,7 @@ static void derive(void)
         default: break;
         }
         D.scoop = sc;
-        D.kscoop = fexp2(-1.442695f * (float)BLK / (st * SR));
+        D.kscoop = 1.0f - em1((float)BLK / (st * SR));
     }
     /* a plucked string under the instrument: all of the roadhouse's, the falls' twang, the guitar in JUST YOU */
     D.ks_mix = D.room == R_ROAD ? 1.0f : D.room == R_FALLS ? 0.9f : D.room == R_JUST ? 0.5f : 0.0f;
@@ -339,7 +345,7 @@ static void derive(void)
     D.shim = (float)p->shimmer * 0.008f;
     D.kswell = k_of_s(0.05f + time_of(p->swell) * 0.5f);
     D.kprel = k_of_s(0.25f + time_of(p->release) * 0.6f);
-    D.bass = (float)p->bass * 0.0085f;
+    D.bass = (float)p->bass * 0.0056f;
     D.btone = (float)p->btone * 0.01f;
     D.bdm = 1.0f - k_of_s(0.15f * fexp2((float)p->bdecay * 0.045f));
     D.trem = (float)p->trem * 0.0085f;
@@ -381,7 +387,7 @@ static void ks_pluck(voice_t *v, uint32_t vi, float hz, float vel)
     v->kw = n + 1u;
     v->klp = 0.0f;
     v->kpow = 1.0f;
-    v->kfb = fexp2(-9.966f / (hz * D.ks_t60));
+    v->kfb = 1.0f - em1(6.90776f / (hz * D.ks_t60));
 }
 static uint32_t trig_alt;                       /* set while the duet's low voice is started */
 static void v_start(voice_t *v, uint32_t vi, uint32_t note, uint32_t vel)
@@ -409,7 +415,7 @@ static voice_t *trig(uint32_t note, uint32_t vel)
 {
     uint32_t i, k, best = VORD[0], bestage = ~0u, nv = D.room == R_JUST ? 6u : NV;
     if (note > 127u) return 0;
-    for (i = 0; i < NV; i++) if (vo[i].key == note && vo[i].stage) { v_start(&vo[i], i, note, vel); return &vo[i]; }
+    for (k = 0; k < nv; k++) { i = VORD[k]; if (vo[i].key == note && vo[i].stage) { v_start(&vo[i], i, note, vel); return &vo[i]; } }
     for (k = 0; k < nv; k++) { i = VORD[k]; if (!vo[i].stage) { v_start(&vo[i], i, note, vel); return &vo[i]; } }
     for (k = 0; k < nv; k++) { i = VORD[k]; if (vo[i].stage >= 4u && vo[i].age < bestage) { best = i; bestage = vo[i].age; } }
     if (bestage == ~0u)
@@ -945,7 +951,7 @@ static uint32_t vseed[2] = {0x2545F491u, 0x9E3779B9u};   /* the voices' noise: o
 FI float vnoise(uint32_t *s) { *s = *s * 1664525u + 1013904223u; return (float)(int32_t)*s * (1.0f / 2147483648.0f); }
 /* voices j0..j1-1 through n samples, each a whole block at once, into xlb, xrb: on core 0,
  * and half of them on core 1 (H->c1_run) while core 0 does the other half, when the host has one that takes jobs */
-static void voices(uint32_t j0, uint32_t j1, uint32_t n, uint32_t room, float rgain, float mute_f, float *xlb, float *xrb)
+static void voices(uint32_t j0, uint32_t j1, uint32_t n, uint32_t room, float rgain, float mute_f, float *restrict xlb, float *restrict xrb)
 {
     uint32_t i, j;
     uint32_t *rs = &vseed[j0 != 0u];
@@ -954,32 +960,38 @@ static void voices(uint32_t j0, uint32_t j1, uint32_t n, uint32_t room, float rg
     for (j = j0; j < j1; j++) {
         voice_t *v = &vo[j];
         if (!v->stage) continue;
+        const uint32_t strung = D.ks_mix > 0.0f && !v->alt && (v->kpow > 0.0f || room == R_ROAD);
+        float kb[BLK];
+        if (strung) {                           /* the string, its block at once: where it reads moves on with where it writes */
+            const float ka = v->ka, kfb = v->kfb;
+            const uint32_t kd = (uint32_t)v->kd + 1u;
+            const float fr = (float)kd - v->kd, fq = 1.0f - fr;
+            float klp = v->klp, kpow = v->kpow, *restrict b = ks_buf[j];
+            uint32_t kw = v->kw;
+            for (i = 0; i < n; i++) {
+                float o = b[(kw - kd) & (KS_N - 1u)] * fq + b[(kw - kd + 1u) & (KS_N - 1u)] * fr;
+                klp += ka * (o - klp);
+                o = klp * kfb;
+                b[kw & (KS_N - 1u)] = o;
+                kw++;
+                kpow += (fabsf_(o) - kpow) * 0.0005f;
+                kb[i] = o;
+            }
+            v->klp = klp; v->kpow = kpow; v->kw = kw;
+            if (room == R_ROAD) {               /* the roadhouse's guitar is that and nothing else */
+                const float gl = 1.4f * v->vel * (1.0f - v->pan), gr = 1.4f * v->vel * v->pan;
+                v->amp = 1.0f;
+                if (kpow < 0.0004f) { v->stage = 0; v->amp = 0.0f; }
+                for (i = 0; i < n; i++) { xlb[i] += kb[i] * gl; xrb[i] += kb[i] * gr; }
+                continue;
+            }
+        }
+        const float ksg = 1.4f * v->vel * D.ks_mix;
         for (i = 0; i < n; i++) {
                 float o, dt, ks;
                 if (!v->stage) break;
                 dt = v->inc;
-                ks = 0.0f;
-                if (D.ks_mix > 0.0f && !v->alt) {   /* the string */
-                    float rp = (float)(v->kw & (KS_N - 1u)) - v->kd, fr, y, *b = ks_buf[j];
-                    int32_t i0;
-                    if (rp < 0.0f) rp += (float)KS_N;
-                    i0 = (int32_t)rp;
-                    fr = rp - (float)i0;
-                    y = b[(uint32_t)i0 & (KS_N - 1u)] * (1.0f - fr) + b[(uint32_t)(i0 + 1) & (KS_N - 1u)] * fr;
-                    v->klp += v->ka * (y - v->klp);
-                    o = v->klp * v->kfb;
-                    b[v->kw & (KS_N - 1u)] = o;
-                    v->kw++;
-                    v->kpow += (fabsf_(o) - v->kpow) * 0.0005f;
-                    if (room == R_ROAD) {
-                        if (v->kpow < 0.0004f) { v->stage = 0; v->amp = 0.0f; continue; }
-                        v->amp = 1.0f;
-                        o *= 1.4f * v->vel;
-                        xlb[i] += o * (1.0f - v->pan); xrb[i] += o * v->pan;
-                        continue;
-                    }
-                    ks = o * 1.4f * v->vel * D.ks_mix;
-                }
+                ks = strung ? kb[i] * ksg : 0.0f;
                 if (room == R_LODGE) {              /* backwards: a swell out of nothing to a dead stop */
                     if (v->stage == 1u) {
                         v->rise += ISR / D.rise_s;
@@ -993,11 +1005,11 @@ static void voices(uint32_t j0, uint32_t j1, uint32_t n, uint32_t room, float rg
                 case 1: v->amp += (1.15f - v->amp) * D.ka; if (v->amp >= 1.0f) { v->amp = 1.0f; v->stage = 2; } break;
                 case 2:
                     v->amp += (D.sus - v->amp) * D.kd;
-                    if (D.sus <= 0.0f) { if (v->amp < 0.0004f) { v->amp = 0.0f; v->stage = 0; continue; } }
+                    if (D.sus <= 0.0f) { if (v->amp < 0.001f) { v->amp = 0.0f; v->stage = 0; continue; } }
                     else if (v->amp - D.sus < 0.001f) v->stage = 3;
                     break;
                 case 3: v->amp = D.sus; break;
-                default: v->amp -= v->amp * D.kr; if (v->amp < 0.0003f) { v->amp = 0.0f; v->stage = 0; } break;
+                default: v->amp -= v->amp * (v->stage == 5u ? 0.02f : D.kr); if (v->amp < 0.001f) { v->amp = 0.0f; v->stage = 0; } break;
                 }
                 v->ph += dt; if (v->ph >= 1.0f) v->ph -= 1.0f;
                 switch (room) {
@@ -1015,7 +1027,6 @@ static void voices(uint32_t j0, uint32_t j1, uint32_t n, uint32_t room, float rg
                     v->ph3 += dt * 10.0f; v->ph3 -= (float)(int32_t)v->ph3;
                     v->env2 *= 0.99985f;
                     o = fsin1(v->ph) + fsin1(v->ph2) * 0.4f * v->env2 + fsin1(v->ph3) * 0.22f * v->env2 * v->env2 * v->env2 * v->env2;
-                    o *= 0.85f;
                     break;
                 }
                 case R_JACK: {                      /* a reed: a saw darkened, opening as the breath comes, and the breath */
@@ -1087,10 +1098,9 @@ static void voices(uint32_t j0, uint32_t j1, uint32_t n, uint32_t room, float rg
                     break;
                 }
                 case R_JUST: {                      /* a voice, soft and high: a breathy saw through a mouth opening oo to ah */
-                    float src = saw(v->ph, dt, v->idt) * 0.8f + vnoise(rs) * 0.12f;
+                    float src = saw(v->ph, dt, v->idt) + vnoise(rs) * 0.15f;
                     v->lp += 0.06f * (src - v->lp);
                     o = svf_bp(&v->f1, src, v->fq1, 0.22f) + svf_bp(&v->f2, src, v->fq2, 0.18f) * 0.55f + v->lp * 0.6f;
-                    o *= 0.8f;
                     break;
                 }
                 case R_LOG: {                       /* a hollow log struck: its note, a wooden overtone, a knock, all quick */
@@ -1124,7 +1134,7 @@ static float xlb1[BLK];
 static float xrb1[BLK];
 /* the dream's voices through n samples, each a whole block at once, into plb / prb (core 1's job with its share of
  * the room's voices, when it takes one) */
-static void pads(uint32_t n, float *plb, float *prb)
+static void pads(uint32_t n, float *restrict plb, float *restrict prb)
 {
     uint32_t i, j;
     for (i = 0; i < n; i++) { plb[i] = 0.0f; prb[i] = 0.0f; }
@@ -1134,7 +1144,7 @@ static void pads(uint32_t n, float *plb, float *prb)
             float dt;
             if (!q->on && q->amp <= 0.0f) break;
             if (q->on) q->amp += (1.0f - q->amp) * D.kswell;
-            else { q->amp -= q->amp * D.kprel; if (q->amp < 0.0002f) { q->amp = 0.0f; break; } }
+            else { q->amp -= q->amp * D.kprel; if (q->amp < 0.0008f) { q->amp = 0.0f; break; } }
             dt = q->inc;
             q->pa += dt * (1.0f - D.det); if (q->pa >= 1.0f) q->pa -= 1.0f;
             q->pb += dt * (1.0f + D.det); if (q->pb >= 1.0f) q->pb -= 1.0f;
@@ -1226,15 +1236,15 @@ static void band(uint32_t n)
             brin_[i] += d * 0.5f;
         }
         if (rd_amp > 0.0005f) {                 /* the ride: four squares apart, high-passed, and its ping */
-            static const float RD_HZ[4] = {311.0f, 461.0f, 601.0f, 787.0f};
+            static const float RD_I[4] = {426.07f * ISR, 631.57f * ISR, 823.37f * ISR, 1078.19f * ISR};
             float o = 0.0f, hp;
             uint32_t q;
-            for (q = 0; q < 4u; q++) { rd_ph[q] = wrap1(rd_ph[q] + RD_HZ[q] * 1.37f * ISR); o += rd_ph[q] < 0.5f ? 1.0f : -1.0f; }
+            for (q = 0; q < 4u; q++) { rd_ph[q] = wrap1(rd_ph[q] + RD_I[q]); o += rd_ph[q] < 0.5f ? 1.0f : -1.0f; }
             o = o * 0.25f + vnoise(&bseed) * 0.3f;
             rd_hp += 0.45f * (o - rd_hp);
             hp = o - rd_hp;
-            d = hp * rd_amp * rd_g * 0.3f;
-            rd_amp -= rd_amp * (1.0f - rd_k);
+            d = hp * rd_amp * rd_g * 0.18f;
+            rd_amp *= rd_k;
             bl_[i] += d * 1.15f; br_[i] += d * 0.8f;
             brin_[i] += d * 0.4f;
         }
@@ -1255,14 +1265,14 @@ static uint8_t c1_ok = 1;                       /* 0: core 1 missed a job's dead
 
 static void block(int32_t *out, uint32_t n)
 {
-    uint32_t i, j, c;
-    float peak = 0.0f, vibv, tf = D.tone_f, pf, trem_d = D.trem, ksel = 0.0f, pad_sum = 0.0f, xlb[BLK], xrb[BLK];
+    uint32_t i, j;
+    float peak = 0.0f, vibv, tf = D.tone_f, pf, trem_d = D.trem, ksel = 0.0f, pad_sum = 0.0f, xlb[BLK], xrb[BLK], lo_[BLK], ro_[BLK], ri_[BLK], ei_[BLK], tl, tr, dtl, dtr;
     const air_t *ar = &AIR[D.scene];
     float air_bf, air_q = 0.55f;
     int midi_clk = sample_ctr - clk_seen < 22050u && clk_seen;
     uint32_t room = D.room;
     static const float RGAIN[N_ROOM] = {   /* the rooms, level with one another */
-        0.5f, 1.8f, 0.6f, 1.0f, 0.45f, 0.5f, 0.9f, 1.3f, 1.0f, 1.5f, 0.6f, 0.45f, 2.2f};
+        0.5f, 1.44f, 0.6f, 0.75f, 0.45f, 0.5f, 0.9f, 1.3f, 1.0f, 0.94f, 0.384f, 0.45f, 2.2f};
     float rgain = RGAIN[room], mute_f = svf_f(1450.0f);
 
     /* once a block: the pitches, the LFOs, the lights */
@@ -1271,6 +1281,7 @@ static void block(int32_t *out, uint32_t n)
     for (j = 0; j < NV; j++) {
         voice_t *v = &vo[j];
         if (!v->stage) continue;
+        if (room == R_JUST && (j == VORD[6] || j == VORD[7])) v->stage = 5;   /* left by another room: out, in some 8 ms */
         if (v->gate) { if (v->gate > BLK) v->gate -= BLK; else { v->gate = 0; if (v->stage < 4u && room != R_LODGE) v->stage = 4; } }
         v->scoop *= D.kscoop;
         v->inc = clampf(note_hz((float)v->key + bend + v->scoop + vibv * clampf(v->rise * 2.0f, 0.0f, 1.0f)) * ISR, 0.00001f, 0.45f);
@@ -1285,7 +1296,7 @@ static void block(int32_t *out, uint32_t n)
             float hz = note_hz((float)v->key + bend + vibv * 0.6f);
             while (hz < SR / (float)(KS_N - 8u)) hz *= 2.0f;
             v->kd = SR / hz - (1.0f - v->ka) / v->ka;
-            if (v->stage == 4u && v->kfb > 0.9f) v->kfb = fexp2(-9.966f / (hz * (0.15f + (float)P.release * 0.006f)));
+            if (v->stage == 4u && v->kfb > 0.9f) v->kfb = 1.0f - em1(6.90776f / (hz * (0.15f + (float)P.release * 0.006f)));
         }
     }
     for (j = 0; j < NP; j++) {
@@ -1342,19 +1353,21 @@ static void block(int32_t *out, uint32_t n)
         }
     }
 
+    /* the tremolo, worked out once a block and glided to; the organ's speaker turning: the sound goes round the room */
+    trem_ph = wrapm(trem_ph + D.trate * (float)n);
+    tl = trem_t[0]; tr = trem_t[1];
+    trem_t[0] = trem_t[1] = 1.0f - trem_d * (0.5f + 0.5f * fsin1(trem_ph));
+    if (room == R_NORTH) trem_t[1] = 1.0f - trem_d * (0.5f + 0.5f * fsin1(wrap1(trem_ph + 0.5f)));
+    dtl = (trem_t[0] - tl) / (float)n; dtr = (trem_t[1] - tr) / (float)n;
+
     for (i = 0; i < n; i++) {
-        float xl = xlb[i], xr = xrb[i], l, r, d, rin = 0.0f, ein = 0.0f, ml, mr, trm;
+        float xl = xlb[i], xr = xrb[i], l, r, d, rin = 0.0f, ein = 0.0f, ml, mr;
         /* the room's instrument */
         /* the room's filter, the tremolo */
         ml = svf_lp(&mf_l, xl * 0.5f, tf, 0.9f);
         mr = svf_lp(&mf_r, xr * 0.5f, tf, 0.9f);
-        trem_ph = wrap1(trem_ph + D.trate);
-        trm = 1.0f - trem_d * (0.5f + 0.5f * fsin1(trem_ph));
-        if (room == R_NORTH) {                  /* the organ's speaker turning: the sound goes round the room */
-            float t2 = trem_ph + 0.5f;
-            ml *= trm;
-            mr *= 1.0f - trem_d * (0.5f + 0.5f * fsin1(t2 >= 1.0f ? t2 - 1.0f : t2));
-        } else { ml *= trm; mr *= trm; }
+        tl += dtl; tr += dtr;
+        ml *= tl; mr *= tr;
         /* the dream: two saws a voice, one each side, the shimmer an octave up in both, through their own filter */
         if (D.dream > 0.0f && pad_sum > 0.0f) {
             float pl = plb[i], pr = prb[i];
@@ -1402,95 +1415,124 @@ static void block(int32_t *out, uint32_t n)
             d = z * 0.03f * fl_depth;
             l += d; r += d;
         }
-        /* the echo, ping-pong, at half rate; and the room's reverb, at half rate too */
-        ec_acc += ein * 0.5f;
-        rv_acc += rin * 0.5f;
-        if ((half ^= 1u) == 0u) {
-            if (D.echo > 0.0f) {
-                float in = ec_acc, rl, rr;
-                uint32_t rd = (ec_w - D.ec_len) & (EC_N - 1u);
-                rl = (float)ec_l[rd] * (1.0f / 32768.0f);
-                rr = (float)ec_r[rd] * (1.0f / 32768.0f);
-                ec_lp += 0.4f * (rr - ec_lp);   /* each repeat a little darker */
-                ec_l[ec_w & (EC_N - 1u)] = (int16_t)(clampf(in + ec_lp * D.fb, -0.99f, 0.99f) * 32767.0f);
-                ec_r[ec_w & (EC_N - 1u)] = (int16_t)(clampf(rl * D.fb, -0.99f, 0.99f) * 32767.0f);
-                ec_w++;
-                ec_ol = rl; ec_or = rr;
+        lo_[i] = l; ro_[i] = r; ri_[i] = rin; ei_[i] = ein;
+    }
+    /* the echo, ping-pong, at half rate */
+    if (D.echo > 0.0f) {
+        const float fb = D.fb, eg = D.echo;
+        float acc = ec_acc, lp = ec_lp, ol = ec_ol, or_ = ec_or, sl = ec_sl, sr = ec_sr;
+        uint32_t w = ec_w, h = half, rd;
+        for (i = 0; i < n; i++) {
+            acc += ei_[i] * 0.5f;
+            if ((h ^= 1u) == 0u) {
+                rd = (w - D.ec_len) & (EC_N - 1u);
+                ol = (float)ec_l[rd] * (1.0f / 32768.0f);
+                or_ = (float)ec_r[rd] * (1.0f / 32768.0f);
+                lp += 0.4f * (or_ - lp);        /* each repeat a little darker */
+                ec_l[w & (EC_N - 1u)] = (int16_t)(clampf(acc + lp * fb, -0.99f, 0.99f) * 32767.0f);
+                ec_r[w & (EC_N - 1u)] = (int16_t)(clampf(ol * fb, -0.99f, 0.99f) * 32767.0f);
+                w++;
+                acc = 0.0f;
             }
-            if (D.rv > 0.0f) {
-                float x = rv_acc * 0.35f, y[4], s, mfr;
+            sl += (ol - sl) * 0.3f;
+            sr += (or_ - sr) * 0.3f;
+            lo_[i] += sl * eg;
+            ro_[i] += sr * eg;
+        }
+        ec_acc = acc; ec_lp = lp; ec_ol = ol; ec_or = or_; ec_sl = sl; ec_sr = sr; ec_w = w;
+    }
+    /* the room's reverb, at half rate too */
+    if (D.rv > 0.0f) {
+        const float rg = D.rv;
+        float acc = rv_acc, ol = rv_ol, or_ = rv_or, sl = rv_sl, sr = rv_sr, mfr;
+        uint32_t h = half, md;
+        fd_mph = wrap1(fd_mph + 0.37f * ISR * (float)n);
+        mfr = 6.0f + 5.0f * fsin1(fd_mph);      /* the first line's length swims a little */
+        md = (uint32_t)mfr;
+        for (i = 0; i < n; i++) {
+            acc += ri_[i] * 0.5f;
+            if ((h ^= 1u) == 0u) {
+                float x = acc * 0.35f, y0, y1, y2, y3, s, yy;
                 int32_t mi;
-                for (c = 0; c < 2u; c++) {      /* the diffusers */
-                    float *bb = c ? ap1 : ap0, yy = bb[ap_i[c]];
-                    bb[ap_i[c]] = x + yy * 0.6f;
-                    x = yy - x * 0.6f;
-                    if (++ap_i[c] >= AP_LEN[c]) ap_i[c] = 0;
-                }
-                fd_mph = wrap1(fd_mph + 0.37f * 2.0f * ISR);
-                mfr = 6.0f + 5.0f * fsin1(fd_mph);   /* the first line's length swims a little */
-                mi = (int32_t)fd_i[0] - (int32_t)mfr;
+                acc = 0.0f;
+                yy = ap0[ap_i[0]]; ap0[ap_i[0]] = x + yy * 0.6f; x = yy - x * 0.6f;   /* the diffusers */
+                if (++ap_i[0] >= AP_LEN[0]) ap_i[0] = 0;
+                yy = ap1[ap_i[1]]; ap1[ap_i[1]] = x + yy * 0.6f; x = yy - x * 0.6f;
+                if (++ap_i[1] >= AP_LEN[1]) ap_i[1] = 0;
+                mi = (int32_t)fd_i[0] - (int32_t)md;
                 if (mi < 0) mi += FD_LEN[0];
-                y[0] = fd0[mi];
-                for (c = 1; c < 4u; c++) y[c] = FD[c][fd_i[c]];
-                for (c = 0; c < 4u; c++) { fd_lp[c] += 0.45f * (y[c] - fd_lp[c]); y[c] = fd_lp[c] * fd_g[c]; }
-                s = (y[0] + y[1] + y[2] + y[3]) * 0.5f;
-                for (c = 0; c < 4u; c++) {
-                    FD[c][fd_i[c]] = y[c] - s + x + DNZ;
-                    if (++fd_i[c] >= FD_LEN[c]) fd_i[c] = 0;
-                }
-                rv_ol = y[0] + y[2] * 0.7f - y[1] * 0.3f;
-                rv_or = y[1] + y[3] * 0.7f - y[2] * 0.3f;
+                y0 = (fd_lp[0] += 0.45f * (fd0[mi] - fd_lp[0])) * fd_g[0];
+                y1 = (fd_lp[1] += 0.45f * (fd1[fd_i[1]] - fd_lp[1])) * fd_g[1];
+                y2 = (fd_lp[2] += 0.45f * (fd2[fd_i[2]] - fd_lp[2])) * fd_g[2];
+                y3 = (fd_lp[3] += 0.45f * (fd3[fd_i[3]] - fd_lp[3])) * fd_g[3];
+                s = x + DNZ - (y0 + y1 + y2 + y3) * 0.5f;
+                fd0[fd_i[0]] = y0 + s; if (++fd_i[0] >= FD_LEN[0]) fd_i[0] = 0;
+                fd1[fd_i[1]] = y1 + s; if (++fd_i[1] >= FD_LEN[1]) fd_i[1] = 0;
+                fd2[fd_i[2]] = y2 + s; if (++fd_i[2] >= FD_LEN[2]) fd_i[2] = 0;
+                fd3[fd_i[3]] = y3 + s; if (++fd_i[3] >= FD_LEN[3]) fd_i[3] = 0;
+                ol = y0 + y2 * 0.7f - y1 * 0.3f;
+                or_ = y1 + y3 * 0.7f - y2 * 0.3f;
             }
-            ec_acc = rv_acc = 0.0f;
+            sl += (ol - sl) * 0.4f;
+            sr += (or_ - sr) * 0.4f;
+            lo_[i] += sl * rg;
+            ro_[i] += sr * rg;
         }
-        if (D.echo > 0.0f) {
-            ec_sl += (ec_ol - ec_sl) * 0.3f;
-            ec_sr += (ec_or - ec_sr) * 0.3f;
-            l += ec_sl * D.echo;
-            r += ec_sr * D.echo;
-        }
-        if (D.rv > 0.0f) {
-            rv_sl += (rv_ol - rv_sl) * 0.4f;
-            rv_sr += (rv_or - rv_sr) * 0.4f;
-            l += rv_sl * D.rv;
-            r += rv_sr * D.rv;
-        }
-        /* the tape: everything onto one track, off it again wavering (and stopping, and winding back) */
-        {
-            float want = sp_t != ~0u && sp_kind == S_DIANE ? 1.0f : D.tape;
-            tp_mix += (want - tp_mix) * 0.0005f;
-            if (tp_mix > 0.002f) {
-                float in = (l + r) * 0.5f, dl, rp, fr, y, z = noise();
-                int32_t i0;
-                tp_buf[tp_w & (TP_N - 1u)] = clampf(in, -2.0f, 2.0f);
-                tp_wow = wrap1(tp_wow + 0.55f * ISR);
-                tp_flut = wrap1(tp_flut + 8.7f * ISR);
-                if (!(tp_w & 255u)) tp_dn = noise();
-                tp_drift += (tp_dn - tp_drift) * 0.0004f;
-                dl = 320.0f + tp_mix * (34.0f * fsin1(tp_wow) + 3.5f * fsin1(tp_flut) + 22.0f * tp_drift) + tp_extra;
-                if (dl > (float)(TP_N - 4u)) dl = (float)(TP_N - 4u);
-                rp = (float)(tp_w & (TP_N - 1u)) - dl;   /* a small index: the counter itself grows past what a float holds */
-                tp_w++;
-                if (rp < 0.0f) rp += (float)TP_N;
-                i0 = (int32_t)rp;
-                fr = rp - (float)i0;
-                y = tp_buf[(uint32_t)i0 & (TP_N - 1u)] * (1.0f - fr) + tp_buf[(uint32_t)(i0 + 1) & (TP_N - 1u)] * fr;
-                tp_hp += 0.03f * (y - tp_hp);   /* a small speaker: no lows, no highs */
-                y -= tp_hp * tp_mix;
-                tp_lp += (0.55f - 0.3f * tp_mix) * (y - tp_lp);
-                tp_lp2 += (0.55f - 0.3f * tp_mix) * (tp_lp - tp_lp2);
-                y = sat(tp_lp2 * (1.0f + tp_mix * 0.6f)) * tp_gain + z * 0.006f * tp_mix;
-                l += (y - l) * tp_mix;
-                r += (y - r) * tp_mix;
+        rv_acc = acc; rv_ol = ol; rv_or = or_; rv_sl = sl; rv_sr = sr;
+    }
+    half ^= n & 1u;
+    /* the tape: everything onto one track, off it again wavering (and stopping, and winding back); how far back it
+     * reads is worked out once a block and glides there */
+    {
+        float want = sp_t != ~0u && sp_kind == S_DIANE ? 1.0f : D.tape;
+        tp_mix += (want - tp_mix) * 0.0005f * (float)n;
+        if (tp_mix > 0.002f) {
+            const float mix = tp_mix, kl = 0.55f - 0.3f * mix, dr = 1.0f + mix * 0.6f, nz = 0.006f * mix, gn = tp_gain;
+            float dl, di, hp = tp_hp, lp = tp_lp, lp2 = tp_lp2, *restrict tb = tp_buf;
+            uint32_t w = tp_w;
+            tp_wow = wrap1(tp_wow + 0.55f * ISR * (float)n);
+            tp_flut = wrap1(tp_flut + 8.7f * ISR * (float)n);
+            if ((w & 255u) < n) tp_dn = noise();
+            tp_drift += (tp_dn - tp_drift) * 0.0004f * (float)n;
+            dl = 320.0f + mix * (34.0f * fsin1(tp_wow) + 3.5f * fsin1(tp_flut) + 22.0f * tp_drift) + tp_extra;
+            if (dl > (float)(TP_N - 4u)) dl = (float)(TP_N - 4u);
+            if (tp_dl <= 0.0f) tp_dl = dl;
+            di = (dl - tp_dl) * (n == BLK ? 1.0f / (float)BLK : 1.0f / (float)n);
+            dl = tp_dl;
+            for (i = 0; i < n; i++) {
+                float l = lo_[i], r = ro_[i], y, f;
+                uint32_t k;
+                tb[w & (TP_N - 1u)] = clampf((l + r) * 0.5f, -2.0f, 2.0f);
+                dl += di;
+                k = (uint32_t)dl;
+                f = dl - (float)k;
+                y = tb[(w - k) & (TP_N - 1u)];
+                y += (tb[(w - k - 1u) & (TP_N - 1u)] - y) * f;
+                w++;
+                hp += 0.03f * (y - hp);         /* a small speaker: no lows, no highs */
+                y -= hp * mix;
+                lp += kl * (y - lp);
+                lp2 += kl * (lp - lp2);
+                y = sat(lp2 * dr) * gn + noise() * nz;
+                lo_[i] = l + (y - l) * mix;
+                ro_[i] = r + (y - r) * mix;
             }
+            tp_hp = hp; tp_lp = lp; tp_lp2 = lp2; tp_w = w; tp_dl = dl;
+        } else tp_dl = 0.0f;
+    }
+    {
+        float x0 = dc_x[0], x1 = dc_x[1], y0 = dc_y[0], y1 = dc_y[1];
+        for (i = 0; i < n; i++) {
+            float l = lo_[i], r = ro_[i];
+            y0 = l - x0 + 0.9975f * y0; x0 = l;
+            y1 = r - x1 + 0.9975f * y1; x1 = r;
+            l = sat(y0 * 0.8f) * 30000.0f;
+            r = sat(y1 * 0.8f) * 30000.0f;
+            if (fabsf_(l) > peak) peak = fabsf_(l);
+            out[2 * i] += (int32_t)l;
+            out[2 * i + 1u] += (int32_t)r;
         }
-        d = l - dc_x[0] + 0.9975f * dc_y[0]; dc_x[0] = l; dc_y[0] = d; l = d;
-        d = r - dc_x[1] + 0.9975f * dc_y[1]; dc_x[1] = r; dc_y[1] = d; r = d;
-        l = sat(l * 0.8f) * 30000.0f;
-        r = sat(r * 0.8f) * 30000.0f;
-        if (fabsf_(l) > peak) peak = fabsf_(l);
-        out[2 * i] += (int32_t)l;
-        out[2 * i + 1u] += (int32_t)r;
+        dc_x[0] = x0; dc_x[1] = x1; dc_y[0] = y0; dc_y[1] = y1;
     }
     sample_ctr += n;
     vis_peak = peak * (1.0f / 30000.0f);

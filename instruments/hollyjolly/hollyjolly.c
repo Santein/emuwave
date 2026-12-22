@@ -67,7 +67,7 @@ static const patch_t PRESETS[N_PRESETS] = {
     {W_ORGAN,     25, OC_8,   30,  75, 10, 3,  30,  85, L_BOOGIE,    60, 25,  0,  LV_FLUTE,  0,  0,   35, 25, 20, 40,  138, DR_ROCKIN,  85, 0,  CH_MAJ6,  {0}, "ROCKIN TREE"},
     {W_BRASS,     30, OC_8,   50,  60, 20, 8,  40,  80, L_OCTAVES,   55, 20,  45, LV_GLOCK,  0,  10,  45, 30, 0,  25,  116, DR_JINGLE,  80, 30, CH_MAJ7,  {0}, "JINGLE POP"},
     {W_CHOIR,     35, OC_16,  80,  55, 10, 60, 75,  50, L_PEDAL,     30, 60,  45, LV_CHIMES, 0,  0,   85, 20, 20, 30,  84,  DR_WALTZ,   45, 35, CH_OFF,   {0}, "SILENT NIGHT"},
-    {W_CHOIR,     45, OC_ALL, 90,  60, 15, 70, 80,  0,  L_PEDAL,     30, 60,  40, LV_CHIMES, 0,  0,   95, 30, 0,  20,  90,  DR_OFF,     0,  50, CH_MAJOR, {0}, "ANGEL CHOIR"},
+    {W_CHOIR,     45, OC_ALL, 90,  60, 15, 62, 80,  0,  L_PEDAL,     30, 60,  40, LV_CHIMES, 0,  0,   95, 30, 0,  20,  90,  DR_OFF,     0,  50, CH_MAJOR, {0}, "ANGEL CHOIR"},
     {W_BRASS,     25, OC_16,  35,  55, 25, 5,  30,  80, L_POLKA,     50, 15,  55, LV_GLOCK,  0,  0,   40, 20, 0,  30,  112, DR_MARCH,   85, 0,  CH_OFF,   {0}, "TOY SOLDIERS"},
     {W_ORGAN,     20, OC_8,   45,  55, 10, 5,  40,  70, L_WALKING,   35, 40,  45, LV_FLUTE,  40, 50,  50, 20, 55, 60,  96,  DR_SWING,   60, 0,  CH_MAJ6,  {0}, "FIRESIDE"},
     {W_STRINGS,   35, OC_16,  85,  62, 10, 45, 60,  70, L_OOMPAH,    40, 40,  50, LV_FLUTE,  35, 55,  70, 25, 10, 25,  150, DR_WALTZ,   60, 30, CH_OFF,   {0}, "SNOW WALTZ"},
@@ -119,10 +119,16 @@ FI float wrap1(float t) { return t >= 1.0f ? t - 1.0f : t; }
 FI int32_t ifloor(float x) { int32_t i = (int32_t)x; return (float)i > x ? i - 1 : i; }
 FI float wrapm(float x) { return x < 0.0f ? x + 1.0f : x >= 1.0f ? x - 1.0f : x; }   /* x within (-1, 2) */
 FI float fracp(float x) { return x - (float)(int32_t)x; }                              /* x >= 0 */
+FI float em1(float x)                          /* 1 - e^-x. By its series when x is small: fexp2 is 0.08 % off just under 0,
+                                                 * which made every time over 30 ms come out as 30 ms */
+{
+    if (x < 0.1f) return x * (1.0f - x * (0.5f - x * 0.1666667f));
+    return 1.0f - fexp2(-1.442695f * x);
+}
 FI float k_of_s(float sec)
 {
     if (sec < 0.0001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f / (sec * SR));
+    return em1(1.0f / (sec * SR));
 }
 FI float time_of(uint32_t p) { return 0.001f * fexp2((float)p * 0.1329f); }   /* 0..100: 1 ms .. 10 s */
 static uint32_t seed = 18571225u;
@@ -282,7 +288,7 @@ static void derive(void)
     D.step_inc = (float)bpm * 4.0f / 60.0f / SR;
     D.kit = (float)p->kit * 0.01f;
     D.snow = (float)p->snow * 0.0055f;
-    D.bass = (float)p->bass * 0.0062f;
+    D.bass = (float)p->bass * 0.0052f;
     D.btone = (float)p->btone * 0.01f;
     D.bdm = 1.0f - k_of_s(0.06f * fexp2((float)p->bdecay * 0.05f));
     D.lead = (float)p->lead * 0.0055f;
@@ -350,9 +356,9 @@ static void hit(uint32_t which, uint32_t arg, float g)
     case DRM_CLAP: c_n = 0; c_amp = 1.0f; c_g = g; break;
     case DRM_SNARE: s_tone = 1.0f; s_nz = 1.0f; s_g = g; break;
     case DRM_HAT: h_amp = 0.6f; h_k = k_of_s(0.025f); h_g = g; break;
-    case DRM_OHAT: h_amp = 0.85f; h_k = k_of_s(0.2f); h_g = g; break;
-    case DRM_RIDE: h_amp = 0.7f; h_k = k_of_s(0.32f); h_g = g; break;
-    case DRM_CRASH: h_amp = 1.0f; h_k = k_of_s(0.9f); h_g = g; break;
+    case DRM_OHAT: h_amp = 0.6f; h_k = k_of_s(0.2f); h_g = g; break;
+    case DRM_RIDE: h_amp = 0.5f; h_k = k_of_s(0.32f); h_g = g; break;
+    case DRM_CRASH: h_amp = 0.7f; h_k = k_of_s(0.9f); h_g = g; break;
     case DRM_JINGLE:
         jg_env = 1.0f; jg_k = 1.0f - k_of_s(JG_TAU[arg < 3u ? arg : 0]); jg_g = g;
         if (arg) vis_beat = vis_beat > 0.6f ? vis_beat : 0.6f;
@@ -777,7 +783,7 @@ static void perc(uint32_t n)
             jg_lp += 0.5f * (z - jg_lp);
             o += (z - jg_lp) * jg_env * 0.35f;
             jg_env *= jg_k;
-            d = o * jg_g * 0.22f;
+            d = o * jg_g * 0.14f;
             pl[i] += d * 0.85f; pr[i] += d * 1.15f;
             prin[i] += d * 0.6f;
         }
@@ -793,7 +799,7 @@ static void perc(uint32_t n)
             br_lp += 0.45f * (z - br_lp);
             br_lp2 += 0.06f * (br_lp - br_lp2);
             if (br_att < 1.0f) br_att += 1.0f / (0.012f * SR);
-            d = (br_lp - br_lp2) * br_env * (br_att < 1.0f ? br_att : 1.0f) * br_g * 0.7f;
+            d = (br_lp - br_lp2) * br_env * (br_att < 1.0f ? br_att : 1.0f) * br_g * 0.5f;
             br_env *= br_k;
             pl[i] += d * 0.9f; pr[i] += d;
             prin[i] += d * 0.6f;

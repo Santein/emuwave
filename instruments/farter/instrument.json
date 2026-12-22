@@ -3,7 +3,7 @@
  "module": "FARTER",
  "by": "Emuwave",
  "kind": "analog",
- "version": "2",
+ "version": "3",
  "license": "GPL-3.0-only",
  "voices": "4 (poly), or 1 gliding; the fart machine",
  "description": "A fart synthesizer, every fart played and none sampled: air pulses through a resonant body, with breath, wet crackles, flutter, BRAAP drive and a size from XS to XXL.",

@@ -182,10 +182,16 @@ FI float fsin1(float t)                         /* sin(2 pi t) for t in [0, 1) *
 }
 FI float wrap1(float t) { return t >= 1.0f ? t - 1.0f : t; }
 FI int32_t ifloor(float x) { int32_t i = (int32_t)x; return (float)i > x ? i - 1 : i; }
+FI float em1(float x)                          /* 1 - e^-x. By its series when x is small: fexp2 is 0.08 % off just under 0,
+                                                 * which made every time over 30 ms come out as 30 ms */
+{
+    if (x < 0.1f) return x * (1.0f - x * (0.5f - x * 0.1666667f));
+    return 1.0f - fexp2(-1.442695f * x);
+}
 FI float k_of_s(float sec)
 {
     if (sec < 0.0001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f / (sec * SR));
+    return em1(1.0f / (sec * SR));
 }
 static uint32_t seed = 18800610u;
 FI float noise(void) { seed = seed * 1664525u + 1013904223u; return (float)(int32_t)seed * (1.0f / 2147483648.0f); }
@@ -237,7 +243,7 @@ FI float ks_d(float hz, float s)
 }
 static void ks_decay(ks_t *k, float hz, float t60)
 {
-    k->g = fexp2(-9.966f / (hz * t60));        /* 60 dB in t60 s: a pass a period */
+    k->g = 1.0f - em1(6.90776f / (hz * t60));        /* 60 dB in t60 s: a pass a period */
     if (k->g > 0.9999f) k->g = 0.9999f;
 }
 static void ks_tune(ks_t *k, float hz, float s, float t60) { k->s = s; k->d = ks_d(hz, s); ks_decay(k, hz, t60); }
@@ -625,7 +631,7 @@ static void hit(uint32_t which, uint32_t arg, float g)
     case DRM_CLAP: c_n = 0; c_amp = 1.0f; c_g = g; break;
     case DRM_SNARE: s_tone = 1.0f; s_nz = 1.0f; s_g = g; break;
     case DRM_HAT: h_amp = 0.6f; h_k = k_of_s(0.025f); h_g = g; break;
-    case DRM_OHAT: h_amp = 0.85f; h_k = k_of_s(0.2f); h_g = g; break;
+    case DRM_OHAT: h_amp = 0.6f; h_k = k_of_s(0.2f); h_g = g; break;
     case DRM_DUM: tm_ph = 0.0f; tm_pe = 1.0f; tm_amp = 1.0f; tm_n = 1.0f; tm_g = g; vis_beat = 1.0f; vis_kicks++; break;
     case DRM_SLAP: ts_tone = 1.0f; ts_nz = 1.0f; ts_g = g; if (vis_beat < 0.5f) vis_beat = 0.5f; break;
     case DRM_JINGLE: jg_env = 1.0f; jg_k = 1.0f - k_of_s(JG_TAU[arg < 3u ? arg : 0]); jg_g = g; break;
@@ -1068,6 +1074,7 @@ FI float ks_run_s(ks_t *k, float *b, uint32_t *sd)
     k->w = w + 1u;
     return z;
 }
+static float pll[BLK], plr[BLK];
 static float secb[BLK], gtrb[BLK], bassb[BLK], lb[BLK], rb[BLK], rinb[BLK], einb[BLK];
 static void strings(uint32_t n, float gl, uint32_t *sd)
 {
@@ -1189,21 +1196,25 @@ static void block(int32_t *out, uint32_t n)
         sjob.n = n; sjob.gl = gl;
         if (c1_ok && HB_HOST_HAS(H, c1_wait)) c1 = H->c1_run(strings_c1, 0);
         if (!c1) strings(n, gl, &sseed[0]);
+        if (plucked) {                          /* the lead's strings, a voice's block at a time */
+            for (i = 0; i < n; i++) pll[i] = plr[i] = 0.0f;
+            for (j = 0; j < NV; j++) {
+                voice_t *v = &vo[j];
+                float lev = v->lev, *ba = ksb[j * 2], *bb = ksb[j * 2 + 1];
+                if (!v->stage) continue;
+                for (i = 0; i < n; i++) {
+                    float oa = ks_run(&v->a, ba), ob = ks_run(&v->b, bb), m = fabsf_(oa + ob);
+                    if (m > lev) lev = m;
+                    pll[i] += oa * 0.62f + ob * 0.38f;
+                    plr[i] += oa * 0.38f + ob * 0.62f;
+                }
+                v->lev = lev;
+            }
+        }
         for (i = 0; i < n; i++) {
             float x = 0.0f, l = 0.0f, r = 0.0f, d, s, rin = 0.0f, ein = 0.0f;
             if (plucked) {
-                float sl = 0.0f, sr = 0.0f;
-                for (j = 0; j < NV; j++) {
-                    voice_t *v = &vo[j];
-                    float oa, ob, m;
-                    if (!v->stage) continue;
-                    oa = ks_run(&v->a, ksb[j * 2]);
-                    ob = ks_run(&v->b, ksb[j * 2 + 1]);
-                    m = fabsf_(oa + ob);
-                    if (m > v->lev) v->lev = m;
-                    sl += oa * 0.62f + ob * 0.38f;
-                    sr += oa * 0.38f + ob * 0.62f;
-                }
+                float sl = pll[i], sr = plr[i];
                 if (D.lead == V_PIANINO) { sl *= 0.62f; sr *= 0.62f; }
                 d = sl - dc_x[0] + 0.995f * dc_y[0]; dc_x[0] = sl; dc_y[0] = d; sl = d;
                 d = sr - dc_x[1] + 0.995f * dc_y[1]; dc_x[1] = sr; dc_y[1] = d; sr = d;
@@ -1410,7 +1421,7 @@ static void block(int32_t *out, uint32_t n)
             jg_lp += 0.5f * (z - jg_lp);
             o += (z - jg_lp) * jg_env * 0.3f;
             jg_env *= jg_k;
-            d = o * jg_g * 0.2f;
+            d = o * jg_g * 0.13f;
             l += d * 0.85f; r += d * 1.15f;
             rin += d * 0.5f;
         }

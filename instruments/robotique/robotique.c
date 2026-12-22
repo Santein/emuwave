@@ -98,10 +98,16 @@ FI float fsin1(float t)                         /* sin(2 pi t) for t in [0, 1) *
     return x * (1.5f - 0.5f * x * x);                                                /* bent towards a sine */
 }
 FI float wrap1(float t) { return t >= 1.0f ? t - 1.0f : t; }
+FI float em1(float x)                          /* 1 - e^-x. By its series when x is small: fexp2 is 0.08 % off just under 0,
+                                                 * which made every time over 30 ms come out as 30 ms */
+{
+    if (x < 0.1f) return x * (1.0f - x * (0.5f - x * 0.1666667f));
+    return 1.0f - fexp2(-1.442695f * x);
+}
 FI float k_of_s(float sec)                      /* a one-pole's coefficient for a time constant in seconds */
 {
     if (sec < 0.0001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f / (sec * SR));
+    return em1(1.0f / (sec * SR));
 }
 FI float time_of(uint32_t p) { return 0.001f * fexp2((float)p * 0.1329f); }   /* 0..100: 1 ms .. 10 s */
 static uint32_t seed = 22222u;
@@ -196,7 +202,7 @@ static void derive(void)
     D.kr = k_of_s(r);
     D.sus = (float)p->sustain * 0.01f;
     D.kfd = k_of_s(time_of(p->fdecay) * 0.3f);
-    D.kglide = mono ? 1.0f - fexp2(-1.442695f * (float)BLK / (0.004f * fexp2((float)p->glide * 0.075f) * SR)) : 1.0f;
+    D.kglide = mono ? em1((float)BLK / (0.004f * fexp2((float)p->glide * 0.075f) * SR)) : 1.0f;
     D.det = (float)p->detune * (p->wave == W_SUPER ? 0.00025f : 0.00012f);
     D.sub = (float)p->sub * 0.007f;
     D.res = (float)p->reso * 0.039f;                    /* 0 .. 3.9 */
@@ -353,7 +359,7 @@ static void on_step(void)
     vis_step = s;
     if (run) {
         if ((s & 3u) == 0u) { k_ph = 0.0f; k_pe = 1.0f; k_amp = 1.0f; k_click = 1.0f; vis_beat = 1.0f; }
-        if ((s & 3u) == 2u) { h_amp = 0.9f; h_k = k_of_s(0.07f); }
+        if ((s & 3u) == 2u) { h_amp = 0.7f; h_k = k_of_s(0.07f); }
         else if (s & 1u) { h_amp = 0.35f; h_k = k_of_s(0.018f); }
         if (s == 4u || s == 12u) { c_amp = 1.0f; c_burst = 1.0f; c_t = 0; }
     }

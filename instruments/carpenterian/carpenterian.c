@@ -73,7 +73,7 @@ static const patch_t PRESETS[N_PRESETS] = {
     {W_PWM,      60, 30, 20,  40, 45, 50, 75,  60, 70, 80, 80,  70, P_HALF,     40, O_LOW,   85, 30, 70, 35,  100, M_44, DR_CLOCK,  60, CH_DREAD,  {0}, "DARK MATTER"},
     {W_SAWSQ,    30, 20, 0,   65, 30, 50, 30,  0,  40, 70, 25,  85, P_OCTAVES,  55, O_LOW,   40, 35, 25, 10,  128, M_44, DR_DRIVE,  80, CH_FIFTH,  {0}, "CHROME HEART"},
     {W_SAW,      25, 30, 30,  35, 35, 30, 55,  20, 60, 70, 60,  75, P_HALF,     35, O_MID,   70, 30, 30, 25,  84,  M_68, DR_STALK,  65, CH_OFF,    {0}, "THEY WATCH"},
-    {W_PWM,      45, 15, 25,  50, 20, 40, 80,  80, 70, 90, 85,  0,  P_EIGHTHS,  40, O_MID,   85, 40, 70, 30,  80,  M_44, DR_OFF,    0,  CH_SUS2,   {0}, "COLD STAR"},
+    {W_PWM,      45, 15, 25,  50, 20, 40, 80,  68, 70, 90, 76,  0,  P_EIGHTHS,  40, O_MID,   85, 40, 70, 30,  80,  M_44, DR_OFF,    0,  CH_SUS2,   {0}, "COLD STAR"},
     {W_SAWSQ,    45, 40, 0,   45, 40, 70, 40,  8,  55, 65, 40,  85, P_THREE2,   45, O_LOW,   60, 25, 35, 15,  138, M_54, DR_MARCH,  75, CH_MINOR,  {0}, "LAST SIEGE"},
 };
 /* the chords: semitones over the key, up to three */
@@ -117,10 +117,16 @@ FI int32_t ifloor(float x) { int32_t i = (int32_t)x; return (float)i > x ? i - 1
 FI float frac(float x) { return x - (float)ifloor(x); }
 FI float wrapm(float x) { return x < 0.0f ? x + 1.0f : x >= 1.0f ? x - 1.0f : x; }   /* x within (-1, 2) */
 FI float fracp(float x) { return x - (float)(int32_t)x; }                              /* x >= 0 */
+FI float em1(float x)                          /* 1 - e^-x. By its series when x is small: fexp2 is 0.08 % off just under 0,
+                                                 * which made every time over 30 ms come out as 30 ms */
+{
+    if (x < 0.1f) return x * (1.0f - x * (0.5f - x * 0.1666667f));
+    return 1.0f - fexp2(-1.442695f * x);
+}
 FI float k_of_s(float sec)
 {
     if (sec < 0.0001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f / (sec * SR));
+    return em1(1.0f / (sec * SR));
 }
 FI float time_of(uint32_t p) { return 0.001f * fexp2((float)p * 0.1329f); }   /* 0..100: 1 ms .. 10 s */
 static uint32_t seed = 19781025u;
@@ -308,7 +314,7 @@ static void hit(uint32_t which, uint32_t arg, float g)
     case DRM_HEART: k_ph = 0.0f; k_pe = 0.5f; k_amp = 1.0f; k_click = 0.15f; k_g = g; k_dec = 0.99955f; k_hz = 42.0f; vis_beat = 0.8f; break;
     case DRM_SNARE: s_tone = 1.0f; s_nz = 1.0f; s_g = g; break;
     case DRM_HAT: h_amp = 0.55f; h_k = k_of_s(0.03f); h_g = g; break;
-    case DRM_OHAT: h_amp = 0.8f; h_k = k_of_s(0.18f); h_g = g; break;
+    case DRM_OHAT: h_amp = 0.6f; h_k = k_of_s(0.18f); h_g = g; break;
     case DRM_TOM: {
         static const float TOM_HZ[8] = {260.0f, 220.0f, 180.0f, 150.0f, 120.0f, 100.0f, 82.0f, 68.0f};
         t_hz = TOM_HZ[arg & 7u]; t_pe = 1.0f; t_amp = 1.0f; t_g = g; break;

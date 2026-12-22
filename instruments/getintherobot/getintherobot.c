@@ -73,7 +73,7 @@ static const patch_t PRESETS[N_PRESETS] = {
     {30, 50, PL_PIANO,    25,  50, 40, 35, 30,  50, 55, 30, 0,   25, 25, 25, 25,  SP_HANGAR,  35, 80, 80,  BT_AUTO,    72, 60, BA_OFF, "CONTACT"},
     {62, 60, PL_CELLO,    35,  85, 40, 50, 40,  45, 45, 30, 0,   35, 25, 25, 25,  SP_HANGAR,  30, 80, 80,  BT_MARCH,  104, 80, BA_OFF, "MARCH ON"},
     {48, 45, PL_CELLO,    45,  55, 95, 90, 30,  50, 50, 30, 0,   30, 25, 20, 20,  SP_HANGAR,  45, 80, 80,  BT_STOMP,   90, 70, BA_OFF, "HANGAR BAY"},
-    {15, 70, PL_MUSICBOX, 15,  40, 25, 20, 20,  50, 70, 20, 0,   10, 10, 10, 10,  SP_COCKPIT, 40, 80, 80,  BT_HEART,   58, 45, BA_OFF, "MUSIC BOX"},
+    {15, 70, PL_MUSICBOX, 15,  40, 25, 20, 20,  50, 52, 20, 0,   10, 10, 10, 10,  SP_COCKPIT, 40, 80, 80,  BT_HEART,   58, 45, BA_OFF, "MUSIC BOX"},
     {80, 68, PL_CELLO,    40,  80, 60, 50, 45,  40, 50, 30, 0,   45, 40, 45, 40,  SP_HANGAR,  30, 80, 80,  BT_STOMP,  112, 80, BA_OFF, "FULL SYNC"},
     {97, 72, PL_CELLO,    55,  90, 60, 70, 55,  40, 50, 30, 0,   85, 80, 85, 80,  SP_CITY,    30, 80, 75,  BT_BERSERK, 140, 85, BA_OFF, "BERSERK"},
     {65, 58, PL_CELLO,    35,  75, 50, 50, 40,  45, 50, 30, 0,   40, 35, 35, 35,  SP_HANGAR,  30, 80, 80,  BT_AUTO,   108, 75, BA_1,   "LAST MINUTE"},
@@ -115,15 +115,21 @@ FI float fsin1(float t)                         /* sin(2 pi t), t in [0, 1) */
 }
 FI float wrap1(float t) { return t >= 1.0f ? t - (float)(int32_t)t : t; }
 FI float frac1(float t) { return t - (float)(int32_t)t + (t < 0.0f ? 1.0f : 0.0f); }
+FI float em1(float x)                          /* 1 - e^-x. By its series when x is small: fexp2 is 0.08 % off just under 0,
+                                                 * which made every time over 30 ms come out as 30 ms */
+{
+    if (x < 0.1f) return x * (1.0f - x * (0.5f - x * 0.1666667f));
+    return 1.0f - fexp2(-1.442695f * x);
+}
 FI float kb_of_s(float sec)                     /* a one-pole's coefficient, for a step a block long */
 {
     if (sec < 0.0001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f * (float)BLK / (sec * SR));
+    return em1((float)BLK / (sec * SR));
 }
 FI float k_of_s(float sec)
 {
     if (sec < 0.0001f) return 1.0f;
-    return 1.0f - fexp2(-1.442695f / (sec * SR));
+    return em1(1.0f / (sec * SR));
 }
 FI float fabsf_(float x) { return x < 0.0f ? -x : x; }
 FI float blep(float t, float dt)                /* the polyBLEP at a saw's wrap */
@@ -698,7 +704,7 @@ static void voice_block(voice_t *v)
     /* the envelope: the pilot's attack and decay give way to the machine's */
     att = lerp(PILOT_ATT[D.pilot], lerp(0.014f, 0.002f, sb), 1.0f - v->pw) * D.att;
     dec = lerp(PILOT_DEC[D.pilot], 30.0f, 1.0f - v->pw);
-    rel = lerp(PILOT_REL[D.pilot], 0.3f, 1.0f - v->pw) * D.rel + sb * 1.6f;
+    rel = lerp(PILOT_REL[D.pilot], 0.3f, 1.0f - v->pw) * D.rel + sb * 0.6f;
     if (v->misfire) {
         target = 0.0f;
         if (v->stage == 1u && v->t > 0.35f) v->stage = 2;
