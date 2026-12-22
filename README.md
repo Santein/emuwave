@@ -260,7 +260,7 @@ a band, the room's air and a tape; SCL plays each room's event (see `instruments
 walkers (a bass, plucked strings, FM bells, a pad) play loops that change slowly by themselves over the key or chord
 you hold; GROWTH, MUTATION, SEASON and WIND steer them, the same seed always grows the same garden, and the screen is
 the landscape they cross (see `instruments/walkoflife/README.md`).
-**IBISCUS** plays chords with one finger, after the Orchid's way: hold a chord button, press a key; a voicing dial, strums,
+**IBISCUS** plays chords with one finger, after the Orchid's way: hold a chord pad, press a key; a voicing dial, strums,
 arpeggios and patterns, a bass that follows, twenty beats and a looper (see `instruments/ibiscus/README.md`).
 **ORGANS IMPLANT** is ten organs, each transplanted into an organ of the body: a tonewheel with its turning speaker in
 the HEART, the Italian combo of "Walk of Life" in the LARYNX, cathedral pipes in the LUNGS, a harmonium in the

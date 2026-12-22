@@ -424,7 +424,7 @@ function showAbout() {
 }
 const KEY_HELP = $("keyhelp").innerHTML;
 const IBISCUS_HELP = `Hold a chord button and press a key: <b>1 2 3 4</b> DIM MIN MAJ SUS · <b>5 6 7 8</b> add 6, m7, maj7, 9 ·
-  <b>A W S E D F T G Y H U J K O L P</b> play · <b>↑ ↓</b> voicing · <b>← →</b> bass voicing · <b>, .</b> sound · <b>9</b> knob page ·
+  <b>A W S E D F T G Y H U J K O L P</b> play · the panel's seven lowest keys are chord pads too · <b>↑ ↓</b> voicing · <b>← →</b> bass voicing · <b>, .</b> sound · <b>9</b> knob page ·
   <b>0</b> KEY mode · <b>Z</b> loop (hold: undo) · <b>Space</b> loop play / stop · <b>X</b> beat (hold: drums) · <b>Shift+Space</b> save`;
 const showHelp = () => { $("keyhelp").innerHTML = current?.id === "ibiscus" ? IBISCUS_HELP : KEY_HELP; };
 function select(e) {

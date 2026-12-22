@@ -8,7 +8,20 @@ the Orchid's public guides say it does; not made by, or connected with, Telepath
 
 ## Playing
 
-The two rows of four buttons at the panel's right are the chord buttons:
+The lowest seven keys are the chord pads, under the left hand as on the Orchid; the right hand plays the root on the
+other twenty:
+
+| F# | G# | A# | |
+| --- | --- | --- | --- |
+| **m7** | **maj7** | **9** | |
+
+| F | G | A | B |
+| --- | --- | --- | --- |
+| **DIM** | **MIN** | **MAJ** | **SUS** |
+
+The two rows of four buttons at the panel's right are the same chord buttons, and have the 6 as well; pads and buttons
+work together. A chord sounds the same from any octave, so the pads take nothing from it. To have those seven keys play
+notes, turn PADS off (page 5, KNOB4).
 
 | ENV | LFO | EDIT | GLO |
 | --- | --- | --- | --- |
@@ -18,8 +31,8 @@ The two rows of four buttons at the panel's right are the chord buttons:
 | --- | --- | --- | --- |
 | **6** | **m7** | **maj7** | **9** |
 
-- **Hold a type, press a key**: the key is the root. EDIT + C is C major. Add as many of the lower row as you like:
-  EDIT + PLAY + REC + C is Cmaj9. A key alone is a single note
+- **Hold a type, press a key**: the key is the root. MAJ + C is C major. Add as many of 6, m7, maj7 and 9 as you like:
+  MAJ + maj7 + 9 + C is Cmaj9. A key alone is a single note
 - **Two types pressed together** make a secret chord: DIM+MAJ augmented, MIN+SUS sus2, MAJ+SUS the bare fifth,
   DIM+MIN fourths, MIN+MAJ 7#9. Pressed one after the other, the last one wins
 - **KEY mode** (SCL): every key plays the chord that belongs to the key; the lower row adds notes of the scale, a type
@@ -40,14 +53,14 @@ FX turns the pages:
 | 1 | PERFORM | FX (all the effects) | KEY | BASS (its sound, or OFF) |
 | 2 | RATE (of PERFORM) | BPM | BEAT | LOOP (1 to 16 bars, FREE) |
 | 3 | TONE | the sound's motion | ECHO | REVERB |
-| 4 | STYLE | BASS MODE | QUANTIZE | VOICING (close, open) |
-| 5 | CHORDS (volume) | BASS | BEATS | VIEW (GEEK: where the notes sit) |
+| 4 | STYLE | B MODE (the bass' mode) | QUANT (quantize) | VOICING (close, open) |
+| 5 | CHORDS (volume) | BASS | BEATS | PADS (KEYS: the lowest seven keys are the chord pads, or OFF) |
 
 - **PERFORM**: STRUM, STRUM2 (two octaves), SLOP (loose, never twice the same), ARP, ARP UD, ARP 2 (two octaves), HARP
   (four octaves), PAT 1 to 11 (rhythms that stay the same however many notes the chord has)
 - **STYLE**: SIMPLE (the button first, then the key), ADV (also the other way round), FREE (change the chord as often as
   you like under a held key), LATCH (a tap keeps the button down: for one hand, or a mouse)
-- **BASS MODE**: CHORD (the root, under chords), UNISON (under single notes too), SINGLE (single notes play only the
+- **B MODE**: CHORD (the root, under chords), UNISON (under single notes too), SINGLE (single notes play only the
   bass), SOLO (the bass alone)
 
 | Button | A tap | Held |
@@ -66,7 +79,9 @@ notes, up to 32 bars.
 **MIDI in**: notes play as the keys do; channel 10 the drums; the pitch wheel, CC 1 (vibrato), 7, 64 (sustain), program
 change; start, stop and clock. **MIDI out**: what is performed on channel 1, the bass on 2, the drums on 4.
 
-**The screen** is the instrument itself, moving as you play it; the hibiscus opens a petal for each note of the chord.
+**The screen** shows what the panel cannot: the chord, its notes and where they sit from C1 to C8 (the bass in red),
+what each chord button is, with the button's and the key's own names, and what the four knobs do on this page. The
+hibiscus opens a petal for each note of the chord.
 
 In Emuwave's web app the computer's 1-4 and 5-8 are the chord buttons, 9 the pages, 0 KEY mode, Z the loop, X the beat,
 Space the loop's play / stop; an MPK mini's eight pads are the chord buttons too, the types on the upper row.
@@ -81,8 +96,8 @@ FM-1. If you run it on one, please say how it went in an issue here.
 
 ## Build
 
-`./build.sh PATH/TO/fm1-dock` (JieLi's toolchain; on a Mac, Docker running). `art/make_logo.py` draws the name on the
-panel, `art/make_font.py` its small print. In fm1-emu's strict mode the worst block measured was 46.7 % of the chip
+`./build.sh PATH/TO/fm1-dock` (JieLi's toolchain; on a Mac, Docker running). `art/make_font.py` draws the screen's
+small print. In fm1-emu's strict mode the worst block measured was 46.7 % of the chip
 (HARP over a beat and the bass).
 
 GPL-3.0-only.

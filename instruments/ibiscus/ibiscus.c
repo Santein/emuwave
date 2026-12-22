@@ -10,6 +10,8 @@
  *
  * The panel (HB_F_PANEL: all of it ours; HOME held 1.5 s opens fm1-dock's list):
  *   ENV LFO EDIT GLO / ARP SEQ PLAY REC   DIM MIN MAJ SUS / 6 m7 M7 9 (the two rows of four at the panel's right)
+ *   the lowest seven keys                 the same, for the left hand: F G A B  DIM MIN MAJ SUS, F# G# A#  m7 M7 9
+ *                                         (PADS, the last knob of the last page, gives them back to the notes)
  *   PRESETS       SOUND          ALGORITHM   VOICING         SELECT   BASS VOICING
  *   KNOB1..4      the page's (FX: the next page): PLAY, TIME, EFFECTS, OPTIONS, VOLUMES
  *   SCL           KEY mode on / off; held, a key sets the key (with MIN held, minor)
@@ -22,7 +24,6 @@
 #include <stdint.h>
 #include "hb_module.h"
 #include "sounds.h"
-#include "ibiscus_logo.h"
 
 #define SR 44100.0f
 #define BLK 16u
@@ -50,8 +51,8 @@ static struct {
     uint32_t magic;
     uint8_t preset, keymode, key, style;        /* key: 0..11 major, 12..23 minor */
     uint8_t bass, bmode, bpm, beat;
-    uint8_t quant, open, looplen, view;
-    uint8_t win, bwin, vch, vba, vbe, pad[3];
+    uint8_t quant, open, looplen, old;          /* old: the view, once */
+    uint8_t win, bwin, vch, vba, vbe, nopads, pad[2];      /* nopads: 0, so that older settings get the pads */
     patch_t p;
 } set;
 static struct { uint32_t magic; uint8_t has[N_USER]; patch_t p[N_USER]; } bank;
@@ -202,7 +203,7 @@ static void mout(uint32_t s, uint32_t a, uint32_t b)
 #define NOEV 0xFFFFu
 typedef struct {
     uint32_t p1, p2, p3, p4;
-    float note, vel, amp, fe, ie, s1, s2, pl, pr;
+    float note, vel, amp, fe, ie, s1, s2, pl, pr, ol, or;   /* ol, or: its last sample */
     int32_t gate;                               /* samples to its own end; -1: until its key lets go */
     uint32_t age;
     uint16_t ev;                                /* the loop's event it is being recorded into */
@@ -278,7 +279,7 @@ static void derive(void)
     D.perf = P.perf;
     D.rate = P.rate;
     D.div = DIVS[clampi(P.rate * 6 / 101, 0, 5)];
-    D.drive = 1.0f + (float)s->drive * 0.05f * w;
+    D.drive = 1.0f + (float)s->drive * (float)s->drive * 0.0009f * w;      /* a touch stays a touch: a whole chord goes through it */
     D.mt = s->mt;
     D.mot = (float)P.mot * 0.01f * w;
     D.echo = (float)P.echo * 0.01f * w;
@@ -310,6 +311,7 @@ static uint32_t rec_add(uint32_t kind, uint32_t note, uint32_t vel)     /* into 
     e->t = (uint16_t)q; e->dur = 0; e->note = (uint8_t)note; e->vel = (uint8_t)vel; e->layer = (uint8_t)llayer;
     return lp.n++;
 }
+static float gh_l, gh_r, gh_b;                  /* where a taken voice stood: it fades in 3 ms, instead of a jump */
 static uint32_t rec_t0[NV + 1u], now_t;         /* when each voice began, in ticks */
 static void rec_close(uint32_t j)
 {
@@ -335,7 +337,9 @@ static void v_start(uint32_t j, uint32_t note, float vel, uint32_t owner, int32_
     voice_t *v = &vo[j];
     float pan = ((float)(age_ctr % 5u) - 2.0f) * 0.13f;
     v_release(j);
-    if (!v->stage) { v->amp = 0.0f; v->s1 = v->s2 = 0.0f; v->p1 = 0; v->p2 = (loop || j == NV) ? 0u : rnd() << 8; v->p3 = v->p4 = 0; }
+    if (v->stage) { if (j == NV) gh_b += v->ol; else { gh_l += v->ol; gh_r += v->or; } }
+    v->ol = v->or = 0.0f;
+    { v->amp = 0.0f; v->s1 = v->s2 = 0.0f; v->p1 = 0; v->p2 = (loop || j == NV) ? 0u : rnd() << 8; v->p3 = v->p4 = 0; }
     if ((j == NV ? DB.eng : DS.eng) != E_VA) v->p1 = v->p2 = v->p3 = v->p4 = 0;
     v->note = (float)note; v->key = (uint8_t)note; v->vel = 0.35f + 0.65f * vel;
     v->fe = v->ie = 1.0f;
@@ -348,12 +352,13 @@ static void v_start(uint32_t j, uint32_t note, float vel, uint32_t owner, int32_
 }
 static void treble(uint32_t note, float vel, uint32_t owner, int32_t gate, uint32_t loop)
 {
-    uint32_t j, pick = 0, best = ~0u;
+    uint32_t j, pick = 0;
+    float best = 1e9f;
     if (note > 120u) return;
-    for (j = 0; j < NV; j++) {                  /* a free one, else the oldest let go, else the oldest */
-        uint32_t a;
+    for (j = 0; j < NV; j++) {                  /* a free one, else the quietest let go, else the oldest */
+        float a;
         if (!vo[j].stage) { pick = j; break; }
-        a = vo[j].age + (vo[j].stage == 3u ? 0u : 0x40000000u);
+        a = vo[j].stage == 3u ? vo[j].amp : 2.0f + (float)(vo[j].age - age_ctr + 0x100000u);
         if (a < best) { best = a; pick = j; }
     }
     v_start(pick, note, vel, owner, gate, loop);
@@ -793,6 +798,7 @@ static void voice_run(voice_t *v, const dsnd_t *d, uint32_t n, float *bl, float 
     const snd_t *s = d->s;
     float a0 = v->amp, a1, da, g, k, c1, c2, c3, ic1 = v->s1, ic2 = v->s2, w, note, wide = d->det;
     float gl = v->pl * d->g * v->vel, gr = v->pr * d->g * v->vel;
+    float lo_ = 0.0f;
     uint32_t i, i1, i2, p1 = v->p1, p2 = v->p2, p3 = v->p3, p4 = v->p4;
     switch (v->stage) {
     case 1: a1 = a0 + (1.15f - a0) * d->ka; if (a1 >= 1.0f) { a1 = 1.0f; v->stage = 2; } break;
@@ -812,7 +818,7 @@ static void voice_run(voice_t *v, const dsnd_t *d, uint32_t n, float *bl, float 
     k = d->q;
     c1 = 1.0f / (1.0f + g * (g + k)); c2 = g * c1; c3 = g * c2;
 #define OUT(o) do { float x_ = (o), v3_ = x_ - ic2, v1_ = c1 * ic1 + c2 * v3_, v2_ = ic2 + c2 * ic1 + c3 * v3_; \
-        ic1 = v1_ + v1_ - ic1; ic2 = v2_ + v2_ - ic2; a0 += da; v2_ *= a0; bl[i] += v2_ * gl; br[i] += v2_ * gr; } while (0)
+        ic1 = v1_ + v1_ - ic1; ic2 = v2_ + v2_ - ic2; a0 += da; v2_ *= a0; bl[i] += v2_ * gl; br[i] += v2_ * gr; lo_ = v2_; } while (0)
     switch (d->eng) {
     case E_VA: {
         const int16_t *t1, *t2;
@@ -852,7 +858,8 @@ static void voice_run(voice_t *v, const dsnd_t *d, uint32_t n, float *bl, float 
     v->p1 = p1; v->p2 = p2; v->p3 = p3; v->p4 = p4;
     FLUSH(ic1); FLUSH(ic2);
     v->s1 = ic1; v->s2 = ic2;
-    if ((v->stage == 3u || (v->stage == 2u && d->sus <= 0.0f)) && v->amp < 0.0004f) { v->amp = 0.0f; v->stage = v->stage == 3u ? 0u : 2u; if (!v->stage) v->s1 = v->s2 = 0.0f; }
+    v->ol = lo_ * gl; v->or = lo_ * gr;
+    if ((v->stage == 3u || (v->stage == 2u && d->sus <= 0.0f)) && v->amp < 0.001f) { v->amp = 0.0f; v->stage = v->stage == 3u ? 0u : 2u; if (!v->stage) v->s1 = v->s2 = 0.0f; }
 }
 static void voices(uint32_t j0, uint32_t j1, uint32_t n, float *bl, float *br, uint32_t *rs)
 {
@@ -877,7 +884,14 @@ static float *const RV_CB[4] = {rv_c0, rv_c1, rv_c2, rv_c3};
 static float *const RV_AB[4] = {rv_a0, rv_a1, rv_a2, rv_a3};
 static const uint16_t RV_C[4] = {1557, 1617, 1491, 1422}, RV_A[4] = {556, 441, 579, 464};
 static uint32_t rv_ci[4], rv_ai[4];
-static float rv_lp[4], hl, hr, wl, wr, wl1, wr1, elp_l, elp_r, lim_env, lim_g = 1.0f, blp;
+static float rv_lp[4], hl, hr, wl, wr, wl1, wr1, elp_l, elp_r, blp;
+/* the limiter: it hears 64 samples ahead, holds its gain 25 ms and lets it up slowly, so the gain never follows the wave
+ * itself (that is distortion). Under its ceiling the output is straight. */
+#define LIM_LA 64u
+#define LIM_PRE 1.2f
+#define LIM_TOP 0.86f
+static float la_l[LIM_LA], la_r[LIM_LA], lim_env, lim_g = 1.0f, lim_d, lim_t = 1.0f;
+static uint32_t la_w, lim_hold;
 FI float mdr(float d)                           /* the modulated line, d samples back */
 {
     uint32_t i = (uint32_t)(int32_t)d;
@@ -888,7 +902,7 @@ static void block(int32_t *out, uint32_t n)
 {
     uint32_t i, j, c;
     int c1 = 0;
-    float peak = 0.0f, mot = D.mot, s1, s2, dl = 0, dr_ = 0, ddl = 0, ddr = 0, ka = 0, kb = 0, idr = 1.0f / (0.6f + 0.4f * D.drive);
+    float peak = 0.0f, z, mot = D.mot, s1, s2, dl = 0, dr_ = 0, ddl = 0, ddr = 0, ka = 0, kb = 0, idr = 1.0f / (0.6f + 0.4f * D.drive);
     float drums_on, in = 1.0f / (float)n;
     uint32_t ed;
     sample_ctr += n;
@@ -924,7 +938,7 @@ static void block(int32_t *out, uint32_t n)
     while (ed > EC_N - 4u) ed >>= 1;
     drums_on = dr.kk + dr.sn + dr.snt + dr.hh + dr.tm + dr.rm + dr.clk;
     for (i = 0; i < n; i++) {
-        float l = bl0[i] * D.vch, r = br0[i] * D.vch, x, y, z, b, m;
+        float l = (bl0[i] + gh_l) * D.vch, r = (br0[i] + gh_r) * D.vch, x, y, b, m;
         if (D.drive > 1.01f) { l = softc(l * D.drive) * idr; r = softc(r * D.drive) * idr; }
         md[mdw & (MD_N - 1u)] = (l + r) * 0.5f + (D.mt == M_FLANGER ? fl_l * 0.6f * mot : 0.0f);
         switch (D.mt) {
@@ -988,7 +1002,8 @@ static void block(int32_t *out, uint32_t n)
         wl += (wl1 - wl) * 0.45f; wr += (wr1 - wr) * 0.45f;
         l += wl; r += wr;
         /* the bass, dry and in the middle */
-        b = bb[i];
+        b = bb[i] + gh_b;
+        gh_l *= 0.9925f; gh_r *= 0.9925f; gh_b *= 0.9925f;
         if (D.bdrive > 1.05f) b = softc(b * D.bdrive) / (0.55f + 0.45f * D.bdrive);
         blp += 0.6f * (b - blp);
         l += blp * D.vba * 0.95f; r += blp * D.vba * 0.95f;
@@ -1013,16 +1028,27 @@ static void block(int32_t *out, uint32_t n)
             dd += (x > 0.0f ? 0.16f : -0.16f) * dr.clk; dr.clk *= 0.9975f;
             l += (dd + y * 0.8f) * D.vbe; r += (dd + y * 1.1f) * D.vbe;
         }
-        /* the limiter (its gain set a block late), then the soft clip */
-        l *= 1.5f * lim_g * chvol; r *= 1.5f * lim_g * chvol;
+        /* the limiter */
+        /*TAP*/
+        l *= LIM_PRE; r *= LIM_PRE;
         z = fabsf_(l) > fabsf_(r) ? fabsf_(l) : fabsf_(r);
         if (z > peak) peak = z;
-        out[2u * i] += (int32_t)(softc(l) * 30000.0f);
-        out[2u * i + 1u] += (int32_t)(softc(r) * 30000.0f);
+        x = la_l[la_w]; y = la_r[la_w];
+        la_l[la_w] = l; la_r[la_w] = r;
+        la_w = (la_w + 1u) & (LIM_LA - 1u);
+        lim_g += lim_d;
+        if (lim_d < 0.0f ? lim_g < lim_t : lim_g > lim_t) { lim_g = lim_t; lim_d = 0.0f; }
+        z = lim_g * chvol;
+        out[2u * i] += (int32_t)(clampf(x * z, -1.0f, 1.0f) * 30000.0f);
+        out[2u * i + 1u] += (int32_t)(clampf(y * z, -1.0f, 1.0f) * 30000.0f);
     }
-    peak /= 1.5f * (lim_g > 0.01f ? lim_g : 0.01f);
-    lim_env = peak > lim_env ? peak : lim_env * 0.96f;
-    lim_g = lim_env > 0.55f ? 0.55f / lim_env : 1.0f;
+    if (peak >= lim_env) { lim_env = peak; lim_hold = 69u; }
+    else if (lim_hold) lim_hold--;
+    else lim_env += (peak - lim_env) * 0.0024f;
+    lim_t = lim_env > LIM_TOP ? LIM_TOP / lim_env : 1.0f;
+    z = (lim_t - lim_g) * (1.0f / (float)(LIM_LA - BLK));       /* there before the peak comes out */
+    lim_d = z < 0.0f && lim_d < z ? lim_d : z;
+    peak *= 1.0f / LIM_PRE;
     vis_peak = peak;
     if (dr.kk < 0.0003f) dr.kk = 0.0f;
     if (dr.sn < 0.0003f) dr.sn = 0.0f;
@@ -1033,7 +1059,7 @@ static void block(int32_t *out, uint32_t n)
     if (dr.clk < 0.0003f) dr.clk = 0.0f;
     for (c = 0; c < 4u; c++) { FLUSH(ap_l[c]); FLUSH(ap_r[c]); FLUSH(rv_lp[c]); }
     FLUSH(ap_fl); FLUSH(ap_fr); FLUSH(fl_l); FLUSH(fl_r); FLUSH(elp_l); FLUSH(elp_r); FLUSH(wl); FLUSH(wr); FLUSH(wl1); FLUSH(wr1);
-    FLUSH(blp); FLUSH(lim_env); FLUSH(dr.lp);
+    FLUSH(gh_l); FLUSH(gh_r); FLUSH(gh_b); FLUSH(blp); FLUSH(lim_env); FLUSH(dr.lp);
 }
 static void render(int32_t *out, uint32_t n)
 {
@@ -1091,6 +1117,7 @@ static uint32_t save_slot(void)                 /* SAVE from a factory sound: th
     for (i = 0; i < N_USER; i++) if (!bank.has[i]) return i;
     return next++ % N_USER;
 }
+static void pads_clear(void);
 static int32_t kacc[4];
 static uint32_t slow(uint32_t k, int32_t arg, int32_t *step)    /* a list on a knob: one step every two clicks */
 {
@@ -1103,8 +1130,6 @@ static void put8(uint8_t *v, int32_t x, int32_t lo, int32_t hi) { *v = (uint8_t)
 static void knob(uint32_t k, int32_t arg)
 {
     int32_t s = 0;
-    page_t = H->ms();
-    turn[k] = turn[k] + arg;
     switch (page * 4u + k) {
     case 0: if (slow(k, arg, &s)) { put8(&P.perf, P.perf + s, 0, N_PERF - 1); touched(); push(EV_SOUND, 0, 0, 0); } return;
     case 1: put8(&P.fx, P.fx + arg * 2, 0, 100); break;
@@ -1129,16 +1154,16 @@ static void knob(uint32_t k, int32_t arg)
     case 16: put8(&set.vch, set.vch + arg * 2, 0, 100); break;
     case 17: put8(&set.vba, set.vba + arg * 2, 0, 100); break;
     case 18: put8(&set.vbe, set.vbe + arg * 2, 0, 100); break;
-    default: if (!slow(k, arg, &s)) return; put8(&set.view, set.view + s, 0, 1); break;
+    default: if (!slow(k, arg, &s)) return; set.nopads = s < 0; pads_clear(); break;
     }
     touched();
 }
 /* the chord buttons. Two types pressed together (within 90 ms) make a secret chord; one pressed later takes over */
 static uint32_t held, order[4], t_type, combo;
-static void cbtn(uint32_t b, uint32_t down)
+static void cbtn(uint32_t b, uint32_t down, uint32_t vel)
 {
     uint32_t bit = 1u << b, m, i, last = 0;
-    if (drum_mode) { if (down) push(EV_DRUM, b, 110, 0); held = 0; return; }
+    if (drum_mode) { if (down) push(EV_DRUM, b, vel, 0); held = 0; return; }
     if (down) held |= bit; else held &= ~bit;
     if (set.style == ST_LATCH) {                /* a tap keeps it, another lets it go */
         if (!down) return;
@@ -1164,6 +1189,22 @@ static void cbtn(uint32_t b, uint32_t down)
     cbtn_vis = held;
     push(EV_CBTN, m | (held & 0xF0u), 0, 0);
 }
+/* a chord button is held by the panel's button, by its pad (a low key) or by both: it is let go with the last of them */
+#define N_PAD 7u
+static const uint8_t PADB[N_PAD] = {0, 5, 1, 6, 2, 7, 3};       /* F3 F# G G# A A# B: DIM m7 MIN M7 MAJ 9 SUS */
+static uint32_t by_btn, by_pad, pad_down;
+static void chord_btn(uint32_t *src, uint32_t b, uint32_t down, uint32_t vel)
+{
+    uint32_t was = by_btn | by_pad, now;
+    if (down) *src |= 1u << b; else *src &= ~(1u << b);
+    now = by_btn | by_pad;
+    if (now != was) cbtn(b, down, vel);
+}
+static void pads_clear(void)                    /* nothing held, nothing kept */
+{
+    held = latch = by_btn = by_pad = cbtn_vis = combo = 0;
+    push(EV_CBTN, 0, 0, 0);
+}
 static const uint8_t CB[8] = {HB_BTN_ENV, HB_BTN_LFO, HB_BTN_EDIT, HB_BTN_GLO, HB_BTN_ARP, HB_BTN_SEQ, HB_BTN_PLAY, HB_BTN_REC};
 static uint32_t t_oct[2], t_sv, scl_down, scl_used, sv_down;
 static uint8_t key_held[27];
@@ -1186,12 +1227,22 @@ static void ui(uint32_t ev, int32_t arg)
     switch (HB_EV_KIND(ev)) {
     case HB_EV_KEY_DOWN:
         if (id >= 27u) return;
+        if (id < N_PAD && !set.nopads) {        /* before SCL: MIN's pad with SCL and a key is a minor key too */
+            pad_down |= 1u << id;
+            chord_btn(&by_pad, PADB[id], 1, arg ? (uint32_t)arg : 100u);
+            return;
+        }
         if (scl_down) { set_key(53u + id); return; }
         note = hb_key_note(H, 53u + id, id, arg ? (uint32_t)arg : 100u);
         key_held[id] = (uint8_t)note;
         if (note != HB_NO_NOTE) push(EV_ON, note, arg ? (uint32_t)arg : 100u, 0);
         return;
     case HB_EV_KEY_UP:
+        if (id < N_PAD && ((pad_down >> id) & 1u)) {
+            pad_down &= ~(1u << id);
+            chord_btn(&by_pad, PADB[id], 0, 0);
+            return;
+        }
         if (id < 27u && key_held[id] != HB_NO_NOTE) {
             hb_key_note(H, 53u + id, id, 0);
             push(EV_OFF, key_held[id], 0, 0);
@@ -1200,9 +1251,9 @@ static void ui(uint32_t ev, int32_t arg)
         return;
     case HB_EV_BTN_DOWN: case HB_EV_BTN_UP: {
         uint32_t down = HB_EV_KIND(ev) == HB_EV_BTN_DOWN;
-        for (i = 0; i < 8u; i++) if (CB[i] == id) { cbtn(i, down); return; }
+        for (i = 0; i < 8u; i++) if (CB[i] == id) { chord_btn(&by_btn, i, down, 110); return; }
         switch (id) {
-        case HB_BTN_FX: if (down) { page = (page + 1u) % N_PAGE; page_t = now; } return;
+        case HB_BTN_FX: if (down) { page = (page + 1u) % N_PAGE; } return;
         case HB_BTN_SCL_:
             if (down) { scl_down = 1; scl_used = 0; }
             else {
@@ -1238,9 +1289,9 @@ static void ui(uint32_t ev, int32_t arg)
     }
     case HB_EV_ENC:
         switch (id) {
-        case HB_ENC_PRESETS: turn[4] += arg; load_preset((uint32_t)clampi((int32_t)set.preset + (arg > 0 ? 1 : -1), 0, N_PRE - 1)); return;
-        case HB_ENC_ALGORITHM: turn[5] += arg; put8(&set.win, set.win + arg, 36, 84); touched(); push(EV_VOICE, 0, 0, 0); return;
-        case HB_ENC_SELECT: turn[6] += arg; put8(&set.bwin, set.bwin + arg, 21, 52); touched(); return;
+        case HB_ENC_PRESETS: load_preset((uint32_t)clampi((int32_t)set.preset + (arg > 0 ? 1 : -1), 0, N_PRE - 1)); return;
+        case HB_ENC_ALGORITHM: put8(&set.win, set.win + arg, 36, 84); say_from("CHORDS FROM ", set.win); touched(); push(EV_VOICE, 0, 0, 0); return;
+        case HB_ENC_SELECT: put8(&set.bwin, set.bwin + arg, 21, 52); say_from("BASS FROM ", set.bwin); touched(); return;
         default: if (id >= HB_ENC_KNOB1 && id <= HB_ENC_KNOB4) knob(id - HB_ENC_KNOB1, arg); return;
         }
     default: return;
@@ -1297,7 +1348,8 @@ static void leds(void)
     }
     /* the keys: held, lit; the chord's other notes glow, so the chord can be learnt; in KEY mode, at rest, the scale */
     for (i = 0; i < 27u; i++)
-        H->led(HB_LED_KEY(i), key_held[i] != HB_NO_NOTE ? 1u : (((m ? m : sc) >> ((53u + i) % 12u)) & 1u) ? 2u : 0u);
+        if (i < N_PAD && !set.nopads) H->led(HB_LED_KEY(i), (cbtn_vis >> PADB[i]) & 1u ? 1u : 2u);
+        else H->led(HB_LED_KEY(i), key_held[i] != HB_NO_NOTE ? 1u : (((m ? m : sc) >> ((53u + i) % 12u)) & 1u) ? 2u : 0u);
 }
 static void draw(uint32_t full)
 {
@@ -1307,8 +1359,8 @@ static void draw(uint32_t full)
     while (mor != mow) { i = mor & 127u; H->midi_send(moq[i].s, moq[i].a, moq[i].b); mor++; }
     if (t_oct[0] && (int32_t)(now - t_oct[0]) > 600) { t_oct[0] = 0; push(EV_UNDO, 0, 0, 0); say(lst == L_EMPTY ? "LOOP EMPTY" : "LAYER UNDONE"); }
     if (t_oct[1] && (int32_t)(now - t_oct[1]) > 600) {
-        t_oct[1] = 0; drum_mode ^= 1u; held = 0; cbtn_vis = 0; latch = 0;
-        push(EV_CBTN, 0, 0, 0);
+        t_oct[1] = 0; drum_mode ^= 1u;
+        pads_clear();
         say(drum_mode ? "DRUM PADS" : "CHORD PADS");
     }
     if (sv_down && t_sv && (int32_t)(now - t_sv) > 700) { t_sv = 0; loop_save(); }
@@ -1341,7 +1393,7 @@ static int init(const hb_host_t *h)
         set.magic = SET_MAGIC;
         set.preset = 0; set.keymode = 0; set.key = 0; set.style = ST_FREE;
         set.bass = 1; set.bmode = BM_CHORD; set.bpm = 96; set.beat = 0;
-        set.quant = 4; set.open = 0; set.looplen = 1; set.view = 0;
+        set.quant = 4; set.open = 0; set.looplen = 1; set.nopads = 0;
         set.win = 55; set.bwin = 33; set.vch = 80; set.vba = 75; set.vbe = 70;
         patch_from(&P, 0);
     }
@@ -1354,7 +1406,7 @@ static int init(const hb_host_t *h)
     put8(&set.bpm, set.bpm, 40, 240);
     if (set.beat >= N_BEAT) set.beat = 0;
     if (set.quant > 6u) set.quant = 0;
-    set.open = set.open ? 1u : 0u; set.view = set.view ? 1u : 0u;
+    set.open = set.open ? 1u : 0u; set.nopads = set.nopads ? 1u : 0u;
     if (set.looplen > 5u) set.looplen = 1;
     put8(&set.win, set.win, 36, 84); put8(&set.bwin, set.bwin, 21, 52);
     put8(&set.vch, set.vch, 0, 100); put8(&set.vba, set.vba, 0, 100); put8(&set.vbe, set.vbe, 0, 100);
