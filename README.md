@@ -208,6 +208,7 @@ FM-1 with fm1-dock without Emuwave:
 [A DAMN FINE CUP OF SYNTHS](https://github.com/Santein/fm1-damnfine) ·
 [WALK OF LIFE](https://github.com/Santein/fm1-walkoflife) ·
 [ORGANS IMPLANT](https://github.com/Santein/fm1-organs) ·
+[HERO'S JOURNEY](https://github.com/Santein/fm1-herosjourney) ·
 [CONTINUE?](https://github.com/Santein/fm1-continue).
 `tools/push_instruments.sh` pushes a change made here to them (`RELEASE=1` also releases a new version).
 

@@ -1,6 +1,8 @@
 # HERO'S JOURNEY
 
-**▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=herosjourney)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/emuwave/raw/main/instruments/herosjourney/herosjourney.dock)**
+**▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=herosjourney)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-herosjourney/releases/latest)**
+
+https://github.com/user-attachments/assets/6edfc8c6-1782-4d70-b2ac-54a05d9401aa
 
 An instrument for medieval music on the FM-1 (an fm1-dock module), made for Emuwave. Its presets are the twelve stages
 of the hero's journey, and each is a page of an illuminated manuscript: an instrument of the time, a church mode, a
@@ -74,7 +76,7 @@ under the SIL Open Font License 1.1 (`art/KaTeX_Fraktur-Bold.ttf`, `art/OFL.txt`
 HERO'S JOURNEY is an [fm1-dock](https://github.com/joakimeriksson/fm1-dock) module: fm1-dock 1.1 or later has to be on
 the FM-1 first ([install it from its page](https://joakimeriksson.github.io/fm1-dock/#install), Chrome or Edge).
 
-1. Download `herosjourney.dock` from [Emuwave](https://github.com/Santein/emuwave/raw/main/instruments/herosjourney/herosjourney.dock).
+1. Download `herosjourney.dock` from [the latest release](https://github.com/Santein/fm1-herosjourney/releases/latest).
 2. On [fm1-dock's page](https://joakimeriksson.github.io/fm1-dock/#console), connect the FM-1 over USB and drop
    `herosjourney.dock` on the console's **Deploy a module**. Or from an fm1-dock checkout:
    `python3 tools/dock.py deploy herosjourney.dock`.
