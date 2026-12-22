@@ -2,6 +2,8 @@
 
 **▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=ibiscus)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-ibiscus/releases/latest)**
 
+https://github.com/user-attachments/assets/430904b4-9c19-44a1-929c-f253e26ddd60
+
 A chord instrument for the FM-1 (an fm1-dock module), made for Emuwave, after the way the Orchid by Telepathic
 Instruments plays: one hand holds a chord button, the other plays one key. An homage, written from scratch from what
 the Orchid's public guides say it does; not made by, or connected with, Telepathic Instruments.
