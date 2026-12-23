@@ -67,8 +67,8 @@ swells while the note lasts, rises faster the higher the note, wobbles sideways 
 let go it drifts up, shrinks and melts into the shapes around it (metaballs merge like goo). STUTTER makes a
 string of small puffs, one per chop. A loud BRAAP shakes the picture.
 
-On the chip: 6-16% of the FM-1's CPU across the twelve presets, measured with `H->ticks()` around render()
-(`-DFARTER_PROFILE`). The room runs at half rate.
+On the chip: 26% of the FM-1's CPU at worst (eight-note chords with the beat running, on all twelve presets), measured
+in fm1-emu's realistic mode (`FM1_STRICT=1`). The room runs at half rate.
 
 ## Install it on an FM-1
 

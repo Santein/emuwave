@@ -47,8 +47,8 @@ The picture was made with ChatGPT's image generator (`art/space_source.png`); `a
 360 x 240 in 16 colours and sets the titles in Futura Condensed ExtraBold as 16-level masks, all into
 `cosmique_art.h` (about 48 KB of the module's flash).
 
-On the chip it takes 23-36% of the 240 MHz across the twelve sounds (SUPERNOVA, all octave layers with MAJ7 chords,
-is the heaviest), measured with `-DCOSMIQUE_PROFILE` in module.cfg's cflags, which prints render's share on the screen.
+On the chip it takes 46% of the 240 MHz at worst (eight-note chords with the beat running, on all twelve sounds),
+measured in fm1-emu's realistic mode (`FM1_STRICT=1`).
 
 ## Install it on an FM-1
 

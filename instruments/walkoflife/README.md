@@ -82,7 +82,7 @@ Everything is synthesized, nothing is sampled. The PETALS are plucked strings (K
 string). The STARS are two-operator FM. The CLOUDS are two detuned saws through a filter. The landscape is drawn
 line by line, nothing is a picture.
 
-On the chip it takes up to 42 % of the 240 MHz, in fm1-emu's realistic mode (`FM1_STRICT=1`), with an eight-note
+On the chip it takes up to 47 % of the 240 MHz, in fm1-emu's realistic mode (`FM1_STRICT=1`), with an eight-note
 chord, six plucked notes, the bells and the reverb all at once. `-DWALK_PROFILE` in `module.cfg`'s cflags prints
 render's share on the screen.
 

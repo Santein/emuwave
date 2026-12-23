@@ -54,8 +54,8 @@ birls, gusty). Then USER 1-4 (SAVE stores the sound there; the tartan goes with 
 MIDI: CC 1 wind, CC 7 volume, CC 64 drone hold, aftertouch the wind, the pitch wheel, PC the sound; MIDI start,
 stop and clock run the band.
 
-On the chip: about 31% of the FM-1's CPU with one piper, 49% at worst (four pipers and the band), measured with
-`H->ticks()` around render(). The drones and the reverb run at half rate, and the band pipers are plain saws.
+On the chip: 14% of the FM-1's CPU with one piper, 21% at worst (four pipers and the band), measured in fm1-emu's
+realistic mode (`FM1_STRICT=1`). The drones and the reverb run at half rate, and the band pipers are plain saws.
 
 The glen was painted with ChatGPT's image generator (`art/kilt_source.png`); `art/make_art.py` brings it down
 to 360 x 240 in 16 colours as `kilt_art.h`. The kilt, the piper and the logo are drawn in code, so every

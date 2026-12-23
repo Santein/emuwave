@@ -64,8 +64,8 @@ singing), and a rabbit knight jousts with a snail, one charge for every bar of t
 with its own damping), in pairs where the instrument has courses; the bowed and blown ones, and the monks, are
 band-limited waves through a body of three resonances; the bells are four partials.
 
-On the chip: 47% of the FM-1's CPU at worst (eight-note chords with the band running, on every stage), measured in
-fm1-emu's realistic mode (`FM1_STRICT=1`).
+On the chip: just under 50% of the FM-1's CPU at worst (RESURRECTION's bells; eight-note chords with the band running,
+on every stage), measured in fm1-emu's realistic mode (`FM1_STRICT=1`).
 
 The miniatures, the beasts and the page were painted with ChatGPT's image generator (`art/*_source.png`);
 `art/make_art.py` brings them down to 16 colours each as `herosjourney_art.h`. The blackletter is KaTeX Fraktur Bold,

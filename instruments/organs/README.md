@@ -62,7 +62,7 @@ the swell, SELECT the transplant. PRESETS: the ten organs, then USER 1-4 (SAVE s
 MIDI: notes, the pitch wheel, CC 1 the speaker fast, CC 7 volume, CC 11 the swell, CC 64 sustain, PC the sound; MIDI
 start, stop and clock run the rhythm box.
 
-On the chip: 32% of the FM-1's CPU at worst (an eight-note chord, the speaker fast and the rhythm box running),
+On the chip: 40% of the FM-1's CPU at worst (eight-note chords with the rhythm box running, on all ten sounds),
 measured in fm1-emu's realistic mode (`FM1_STRICT=1`); every chord of fm1-dock's level test comes out clean. The
 stops are summed into tables only when one moves, so a voice is one table read; the room runs at half rate.
 
