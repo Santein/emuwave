@@ -1,6 +1,6 @@
 <h1 align="center">EMUWAVE</h1>
 
-<p align="center"><b>The M-VAVE FM-1 on your computer: 40 synths running on the real firmware, played from an Akai MPK Mini.</b></p>
+<p align="center"><b>The M-VAVE FM-1 on your computer: 58 instruments running on the real firmware, played from an Akai MPK Mini.</b></p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0--only-blue" alt="Licence: GPL-3.0-only"></a>
@@ -17,7 +17,7 @@
 
 https://github.com/user-attachments/assets/8fa2e9b0-7387-404c-8d8c-b24f5444836f
 
-<p align="center"><sub>Emuwave's own seven instruments in 85 seconds, recorded straight from the emulator: the real firmware's sound and screen. <a href="docs/media/emuwave-demo.mp4">Download the video</a>.</sub></p>
+<p align="center"><sub>Seven of Emuwave's own instruments in 85 seconds, recorded straight from the emulator: the real firmware's sound and screen. <a href="docs/media/emuwave-demo.mp4">Download the video</a>.</sub></p>
 
 Emuwave turns your computer into an FM-1 sound station. It doesn't imitate the sounds: it boots the **real
 firmware** on an emulated FM-1 chip ([fm1-emu](https://github.com/joakimeriksson/fm1-emu)), so every synth sounds,
@@ -33,7 +33,7 @@ the FM-1 is in the bag.
 
 ## Highlights
 
-- **43 instruments, one click each**: M-VAVE's stock FM synth, every synth in the [fm1-dock](https://github.com/joakimeriksson/fm1-dock) catalog and seven of Emuwave's own: ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, TOKYO TWILIGHT, CARPENTERIAN, COSMIQUE and HOLLY JOLLY XMAS.
+- **58 instruments, one click each**: M-VAVE's stock FM synth, every synth in the [fm1-dock](https://github.com/joakimeriksson/fm1-dock) catalog, eighteen of [Emuwave's own](#emuwaves-own-instruments), from bagpipes to one-finger chords, and four by G33nn4ro.
 - **The real thing**: the original firmware on an emulated FM-1, down to the screen, the keys and the eight effects.
 - **Made for the Akai MPK Mini**: knobs, pads, keys, joystick and sustain mapped out of the box, with MIDI learn for everything.
 - **Two ways to run it**: in Chrome or Edge (nothing to install), or as a native Mac app at the FM-1's own 240 MHz.
@@ -42,6 +42,15 @@ the FM-1 is in the bag.
 ## The library
 
 <table>
+  <tr>
+    <td align="center"><img src="app/shots/screen_ibiscus.png" width="120"><br><b>IBISCUS</b><br><sub>Emuwave</sub></td>
+    <td align="center"><img src="app/shots/screen_herosjourney.png" width="120"><br><b>HERO'S JOURNEY</b><br><sub>Emuwave</sub></td>
+    <td align="center"><img src="app/shots/screen_organs.png" width="120"><br><b>ORGANS IMPLANT</b><br><sub>Emuwave</sub></td>
+    <td align="center"><img src="app/shots/screen_continue.png" width="120"><br><b>CONTINUE?</b><br><sub>Emuwave</sub></td>
+    <td align="center"><img src="app/shots/screen_walkoflife.png" width="120"><br><b>WALK OF LIFE</b><br><sub>Emuwave</sub></td>
+    <td align="center"><img src="app/shots/screen_kilt.png" width="120"><br><b>KILT</b><br><sub>Emuwave</sub></td>
+    <td align="center"><img src="app/shots/screen_nastro.png" width="120"><br><b>NASTRO</b><br><sub>Emuwave</sub></td>
+  </tr>
   <tr>
     <td align="center"><img src="app/shots/screen_hollyjolly.png" width="120"><br><b>HOLLY JOLLY XMAS</b><br><sub>Emuwave</sub></td>
     <td align="center"><img src="app/shots/screen_cosmique.png" width="120"><br><b>COSMIQUE</b><br><sub>Emuwave</sub></td>
@@ -72,10 +81,10 @@ the FM-1 is in the bag.
 | Kind | Instruments |
 | --- | --- |
 | **Stock** | FM-1 Stock V15, M-VAVE's DX7-style FM synth, as the FM-1 ships (it listens on MIDI channel 2; Emuwave moves your keys there) |
-| **Analog** | COSMIQUE, CARPENTERIAN, ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
+| **Analog** | COSMIQUE, CARPENTERIAN, ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, KILT, GET IN THE ROBOT, SHINJI, HARDER BETTER FARTER STRONGER, NIGHT DRIVE, VOLT SQUAD, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
 | **Digital** | CONTINUE?, FM-1 SID, GATOR, FM6, ARTIHIVE, VECTOR37 (with its wavetable pack), ESQ-1 |
-| **Keys** | IBISCUS, ORGANS IMPLANT, HERO'S JOURNEY, A DAMN FINE CUP OF SYNTHS, PAZZIATE PAZZIÀ PAZZIATATÀ, HOLLY JOLLY XMAS, TOKYO TWILIGHT, FiMba-1, B3 ORGAN, KEYS |
-| **Ambient** | WALK OF LIFE, AMB-1, FoMni, MONK-1, DUB-1, Niagara Drift |
+| **Keys** | IBISCUS, ORGANS IMPLANT, HERO'S JOURNEY, A DAMN FINE CUP OF SYNTHS, PAZZIATE PAZZIÀ PAZZIATATÀ, HOLLY JOLLY XMAS, TOKYO TWILIGHT, PENDULUM, DOMENICA SPORTIVA, FiMba-1, B3 ORGAN, KEYS |
+| **Ambient** | WALK OF LIFE, NASTRO, AMB-1, FoMni, MONK-1, DUB-1, Niagara Drift |
 | **Utility** | SINE |
 
 Each synth boots **fm1-dock 1.1.2** with that synth and **all eight effects** already installed in flash, exactly as
