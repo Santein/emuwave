@@ -147,7 +147,7 @@
     "drums"
    ],
    "accent": "#c8221e",
-   "version": "2",
+   "version": "3",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -385,7 +385,7 @@
     "chords"
    ],
    "accent": "#e8333a",
-   "version": "3",
+   "version": "4",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",
@@ -533,7 +533,7 @@
     "clarinet"
    ],
    "accent": "#5aaaeb",
-   "version": "2",
+   "version": "3",
    "original": "",
    "license": "GPL-3.0-only",
    "package": "firmware/fm1-dock-1.1.2.fwsc",

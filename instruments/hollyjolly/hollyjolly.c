@@ -607,67 +607,88 @@ static void events(void)
 }
 
 /* ------------------------------------------------------------------------------------------------ render */
+/* a voice through n samples with one wave (a constant where it is called) */
+FI void voice_run(voice_t *restrict v, uint32_t n, const uint32_t wave, const float w, float *restrict xb)
+{
+    const uint32_t oc16 = D.octave == OC_16 || D.octave == OC_ALL, oc4 = D.octave == OC_4 || D.octave == OC_ALL;
+    uint32_t i;
+    for (i = 0; i < n; i++) {
+            float o, dt, dt2, a, b;
+            if (!v->stage) break;
+            switch (v->stage) {
+            case 1: v->amp += (1.15f - v->amp) * D.ka; if (v->amp >= 1.0f) { v->amp = 1.0f; v->stage = 2; } break;
+            case 2:
+                v->amp += (D.sus - v->amp) * D.kd;
+                if (D.sus <= 0.0f) { if (v->amp < 0.0004f) { v->amp = 0.0f; v->stage = 0; continue; } }
+                else if (v->amp - D.sus < 0.001f) v->stage = 3;
+                break;
+            case 3: v->amp = D.sus; break;
+            default: v->amp -= v->amp * D.kr; if (v->amp < 0.0003f) { v->amp = 0.0f; v->stage = 0; } break;
+            }
+            dt = v->inc;
+            dt2 = dt * D.det;
+            v->ph += dt; if (v->ph >= 1.0f) v->ph -= 1.0f;
+            v->ph2 += dt2; if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
+            switch (wave) {
+            case W_CELESTA: {                   /* a struck bar: the hammer's bright partial at 4, gone fast */
+                float m;
+                v->ph3 += dt * 4.0f; v->ph3 -= (float)(int32_t)v->ph3;
+                m = fsin1(v->ph3) * (0.03f + 0.32f * v->bell);
+                o = (fsin1(wrapm(v->ph + m)) + 0.5f * fsin1(wrapm(v->ph2 + m * 0.5f))) * 0.75f;
+                xb[i] += o * v->amp * v->vel;
+                continue;
+            }
+            case W_ORGAN: {                     /* drawbars 8', 4', 2 2/3' and a chorus 8', the percussion on the third */
+                v->ph3 += dt * 2.0f; v->ph3 -= (float)(int32_t)v->ph3;
+                v->ph4 += dt * 3.0f; v->ph4 -= (float)(int32_t)v->ph4;
+                o = fsin1(v->ph) * 0.55f + fsin1(v->ph2) * 0.3f + fsin1(v->ph3) * 0.42f + fsin1(v->ph4) * (0.18f + 0.35f * v->bell);
+                xb[i] += o * v->amp * v->vel * 0.9f;
+                continue;
+            }
+            case W_STRINGS: o = (saw(v->ph, dt, v->idt) + saw(v->ph2, dt2, v->idt)) * 0.5f; break;
+            case W_BRASS: o = (saw(v->ph, dt, v->idt) + pulse(v->ph2, 0.5f, dt2, v->idt) * 0.8f) * 0.5f; break;
+            default: o = (pulse(v->ph, w, dt, v->idt) + pulse(v->ph2, 1.0f - w, dt2, v->idt)) * 0.45f; break;
+            }
+            if (oc16) {       /* 16': a saw an octave down */
+                a = dt * 0.5f;
+                v->ph3 += a; if (v->ph3 >= 1.0f) v->ph3 -= 1.0f;
+                o += saw(v->ph3, a, v->idt * 2.0f) * 0.42f;
+            }
+            if (oc4 && dt < 0.2f) {   /* 4': a saw an octave up */
+                b = dt * 2.0f;
+                v->ph4 += b; if (v->ph4 >= 1.0f) v->ph4 -= 1.0f;
+                o += saw(v->ph4, b, v->idt * 0.5f) * 0.3f;
+            }
+            xb[i] += o * v->amp * v->vel;
+    }
+}
+/* the same with the voice's state in registers through the block, for the waves it makes quicker (measured) */
+FI void voice_run_l(voice_t *home, uint32_t n, const uint32_t wave, const float w, float *restrict xb)
+{
+    voice_t here = *home;
+    voice_run(&here, n, wave, w, xb);
+    *home = here;
+}
 /* voices j0..j1-1 through n samples, each a whole block at once, into xb: on core 0,
  * and half of them on core 1 (H->c1_run) while core 0 does the other half, when the host has one that takes jobs */
-static void voices(uint32_t j0, uint32_t j1, uint32_t n, float w, float *xb)
+static void voices(uint32_t j0, uint32_t j1, uint32_t n, float w, float *restrict xb)
 {
     uint32_t i, j;
     for (i = 0; i < n; i++) xb[i] = 0.0f;
     for (j = j0; j < j1; j++) {
         voice_t *v = &vo[j];
         if (!v->stage) continue;
-        for (i = 0; i < n; i++) {
-                float o, dt, dt2, a, b;
-                if (!v->stage) break;
-                switch (v->stage) {
-                case 1: v->amp += (1.15f - v->amp) * D.ka; if (v->amp >= 1.0f) { v->amp = 1.0f; v->stage = 2; } break;
-                case 2:
-                    v->amp += (D.sus - v->amp) * D.kd;
-                    if (D.sus <= 0.0f) { if (v->amp < 0.0004f) { v->amp = 0.0f; v->stage = 0; continue; } }
-                    else if (v->amp - D.sus < 0.001f) v->stage = 3;
-                    break;
-                case 3: v->amp = D.sus; break;
-                default: v->amp -= v->amp * D.kr; if (v->amp < 0.0003f) { v->amp = 0.0f; v->stage = 0; } break;
-                }
-                dt = v->inc;
-                dt2 = dt * D.det;
-                v->ph += dt; if (v->ph >= 1.0f) v->ph -= 1.0f;
-                v->ph2 += dt2; if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
-                switch (D.wave) {
-                case W_CELESTA: {                   /* a struck bar: the hammer's bright partial at 4, gone fast */
-                    float m;
-                    v->ph3 += dt * 4.0f; v->ph3 -= (float)(int32_t)v->ph3;
-                    m = fsin1(v->ph3) * (0.03f + 0.32f * v->bell);
-                    o = (fsin1(wrapm(v->ph + m)) + 0.5f * fsin1(wrapm(v->ph2 + m * 0.5f))) * 0.75f;
-                    xb[i] += o * v->amp * v->vel;
-                    continue;
-                }
-                case W_ORGAN: {                     /* drawbars 8', 4', 2 2/3' and a chorus 8', the percussion on the third */
-                    v->ph3 += dt * 2.0f; v->ph3 -= (float)(int32_t)v->ph3;
-                    v->ph4 += dt * 3.0f; v->ph4 -= (float)(int32_t)v->ph4;
-                    o = fsin1(v->ph) * 0.55f + fsin1(v->ph2) * 0.3f + fsin1(v->ph3) * 0.42f + fsin1(v->ph4) * (0.18f + 0.35f * v->bell);
-                    xb[i] += o * v->amp * v->vel * 0.9f;
-                    continue;
-                }
-                case W_STRINGS: o = (saw(v->ph, dt, v->idt) + saw(v->ph2, dt2, v->idt)) * 0.5f; break;
-                case W_BRASS: o = (saw(v->ph, dt, v->idt) + pulse(v->ph2, 0.5f, dt2, v->idt) * 0.8f) * 0.5f; break;
-                default: o = (pulse(v->ph, w, dt, v->idt) + pulse(v->ph2, 1.0f - w, dt2, v->idt)) * 0.45f; break;
-                }
-                if (D.octave == OC_16 || D.octave == OC_ALL) {       /* 16': a saw an octave down */
-                    a = dt * 0.5f;
-                    v->ph3 += a; if (v->ph3 >= 1.0f) v->ph3 -= 1.0f;
-                    o += saw(v->ph3, a, v->idt * 2.0f) * 0.42f;
-                }
-                if ((D.octave == OC_4 || D.octave == OC_ALL) && dt < 0.2f) {   /* 4': a saw an octave up */
-                    b = dt * 2.0f;
-                    v->ph4 += b; if (v->ph4 >= 1.0f) v->ph4 -= 1.0f;
-                    o += saw(v->ph4, b, v->idt * 0.5f) * 0.3f;
-                }
-                xb[i] += o * v->amp * v->vel;
+        switch (D.wave) {                       /* the loop made for each wave, so no sample asks which */
+        case W_STRINGS: voice_run_l(v, n, W_STRINGS, w, xb); break;
+        case W_BRASS: voice_run_l(v, n, W_BRASS, w, xb); break;
+        case W_CHOIR: voice_run_l(v, n, W_CHOIR, w, xb); break;
+        case W_ORGAN: voice_run_l(v, n, W_ORGAN, w, xb); break;
+        case W_CELESTA: voice_run_l(v, n, W_CELESTA, w, xb); break;
+        default: break;
         }
     }
 }
-static struct { uint32_t n; float w; } vjob;
+static struct { uint32_t n, split; float w; } vjob;
 static float xb1[BLK];
 FI float vnoise(uint32_t *s) { *s = *s * 1664525u + 1013904223u; return (float)(int32_t)*s * (1.0f / 2147483648.0f); }
 /* the top, the snow, the bass and the drums through n samples into pl / pr / prin / pein: core 1's job after its half of the voices (their own noise) */
@@ -676,16 +697,17 @@ static float pl[BLK], pr[BLK], prin[BLK], pein[BLK];
 static struct { float lmi, pdec, sidt, bf, bidt; } pj;
 static void perc(uint32_t n)
 {
-    uint32_t i, j;
-    float d, lmi = pj.lmi, pdec = pj.pdec, sidt = pj.sidt, bf = pj.bf, bidt = pj.bidt;
-    (void)j;
-    for (i = 0; i < n; i++) {
-        pl[i] = pr[i] = prin[i] = pein[i] = 0.0f;
-        if (bv.gate && !--bv.gate) bv.on = 0;
-        /* the top */
-        if (D.lvoice == LV_FLUTE) {
-            if (ld.on || ld.amp > 0.0003f) {
-                float o, z = vnoise(&pseed);
+    uint32_t i, j, sd = pseed;
+    const float lmi = pj.lmi, pdec = pj.pdec, sidt = pj.sidt, bf = pj.bf, bidt = pj.bidt;
+    float d;
+    /* each instrument through the whole block at once, and only the ones that sound,
+     * each stopping on the very sample it falls silent (a phase that ran on would start the next note elsewhere) */
+    for (i = 0; i < n; i++) pl[i] = pr[i] = prin[i] = pein[i] = 0.0f;
+    /* the top */
+    if (D.lvoice == LV_FLUTE) {
+        if (ld.on || ld.amp > 0.0003f)
+            for (i = 0; i < n && (ld.on || ld.amp > 0.0003f); i++) {
+                float o, z = vnoise(&sd);
                 ld.amp += ((ld.on ? 1.0f : 0.0f) - ld.amp) * (ld.on ? 0.003f : 0.0005f);
                 ld.ph += ld.inc; if (ld.ph >= 1.0f) ld.ph -= 1.0f;
                 ld.br += 0.2f * (z - ld.br);
@@ -695,7 +717,8 @@ static void perc(uint32_t n)
                 prin[i] += d * 0.8f;
                 pein[i] += d * 1.2f;
             }
-        } else if (ld.penv > 0.0003f) {         /* a bell: struck, its partial (3.5 the glockenspiel's, 1.4 the chimes') fading first */
+    } else if (ld.penv > 0.0003f)        /* a bell: struck, its partial (3.5 the glockenspiel's, 1.4 the chimes') fading first */
+        for (i = 0; i < n && ld.penv > 0.0003f; i++) {
             float o;
             ld.ph += ld.inc; if (ld.ph >= 1.0f) ld.ph -= 1.0f;
             ld.mph += ld.inc * lmi; ld.mph -= (float)(int32_t)ld.mph;
@@ -706,8 +729,9 @@ static void perc(uint32_t n)
             prin[i] += d;
             pein[i] += d * 1.1f;
         }
-        /* the snow: a celesta, ratio 4, panned */
-        if (st.amp > 0.0005f) {
+    /* the snow: a celesta, ratio 4, panned */
+    if (st.amp > 0.0005f)
+        for (i = 0; i < n && st.amp > 0.0005f; i++) {
             float o;
             st.ph += st.inc; if (st.ph >= 1.0f) st.ph -= 1.0f;
             st.mph += sidt; st.mph -= (float)(int32_t)st.mph;
@@ -717,9 +741,13 @@ static void perc(uint32_t n)
             prin[i] += o;
             pein[i] += o * 1.4f;
         }
-        /* the bass: a saw and a square, a little apart, through a two-pole low-pass */
-        if (bv.on || bv.amp > 0.0003f) {
-            float dt = bv.inc, o, hp;
+    /* the bass: a saw and a square, a little apart, through a two-pole low-pass */
+    if (bv.on || bv.amp > 0.0003f || bv.gate)
+        for (i = 0; i < n; i++) {
+            if (bv.gate && !--bv.gate) bv.on = 0;
+            if (!bv.on && bv.amp <= 0.0003f) continue;
+            const float dt = bv.inc;
+            float o, hp;
             bv.amp += ((bv.on ? 1.0f : 0.0f) - bv.amp) * (bv.on ? 0.03f : 0.004f);
             bv.env *= D.bdm;
             bv.ph += dt; if (bv.ph >= 1.0f) bv.ph -= 1.0f;
@@ -732,17 +760,19 @@ static void perc(uint32_t n)
             pl[i] += d; pr[i] += d;
             prin[i] += d * 0.08f;
         }
-        /* the drums */
-        if (k_amp > 0.0005f) {                  /* the kick: a sine falling fast, a click on top */
+    /* the drums */
+    if (k_amp > 0.0005f)                    /* the kick: a sine falling fast, a click on top */
+        for (i = 0; i < n && k_amp > 0.0005f; i++) {
             k_ph = wrap1(k_ph + (50.0f + 130.0f * k_pe) * ISR);
             k_pe *= 0.9986f;
             k_amp *= 0.99966f;
-            d = (fsin1(k_ph) * k_amp * 1.1f + vnoise(&pseed) * k_click * 0.12f) * k_g;
+            d = (fsin1(k_ph) * k_amp * 1.1f + vnoise(&sd) * k_click * 0.12f) * k_g;
             k_click *= 0.9f;
             pl[i] += d; pr[i] += d;
         }
-        if (c_amp > 0.0005f) {                  /* the clap: three bursts of band-passed noise, then a tail */
-            float z = vnoise(&pseed), hp, e;
+    if (c_amp > 0.0005f)                    /* the clap: three bursts of band-passed noise, then a tail */
+        for (i = 0; i < n && c_amp > 0.0005f; i++) {
+            float z = vnoise(&sd), hp, e;
             hp = z - c_lp - 0.5f * c_bp;
             c_bp += 0.18f * hp;
             c_lp += 0.18f * c_bp;
@@ -753,8 +783,9 @@ static void perc(uint32_t n)
             pl[i] += d; pr[i] += d * 0.9f;
             prin[i] += d * 1.1f;
         }
-        if (s_nz > 0.0005f) {                   /* the snare: a tone and a noise tail */
-            float z = vnoise(&pseed), hp;
+    if (s_nz > 0.0005f)                    /* the snare: a tone and a noise tail */
+        for (i = 0; i < n && s_nz > 0.0005f; i++) {
+            float z = vnoise(&sd), hp;
             s_p1 = wrap1(s_p1 + 190.0f * ISR);
             d = fsin1(s_p1) * s_tone * 0.4f;
             s_tone *= 0.9992f;
@@ -767,8 +798,9 @@ static void perc(uint32_t n)
             pl[i] += d; pr[i] += d;
             prin[i] += d * 0.7f;
         }
-        if (h_amp > 0.0005f) {                  /* the hats and the ride: noise, high-passed */
-            float z = vnoise(&pseed), hp;
+    if (h_amp > 0.0005f)                    /* the hats and the ride: noise, high-passed */
+        for (i = 0; i < n && h_amp > 0.0005f; i++) {
+            float z = vnoise(&sd), hp;
             h_lp += (z - h_lp) * 0.5f;
             hp = z - h_lp;
             d = hp * h_amp * h_g * 0.3f;
@@ -776,8 +808,9 @@ static void perc(uint32_t n)
             pl[i] += d * 0.75f; pr[i] += d;
             prin[i] += d * 0.3f;
         }
-        if (jg_env > 0.0003f) {                 /* the sleigh bells: four little bells struck at random, thick at first */
-            float z = vnoise(&pseed), xi = 0.0f, o;
+    if (jg_env > 0.0003f)                    /* the sleigh bells: four little bells struck at random, thick at first */
+        for (i = 0; i < n && jg_env > 0.0003f; i++) {
+            float z = vnoise(&sd), xi = 0.0f, o;
             if (fabsf_(z) < jg_env * 0.025f) xi = (z > 0.0f ? 1.0f : -1.0f) * (0.4f + jg_env * 0.6f);
             o = reso_run(&jg[0], xi) + reso_run(&jg[1], -xi) + reso_run(&jg[2], xi * 0.8f) + reso_run(&jg[3], -xi * 0.7f);
             jg_lp += 0.5f * (z - jg_lp);
@@ -787,15 +820,17 @@ static void perc(uint32_t n)
             pl[i] += d * 0.85f; pr[i] += d * 1.15f;
             prin[i] += d * 0.6f;
         }
-        if (wb_amp > 0.0005f) {                 /* the woodblock: a hoof */
+    if (wb_amp > 0.0005f)                    /* the woodblock: a hoof */
+        for (i = 0; i < n && wb_amp > 0.0005f; i++) {
             d = reso_run(&wb, wb_x) * wb_g * 0.55f;
             wb_x = 0.0f;
             wb_amp *= 0.9993f;
             pl[i] += d * 1.1f; pr[i] += d * 0.8f;
             prin[i] += d * 0.4f;
         }
-        if (br_env > 0.0005f) {                 /* the brush: a swish of soft noise */
-            float z = vnoise(&pseed);
+    if (br_env > 0.0005f)                    /* the brush: a swish of soft noise */
+        for (i = 0; i < n && br_env > 0.0005f; i++) {
+            float z = vnoise(&sd);
             br_lp += 0.45f * (z - br_lp);
             br_lp2 += 0.06f * (br_lp - br_lp2);
             if (br_att < 1.0f) br_att += 1.0f / (0.012f * SR);
@@ -804,8 +839,9 @@ static void perc(uint32_t n)
             pl[i] += d * 0.9f; pr[i] += d;
             prin[i] += d * 0.6f;
         }
-        if (wp_t < WHIP_N) {                    /* MAGIC: the whip's swish, then its crack */
-            float z = vnoise(&pseed);
+    if (wp_t < WHIP_N)                    /* MAGIC: the whip's swish, then its crack */
+        for (i = 0; i < n && wp_t < WHIP_N; i++) {
+            float z = vnoise(&sd);
             if (wp_t < WHIP_SW) {
                 float a = (float)wp_t * (1.0f / (float)WHIP_SW);
                 wp_lp += (0.05f + 0.4f * a) * (z - wp_lp);
@@ -820,6 +856,8 @@ static void perc(uint32_t n)
             prin[i] += d * 0.8f;
             pein[i] += d * 0.5f;
         }
+    if (bt_i < BT_NOTES || bt[0].amp > 0.0005f || bt[1].amp > 0.0005f || bt[2].amp > 0.0005f || bt[3].amp > 0.0005f)
+      for (i = 0; i < n; i++) {
         if (bt_i < BT_NOTES && --bt_next == 0u) {   /* the bell tree, a bell at a time */
             uint32_t k = bt_i & 3u;
             bt[k].inc = note_hz((float)BT_NOTE[bt_i]) * ISR;
@@ -839,12 +877,13 @@ static void perc(uint32_t n)
                 prin[i] += o;
                 pein[i] += o * 1.2f;
             }
-    }
+      }
+    pseed = sd;
 }
 #ifndef VSPLIT
-#define VSPLIT 6u                            /* the voices core 0 makes; core 1 the rest, and the band (measured best) */
+#define VSPLIT 6u                            /* the voices core 0 makes; core 1 the rest, and the band (measured best); one more while the drums play, but for the choir, the heaviest voice */
 #endif
-static void voices_c1(uint32_t arg) { (void)arg; voices(VSPLIT, NV, vjob.n, vjob.w, xb1); perc(vjob.n); }
+static void voices_c1(uint32_t arg) { (void)arg; voices(vjob.split, NV, vjob.n, vjob.w, xb1); perc(vjob.n); }
 static uint8_t c1_ok = 1;                       /* 0: core 1 missed a job's deadline, the host holds it now */
 
 static void block(int32_t *out, uint32_t n)
@@ -914,11 +953,11 @@ static void block(int32_t *out, uint32_t n)
     {
         int c1 = 0;
         pj.lmi = lmi; pj.pdec = pdec; pj.sidt = sidt; pj.bf = bf; pj.bidt = bidt;
-        if (c1_ok && HB_HOST_HAS(H, c1_wait)) { vjob.n = n; vjob.w = w; c1 = H->c1_run(voices_c1, 0); }
-        voices(0, c1 ? VSPLIT : NV, n, w, xb);
+        if (c1_ok && HB_HOST_HAS(H, c1_wait)) { vjob.n = n; vjob.w = w; vjob.split = run && D.kit > 0.0f && D.wave != W_CHOIR ? VSPLIT + 1u : VSPLIT; c1 = H->c1_run(voices_c1, 0); }
+        voices(0, c1 ? vjob.split : NV, n, w, xb);
         if (!c1) perc(n);
         if (c1) {
-            if (H->c1_wait() != 0) { c1_ok = 0; voices(VSPLIT, NV, n, w, xb1); perc(n); }   /* (on, from where it left) */
+            if (H->c1_wait() != 0) { c1_ok = 0; voices(vjob.split, NV, n, w, xb1); perc(n); }   /* (on, from where it left) */
             for (i = 0; i < n; i++) { xb[i] += xb1[i]; }
         }
     }

@@ -369,7 +369,7 @@ static void derive(void)
 /* the string: a burst of noise, as bright as the pick is hard, its pick point notched out */
 static void ks_pluck(voice_t *v, uint32_t vi, float hz, float vel)
 {
-    float *b = ks_buf[vi], lp = 0.0f, br = clampf(0.25f + 0.5f * vel + (float)P.tone * 0.004f, 0.1f, 0.95f);
+    float *restrict b = ks_buf[vi], lp = 0.0f, br = clampf(0.25f + 0.5f * vel + (float)P.tone * 0.004f, 0.1f, 0.95f);
     float len;
     uint32_t i, n, pk;
     while (hz < SR / (float)(KS_N - 8u)) hz *= 2.0f;
@@ -378,10 +378,15 @@ static void ks_pluck(voice_t *v, uint32_t vi, float hz, float vel)
     v->kd = len;
     n = (uint32_t)len;
     pk = (uint32_t)(len * 0.17f) + 1u;
-    for (i = 0; i < KS_N; i++) b[i] = 0.0f;
-    for (i = 0; i <= n && i < KS_N; i++) {
-        lp += br * (noise() - lp);
-        b[i] = lp;
+    {                                           /* the noise into 0..n, silence after it */
+        uint32_t sd = seed;
+        for (i = 0; i <= n && i < KS_N; i++) {
+            sd = sd * 1664525u + 1013904223u;
+            lp += br * ((float)(int32_t)sd * (1.0f / 2147483648.0f) - lp);
+            b[i] = lp;
+        }
+        seed = sd;
+        for (; i < KS_N; i++) b[i] = 0.0f;
     }
     for (i = n; i >= pk && i < KS_N; i--) b[i] -= b[i - pk] * 0.9f;
     v->kw = n + 1u;
@@ -409,8 +414,9 @@ static void v_start(voice_t *v, uint32_t vi, uint32_t note, uint32_t vel)
     if (v->amp < 0.01f) { v->f1.lp = v->f1.bp = v->f2.lp = v->f2.bp = 0.0f; v->lp3 = 0.0f; }
 }
 /* the order voices are taken in: one core's, then the other's (core 0 makes 0..VSPLIT-1, core 1 the rest), so a
- * chord shares the chip; JUST YOU, two voices a key, takes six (eight would be more than the chip has) */
-static const uint8_t VORD[NV] = {0, 5, 1, 6, 2, 7, 3, 4};
+ * chord shares the chip; JUST YOU, two voices a key, takes six (eight would be more than the chip has), four of them on
+ * core 0: core 1 has the dream, the bass and the drums as well */
+static const uint8_t VORD[NV] = {0, 5, 1, 6, 2, 3, 7, 4};
 static voice_t *trig(uint32_t note, uint32_t vel)
 {
     uint32_t i, k, best = VORD[0], bestage = ~0u, nv = D.room == R_JUST ? 6u : NV;
@@ -949,6 +955,160 @@ static const air_t AIR[N_SCENE] = {
 };
 static uint32_t vseed[2] = {0x2545F491u, 0x9E3779B9u};   /* the voices' noise: one generator per core */
 FI float vnoise(uint32_t *s) { *s = *s * 1664525u + 1013904223u; return (float)(int32_t)*s * (1.0f / 2147483648.0f); }
+/* a voice through n samples in one room (a constant where it is called) */
+FI void voice_run(voice_t *restrict v, uint32_t n, const uint32_t room, const uint32_t strung, const float *restrict kb, const float ksg,
+                  const float rgain, const float mute_f, uint32_t *restrict rs, float *restrict xlb, float *restrict xrb)
+{
+    uint32_t i;
+    for (i = 0; i < n; i++) {
+            float o, dt, ks;
+            if (!v->stage) break;
+            dt = v->inc;
+            ks = strung ? kb[i] * ksg : 0.0f;
+            if (room == R_LODGE) {              /* backwards: a swell out of nothing to a dead stop */
+                if (v->stage == 1u) {
+                    v->rise += ISR / D.rise_s;
+                    if (v->rise >= 1.0f) { v->rise = 1.0f; v->stage = 4; }
+                    v->amp = v->rise * v->rise * v->rise;
+                } else {
+                    v->amp -= v->amp * 0.0025f;          /* the cut: some 9 ms */
+                    if (v->amp < 0.0003f) { v->amp = 0.0f; v->stage = 0; continue; }
+                }
+            } else switch (v->stage) {
+            case 1: v->amp += (1.15f - v->amp) * D.ka; if (v->amp >= 1.0f) { v->amp = 1.0f; v->stage = 2; } break;
+            case 2:
+                v->amp += (D.sus - v->amp) * D.kd;
+                if (D.sus <= 0.0f) { if (v->amp < 0.001f) { v->amp = 0.0f; v->stage = 0; continue; } }
+                else if (v->amp - D.sus < 0.001f) v->stage = 3;
+                break;
+            case 3: v->amp = D.sus; break;
+            default: v->amp -= v->amp * (v->stage == 5u ? 0.02f : D.kr); if (v->amp < 0.001f) { v->amp = 0.0f; v->stage = 0; } break;
+            }
+            v->ph += dt; if (v->ph >= 1.0f) v->ph -= 1.0f;
+            switch (room) {
+            case R_DIANE: {                     /* an electric piano: a tine's bark at the start, a bell under it */
+                float m;
+                v->ph2 += dt * 1.0006f; if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
+                v->ph3 += dt * 14.0f; v->ph3 -= (float)(int32_t)v->ph3;
+                v->env2 *= 0.99993f;
+                m = fsin1(v->ph2) * (0.04f + 0.2f * v->env2 * v->vel);
+                o = fsin1(wrapm(v->ph + m)) + fsin1(v->ph3) * v->env2 * v->env2 * v->env2 * 0.12f;
+                break;
+            }
+            case R_DOUBLER: {                   /* a vibraphone's bar: its fourth partial, and the mallet's tenth, quick */
+                v->ph2 += dt * 4.0f; v->ph2 -= (float)(int32_t)v->ph2;
+                v->ph3 += dt * 10.0f; v->ph3 -= (float)(int32_t)v->ph3;
+                v->env2 *= 0.99985f;
+                o = fsin1(v->ph) + fsin1(v->ph2) * 0.4f * v->env2 + fsin1(v->ph3) * 0.22f * v->env2 * v->env2 * v->env2 * v->env2;
+                break;
+            }
+            case R_JACK: {                      /* a reed: a saw darkened, opening as the breath comes, and the breath */
+                float g, z = vnoise(rs);
+                v->env2 *= 0.99996f;
+                g = clampf(0.03f + 0.22f * v->amp * v->vel + 0.12f * v->env2 * v->vel, 0.02f, 0.6f);
+                o = saw(v->ph, dt, v->idt) + z * 0.25f * (0.3f + v->env2);
+                v->lp += g * (o - v->lp);
+                v->lp2 += g * (v->lp - v->lp2);
+                o = v->lp2 * 1.5f + v->lp * 0.35f;
+                break;
+            }
+            case R_LODGE: {                     /* a bell played backwards: brighter as it nears the end */
+                float m;
+                v->ph2 += dt * 3.5f; v->ph2 -= (float)(int32_t)v->ph2;
+                m = fsin1(v->ph2) * (0.05f + 0.3f * v->rise * v->rise);
+                o = fsin1(wrapm(v->ph + m)) + vnoise(rs) * v->rise * v->rise * v->rise * 0.08f;
+                break;
+            }
+            case R_FALLS: {                     /* strings blooming: three saws apart, one an octave down, opening slowly */
+                float g, r2 = v->rise * v->rise;
+                v->ph2 += dt * (1.0035f + D.det * 2.0f); if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
+                v->ph3 += dt * 0.499f; if (v->ph3 >= 1.0f) v->ph3 -= 1.0f;
+                o = (v->ph + v->ph - 1.0f) + (v->ph2 + v->ph2 - 1.0f) + 0.8f * (v->ph3 + v->ph3 - 1.0f);
+                g = 0.012f + 0.11f * r2;
+                v->lp += g * (o - v->lp);
+                v->lp2 += g * (v->lp - v->lp2);
+                o = v->lp2 * (0.2f + 0.8f * v->rise) * 0.75f;
+                break;
+            }
+            case R_NORTH: {                     /* drawbars: 16', 8', 4' (its percussion fading), 2 2/3'; the key's click */
+                float e2;
+                v->ph3 += dt * 0.5f; if (v->ph3 >= 1.0f) v->ph3 -= 1.0f;
+                v->env2 *= 0.99975f;
+                e2 = v->env2 * v->env2;
+                {
+                    float s1 = fsin1(v->ph);         /* 2 2/3' from 8': sin 3x = sin x (3 - 4 sin^2 x) */
+                    o = 0.55f * fsin1(v->ph3) + s1 + (0.3f + 0.6f * v->env2) * fsin1(dbl1(v->ph))
+                        + 0.28f * s1 * (3.0f - 4.0f * s1 * s1) + vnoise(rs) * e2 * e2 * 0.1f;
+                }
+                o *= 0.55f;
+                break;
+            }
+            case R_PIE: {                       /* a clarinet: a square (its odd partials), opening with the breath */
+                float g, p2 = v->ph + 0.5f;
+                if (p2 >= 1.0f) p2 -= 1.0f;
+                v->env2 *= 0.99994f;
+                g = clampf(0.035f + 0.17f * v->amp * v->vel + 0.07f * v->env2, 0.02f, 0.5f);
+                o = saw(v->ph, dt, v->idt) - saw(p2, dt, v->idt) + vnoise(rs) * 0.05f * (0.4f + v->env2);
+                v->lp += g * (o - v->lp);
+                v->lp2 += g * (v->lp - v->lp2);
+                o = v->lp2 * 1.1f;
+                break;
+            }
+            case R_STAKES: {                    /* a muted trumpet: a saw opening with the blow, through the mute's nose */
+                float g;
+                v->env2 *= 0.9997f;
+                g = clampf(0.05f + 0.33f * v->amp * v->vel + 0.25f * v->env2 * v->vel, 0.03f, 0.75f);
+                v->lp += g * (saw(v->ph, dt, v->idt) - v->lp);
+                o = v->lp * 0.3f + svf_bp(&v->f1, v->lp, mute_f, 0.33f) * 1.0f + vnoise(rs) * 0.02f * v->env2;
+                break;
+            }
+            case R_STEEL: {                     /* a lap steel: round, its overtones going first, through a warm amp */
+                float h;
+                v->env2 *= 0.99992f;
+                h = v->env2 * v->vel;
+                o = fsin1(v->ph) + (0.25f + 0.5f * h) * fsin1(dbl1(v->ph)) + 0.35f * h * h * fsin1(wrapm(v->ph * 3.0f));
+                o = sat(o * (0.75f + 0.5f * h)) * 0.8f;
+                break;
+            }
+            case R_JUST: {                      /* a voice, soft and high: a breathy saw through a mouth opening oo to ah */
+                float src = saw(v->ph, dt, v->idt) + vnoise(rs) * 0.15f;
+                v->lp += 0.06f * (src - v->lp);
+                o = svf_bp(&v->f1, src, v->fq1, 0.22f) + svf_bp(&v->f2, src, v->fq2, 0.18f) * 0.55f + v->lp * 0.6f;
+                break;
+            }
+            case R_LOG: {                       /* a hollow log struck: its note, a wooden overtone, a knock, all quick */
+                float e2;
+                v->ph2 += dt * 2.76f; v->ph2 -= (float)(int32_t)v->ph2;
+                v->ph3 += dt * 5.4f; v->ph3 -= (float)(int32_t)v->ph3;
+                v->env2 *= 0.99972f;
+                e2 = v->env2 * v->env2;
+                o = fsin1(v->ph) + 0.6f * v->env2 * fsin1(v->ph2) + 0.3f * e2 * fsin1(v->ph3) + vnoise(rs) * e2 * v->env2 * 0.25f * v->vel;
+                break;
+            }
+            default: {                          /* the woods' strings: two saws apart and the octave below, dark */
+                float s1, s2;
+                v->ph2 += dt * (1.0f + D.det * 3.0f + 0.002f); if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
+                v->ph3 += dt * 0.5f; if (v->ph3 >= 1.0f) v->ph3 -= 1.0f;
+                s1 = v->ph + v->ph - 1.0f;
+                s2 = v->ph2 + v->ph2 - 1.0f;
+                o = (s1 + s2) * 0.5f;
+                v->lp += 0.12f * (o - v->lp);
+                o = v->lp * 1.3f + fsin1(v->ph3) * 0.4f;
+                break;
+            }
+            }
+            o = o * v->amp * v->vel * rgain + ks;
+            xlb[i] += o * (1.0f - v->pan); xrb[i] += o * v->pan;
+    }
+}
+/* the same with the voice's state in registers through the block, for the rooms it makes quicker (measured) */
+FI void voice_run_l(voice_t *home, uint32_t n, const uint32_t room, const uint32_t strung, const float *restrict kb, const float ksg,
+                    const float rgain, const float mute_f, uint32_t *restrict rs, float *restrict xlb, float *restrict xrb)
+{
+    voice_t here = *home;
+    voice_run(&here, n, room, strung, kb, ksg, rgain, mute_f, rs, xlb, xrb);
+    *home = here;
+}
 /* voices j0..j1-1 through n samples, each a whole block at once, into xlb, xrb: on core 0,
  * and half of them on core 1 (H->c1_run) while core 0 does the other half, when the host has one that takes jobs */
 static void voices(uint32_t j0, uint32_t j1, uint32_t n, uint32_t room, float rgain, float mute_f, float *restrict xlb, float *restrict xrb)
@@ -987,145 +1147,18 @@ static void voices(uint32_t j0, uint32_t j1, uint32_t n, uint32_t room, float rg
             }
         }
         const float ksg = 1.4f * v->vel * D.ks_mix;
-        for (i = 0; i < n; i++) {
-                float o, dt, ks;
-                if (!v->stage) break;
-                dt = v->inc;
-                ks = strung ? kb[i] * ksg : 0.0f;
-                if (room == R_LODGE) {              /* backwards: a swell out of nothing to a dead stop */
-                    if (v->stage == 1u) {
-                        v->rise += ISR / D.rise_s;
-                        if (v->rise >= 1.0f) { v->rise = 1.0f; v->stage = 4; }
-                        v->amp = v->rise * v->rise * v->rise;
-                    } else {
-                        v->amp -= v->amp * 0.0025f;          /* the cut: some 9 ms */
-                        if (v->amp < 0.0003f) { v->amp = 0.0f; v->stage = 0; continue; }
-                    }
-                } else switch (v->stage) {
-                case 1: v->amp += (1.15f - v->amp) * D.ka; if (v->amp >= 1.0f) { v->amp = 1.0f; v->stage = 2; } break;
-                case 2:
-                    v->amp += (D.sus - v->amp) * D.kd;
-                    if (D.sus <= 0.0f) { if (v->amp < 0.001f) { v->amp = 0.0f; v->stage = 0; continue; } }
-                    else if (v->amp - D.sus < 0.001f) v->stage = 3;
-                    break;
-                case 3: v->amp = D.sus; break;
-                default: v->amp -= v->amp * (v->stage == 5u ? 0.02f : D.kr); if (v->amp < 0.001f) { v->amp = 0.0f; v->stage = 0; } break;
-                }
-                v->ph += dt; if (v->ph >= 1.0f) v->ph -= 1.0f;
-                switch (room) {
-                case R_DIANE: {                     /* an electric piano: a tine's bark at the start, a bell under it */
-                    float m;
-                    v->ph2 += dt * 1.0006f; if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
-                    v->ph3 += dt * 14.0f; v->ph3 -= (float)(int32_t)v->ph3;
-                    v->env2 *= 0.99993f;
-                    m = fsin1(v->ph2) * (0.04f + 0.2f * v->env2 * v->vel);
-                    o = fsin1(wrapm(v->ph + m)) + fsin1(v->ph3) * v->env2 * v->env2 * v->env2 * 0.12f;
-                    break;
-                }
-                case R_DOUBLER: {                   /* a vibraphone's bar: its fourth partial, and the mallet's tenth, quick */
-                    v->ph2 += dt * 4.0f; v->ph2 -= (float)(int32_t)v->ph2;
-                    v->ph3 += dt * 10.0f; v->ph3 -= (float)(int32_t)v->ph3;
-                    v->env2 *= 0.99985f;
-                    o = fsin1(v->ph) + fsin1(v->ph2) * 0.4f * v->env2 + fsin1(v->ph3) * 0.22f * v->env2 * v->env2 * v->env2 * v->env2;
-                    break;
-                }
-                case R_JACK: {                      /* a reed: a saw darkened, opening as the breath comes, and the breath */
-                    float g, z = vnoise(rs);
-                    v->env2 *= 0.99996f;
-                    g = clampf(0.03f + 0.22f * v->amp * v->vel + 0.12f * v->env2 * v->vel, 0.02f, 0.6f);
-                    o = saw(v->ph, dt, v->idt) + z * 0.25f * (0.3f + v->env2);
-                    v->lp += g * (o - v->lp);
-                    v->lp2 += g * (v->lp - v->lp2);
-                    o = v->lp2 * 1.5f + v->lp * 0.35f;
-                    break;
-                }
-                case R_LODGE: {                     /* a bell played backwards: brighter as it nears the end */
-                    float m;
-                    v->ph2 += dt * 3.5f; v->ph2 -= (float)(int32_t)v->ph2;
-                    m = fsin1(v->ph2) * (0.05f + 0.3f * v->rise * v->rise);
-                    o = fsin1(wrapm(v->ph + m)) + vnoise(rs) * v->rise * v->rise * v->rise * 0.08f;
-                    break;
-                }
-                case R_FALLS: {                     /* strings blooming: three saws apart, one an octave down, opening slowly */
-                    float g, r2 = v->rise * v->rise;
-                    v->ph2 += dt * (1.0035f + D.det * 2.0f); if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
-                    v->ph3 += dt * 0.499f; if (v->ph3 >= 1.0f) v->ph3 -= 1.0f;
-                    o = (v->ph + v->ph - 1.0f) + (v->ph2 + v->ph2 - 1.0f) + 0.8f * (v->ph3 + v->ph3 - 1.0f);
-                    g = 0.012f + 0.11f * r2;
-                    v->lp += g * (o - v->lp);
-                    v->lp2 += g * (v->lp - v->lp2);
-                    o = v->lp2 * (0.2f + 0.8f * v->rise) * 0.75f;
-                    break;
-                }
-                case R_NORTH: {                     /* drawbars: 16', 8', 4' (its percussion fading), 2 2/3'; the key's click */
-                    float e2;
-                    v->ph3 += dt * 0.5f; if (v->ph3 >= 1.0f) v->ph3 -= 1.0f;
-                    v->env2 *= 0.99975f;
-                    e2 = v->env2 * v->env2;
-                    {
-                        float s1 = fsin1(v->ph);         /* 2 2/3' from 8': sin 3x = sin x (3 - 4 sin^2 x) */
-                        o = 0.55f * fsin1(v->ph3) + s1 + (0.3f + 0.6f * v->env2) * fsin1(dbl1(v->ph))
-                            + 0.28f * s1 * (3.0f - 4.0f * s1 * s1) + vnoise(rs) * e2 * e2 * 0.1f;
-                    }
-                    o *= 0.55f;
-                    break;
-                }
-                case R_PIE: {                       /* a clarinet: a square (its odd partials), opening with the breath */
-                    float g, p2 = v->ph + 0.5f;
-                    if (p2 >= 1.0f) p2 -= 1.0f;
-                    v->env2 *= 0.99994f;
-                    g = clampf(0.035f + 0.17f * v->amp * v->vel + 0.07f * v->env2, 0.02f, 0.5f);
-                    o = saw(v->ph, dt, v->idt) - saw(p2, dt, v->idt) + vnoise(rs) * 0.05f * (0.4f + v->env2);
-                    v->lp += g * (o - v->lp);
-                    v->lp2 += g * (v->lp - v->lp2);
-                    o = v->lp2 * 1.1f;
-                    break;
-                }
-                case R_STAKES: {                    /* a muted trumpet: a saw opening with the blow, through the mute's nose */
-                    float g;
-                    v->env2 *= 0.9997f;
-                    g = clampf(0.05f + 0.33f * v->amp * v->vel + 0.25f * v->env2 * v->vel, 0.03f, 0.75f);
-                    v->lp += g * (saw(v->ph, dt, v->idt) - v->lp);
-                    o = v->lp * 0.3f + svf_bp(&v->f1, v->lp, mute_f, 0.33f) * 1.0f + vnoise(rs) * 0.02f * v->env2;
-                    break;
-                }
-                case R_STEEL: {                     /* a lap steel: round, its overtones going first, through a warm amp */
-                    float h;
-                    v->env2 *= 0.99992f;
-                    h = v->env2 * v->vel;
-                    o = fsin1(v->ph) + (0.25f + 0.5f * h) * fsin1(dbl1(v->ph)) + 0.35f * h * h * fsin1(wrapm(v->ph * 3.0f));
-                    o = sat(o * (0.75f + 0.5f * h)) * 0.8f;
-                    break;
-                }
-                case R_JUST: {                      /* a voice, soft and high: a breathy saw through a mouth opening oo to ah */
-                    float src = saw(v->ph, dt, v->idt) + vnoise(rs) * 0.15f;
-                    v->lp += 0.06f * (src - v->lp);
-                    o = svf_bp(&v->f1, src, v->fq1, 0.22f) + svf_bp(&v->f2, src, v->fq2, 0.18f) * 0.55f + v->lp * 0.6f;
-                    break;
-                }
-                case R_LOG: {                       /* a hollow log struck: its note, a wooden overtone, a knock, all quick */
-                    float e2;
-                    v->ph2 += dt * 2.76f; v->ph2 -= (float)(int32_t)v->ph2;
-                    v->ph3 += dt * 5.4f; v->ph3 -= (float)(int32_t)v->ph3;
-                    v->env2 *= 0.99972f;
-                    e2 = v->env2 * v->env2;
-                    o = fsin1(v->ph) + 0.6f * v->env2 * fsin1(v->ph2) + 0.3f * e2 * fsin1(v->ph3) + vnoise(rs) * e2 * v->env2 * 0.25f * v->vel;
-                    break;
-                }
-                default: {                          /* the woods' strings: two saws apart and the octave below, dark */
-                    float s1, s2;
-                    v->ph2 += dt * (1.0f + D.det * 3.0f + 0.002f); if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
-                    v->ph3 += dt * 0.5f; if (v->ph3 >= 1.0f) v->ph3 -= 1.0f;
-                    s1 = v->ph + v->ph - 1.0f;
-                    s2 = v->ph2 + v->ph2 - 1.0f;
-                    o = (s1 + s2) * 0.5f;
-                    v->lp += 0.12f * (o - v->lp);
-                    o = v->lp * 1.3f + fsin1(v->ph3) * 0.4f;
-                    break;
-                }
-                }
-                o = o * v->amp * v->vel * rgain + ks;
-                xlb[i] += o * (1.0f - v->pan); xrb[i] += o * v->pan;
+        switch (room) {                         /* the loop made for each room that gains by it, so no sample asks which */
+        case R_FALLS: voice_run_l(v, n, R_FALLS, strung, kb, ksg, rgain, mute_f, rs, xlb, xrb); break;
+        case R_DIANE: voice_run_l(v, n, R_DIANE, strung, kb, ksg, rgain, mute_f, rs, xlb, xrb); break;
+        case R_NORTH: voice_run(v, n, R_NORTH, strung, kb, ksg, rgain, mute_f, rs, xlb, xrb); break;
+        case R_JACK: voice_run(v, n, R_JACK, strung, kb, ksg, rgain, mute_f, rs, xlb, xrb); break;
+        case R_STAKES: voice_run(v, n, R_STAKES, strung, kb, ksg, rgain, mute_f, rs, xlb, xrb); break;
+        case R_LODGE: voice_run(v, n, R_LODGE, strung, kb, ksg, rgain, mute_f, rs, xlb, xrb); break;
+        case R_STEEL: voice_run(v, n, R_STEEL, strung, kb, ksg, rgain, mute_f, rs, xlb, xrb); break;
+        case R_JUST: voice_run_l(v, n, R_JUST, strung, kb, ksg, rgain, mute_f, rs, xlb, xrb); break;
+        case R_WOODS: voice_run(v, n, R_WOODS, strung, kb, ksg, rgain, mute_f, rs, xlb, xrb); break;
+        case R_LOG: voice_run(v, n, R_LOG, strung, kb, ksg, rgain, mute_f, rs, xlb, xrb); break;
+        default: voice_run(v, n, room, strung, kb, ksg, rgain, mute_f, rs, xlb, xrb); break;
         }
     }
 }

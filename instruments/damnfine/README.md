@@ -79,8 +79,8 @@ The painting was made with ChatGPT's image generator (`art/redroom_source.png`);
 360 x 240 in 16 colours, marks its reds and golds, and sets the titles (Baskerville, from macOS) as 16-level masks,
 all into `damnfine_art.h`.
 
-On the chip it takes 13-43% of the 240 MHz across the fourteen sounds (48% at most, in JUST YOU's duet), measured with
-`-DDAMNFINE_PROFILE` in module.cfg's cflags, which prints render's share on the screen.
+On the chip it stays under 50% of the 240 MHz in all fourteen sounds (47% at most, eight notes with the drums), measured in fm1-emu
+with its strict timing.
 
 ## Install it on an FM-1
 

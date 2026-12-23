@@ -250,34 +250,63 @@ static void ks_tune(ks_t *k, float hz, float s, float t60) { k->s = s; k->d = ks
 static void ks_pluck(ks_t *k, float *b, float amp, float bright, uint32_t wait, float damp, uint32_t fresh)
 {
     uint32_t i, n = (uint32_t)k->d + 3u;
-    if (fresh) for (i = 0; i <= n; i++) b[(k->w - i) & KS_M] = 0.0f;
-    else if (damp < 1.0f) for (i = 0; i <= n; i++) b[(k->w - i) & KS_M] *= damp;
+    if (fresh || damp < 1.0f) {                 /* the period behind the pen, in its one or two straight runs */
+        uint32_t at = (k->w - n) & KS_M, len = n + 1u, run_ = KS_N - at < len ? KS_N - at : len;
+        const float m = fresh ? 0.0f : damp;
+        for (;;) {
+            float *restrict q = b + at;
+            if (fresh) for (i = 0; i < run_; i++) q[i] = 0.0f;
+            else for (i = 0; i < run_; i++) q[i] *= m;
+            len -= run_;
+            if (!len) break;
+            at = 0; run_ = len;
+        }
+    }
     k->exn = (uint32_t)k->d;
     if (k->exn < 8u) k->exn = 8u;
     k->exwait = wait;
     k->exk = clampf(bright, 0.05f, 1.0f);
     k->exa = amp * 1.6f / (0.2f + 0.8f * k->exk);
 }
-FI float ks_run(ks_t *k, float *b)
+/* a string through n samples into o, its state in registers: what it read last is the next sample's older neighbour */
+static void ks_block(ks_t *restrict k, float *restrict b, float *restrict o, uint32_t n, uint32_t *restrict sd)
 {
-    uint32_t w = k->w, i = (uint32_t)k->d;
-    float f = k->d - (float)i, y0 = b[(w - i) & KS_M], y1 = b[(w - i - 1u) & KS_M], y, z, e = 0.0f;
-    y = y0 + f * (y1 - y0);
-    z = k->g * (y + k->s * (k->y1 - y));
-    k->y1 = y;
-    if (k->exn) {
-        if (k->exwait) k->exwait--;
-        else {
-            k->exl += k->exk * (noise() - k->exl);
-            k->exl2 += 0.03f * (k->exl - k->exl2);
-            e = (k->exl - k->exl2) * k->exa;
-            k->exn--;
+    const uint32_t di = (uint32_t)k->d;
+    const float f = k->d - (float)di, g = k->g, s = k->s;
+    uint32_t w = k->w, i = 0;
+    float last = k->y1, y1 = b[(w - di - 1u) & KS_M];
+    if (k->exn) {                               /* the pluck's noise, going in */
+        const float exk = k->exk, exa = k->exa;
+        uint32_t exn = k->exn, wait = k->exwait, r = *sd;
+        float l1 = k->exl, l2 = k->exl2;
+        for (; i < n && exn; i++) {
+            float y0 = b[(w - di) & KS_M], y = y0 + f * (y1 - y0), z = g * (y + s * (last - y)), e = 0.0f;
+            y1 = y0;
+            last = y;
+            if (wait) wait--;
+            else {
+                r = r * 1664525u + 1013904223u;
+                l1 += exk * ((float)(int32_t)r * (1.0f / 2147483648.0f) - l1);
+                l2 += 0.03f * (l1 - l2);
+                e = (l1 - l2) * exa;
+                exn--;
+            }
+            z += e;
+            b[w & KS_M] = z;
+            w++;
+            o[i] = z;
         }
+        k->exn = exn; k->exwait = wait; k->exl = l1; k->exl2 = l2; *sd = r;
     }
-    z += e;
-    b[w & KS_M] = z;
-    k->w = w + 1u;
-    return z;
+    for (; i < n; i++) {
+        float y0 = b[(w - di) & KS_M], y = y0 + f * (y1 - y0), z = g * (y + s * (last - y));
+        y1 = y0;
+        last = y;
+        b[w & KS_M] = z;
+        w++;
+        o[i] = z;
+    }
+    k->w = w; k->y1 = last;
 }
 
 /* ------------------------------------------------------------------------------------------------ state */
@@ -1052,48 +1081,36 @@ static void events(void)
 /* the band's strings through n samples into secb / gtrb / bassb: core 1's job while core 0 makes the lead (each
  * core its own noise for the strings' excitation) */
 static uint32_t sseed[2] = {0x2545F491u, 0x9E3779B9u};
-FI float ks_run_s(ks_t *k, float *b, uint32_t *sd)
-{
-    uint32_t w = k->w, i = (uint32_t)k->d;
-    float f = k->d - (float)i, y0 = b[(w - i) & KS_M], y1 = b[(w - i - 1u) & KS_M], y, z, e = 0.0f;
-    y = y0 + f * (y1 - y0);
-    z = k->g * (y + k->s * (k->y1 - y));
-    k->y1 = y;
-    if (k->exn) {
-        if (k->exwait) k->exwait--;
-        else {
-            *sd = *sd * 1664525u + 1013904223u;
-            k->exl += k->exk * ((float)(int32_t)*sd * (1.0f / 2147483648.0f) - k->exl);
-            k->exl2 += 0.03f * (k->exl - k->exl2);
-            e = (k->exl - k->exl2) * k->exa;
-            k->exn--;
-        }
-    }
-    z += e;
-    b[w & KS_M] = z;
-    k->w = w + 1u;
-    return z;
-}
 static float pll[BLK], plr[BLK];
 static float secb[BLK], gtrb[BLK], bassb[BLK], lb[BLK], rb[BLK], rinb[BLK], einb[BLK];
 static void strings(uint32_t n, float gl, uint32_t *sd)
 {
     uint32_t i, j;
-    float d;
-    for (i = 0; i < n; i++) {
-        secb[i] = gtrb[i] = bassb[i] = 0.0f;
-        if (sc.on || sc.a.exn || fabsf_(sc.a.y1) > 0.0002f) {
-            float in_ = (ks_run_s(&sc.a, ksb[KS_SEC], sd) + ks_run_s(&sc.b, ksb[KS_SEC + 1], sd)) * 0.3f * chvol;
+    float d, sa[BLK], sb[BLK];
+    for (i = 0; i < n; i++) secb[i] = gtrb[i] = bassb[i] = 0.0f;
+    if (sc.on || sc.a.exn || fabsf_(sc.a.y1) > 0.0002f) {
+        ks_block(&sc.a, ksb[KS_SEC], sa, n, sd);
+        ks_block(&sc.b, ksb[KS_SEC + 1], sb, n, sd);
+        for (i = 0; i < n; i++) {
+            float in_ = (sa[i] + sb[i]) * 0.3f * chvol;
             d = in_ - dc_x[3] + 0.995f * dc_y[3]; dc_x[3] = in_; dc_y[3] = d;
             secb[i] = d;
         }
-        if (D.chit > 0.0f && D.stile != ST_MARCIA) {
-            float go = 0.0f;
-            for (j = 0; j < 6u; j++) go += ks_run_s(&gs[j], ksb[KS_GTR + j], sd);
-            d = go - dc_x[2] + 0.995f * dc_y[2]; dc_x[2] = go; dc_y[2] = d;
+    }
+    if (D.chit > 0.0f && D.stile != ST_MARCIA) {
+        for (i = 0; i < n; i++) sb[i] = 0.0f;
+        for (j = 0; j < 6u; j++) {
+            ks_block(&gs[j], ksb[KS_GTR + j], sa, n, sd);
+            for (i = 0; i < n; i++) sb[i] += sa[i];
+        }
+        for (i = 0; i < n; i++) {
+            d = sb[i] - dc_x[2] + 0.995f * dc_y[2]; dc_x[2] = sb[i]; dc_y[2] = d;
             gtrb[i] = d * gl * chvol;
         }
-        if (D.bass_g > 0.0f) bassb[i] = ks_run_s(&bks, ksb[KS_BASS], sd) * D.bass_g * 0.9f * chvol;
+    }
+    if (D.bass_g > 0.0f) {
+        ks_block(&bks, ksb[KS_BASS], sa, n, sd);
+        for (i = 0; i < n; i++) bassb[i] = sa[i] * D.bass_g * 0.9f * chvol;
     }
 }
 static struct { uint32_t n; float gl; } sjob;
@@ -1200,10 +1217,12 @@ static void block(int32_t *out, uint32_t n)
             for (i = 0; i < n; i++) pll[i] = plr[i] = 0.0f;
             for (j = 0; j < NV; j++) {
                 voice_t *v = &vo[j];
-                float lev = v->lev, *ba = ksb[j * 2], *bb = ksb[j * 2 + 1];
+                float lev = v->lev, sa[BLK], sb[BLK];
                 if (!v->stage) continue;
+                ks_block(&v->a, ksb[j * 2], sa, n, &seed);
+                ks_block(&v->b, ksb[j * 2 + 1], sb, n, &seed);
                 for (i = 0; i < n; i++) {
-                    float oa = ks_run(&v->a, ba), ob = ks_run(&v->b, bb), m = fabsf_(oa + ob);
+                    float oa = sa[i], ob = sb[i], m = fabsf_(oa + ob);
                     if (m > lev) lev = m;
                     pll[i] += oa * 0.62f + ob * 0.38f;
                     plr[i] += oa * 0.38f + ob * 0.62f;
