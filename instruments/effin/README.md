@@ -48,8 +48,8 @@ arrows SELECT (WAH), up and down PRESETS.
 ## On the chip
 
 - 76 KB of flash (43 KB of it the picture, read in place) and 222 KB of the 272 KB of module RAM.
-- On the emulated FM-1 at 240 MHz it takes 15-23% of the chip while playing, 27% at most; with every pedal turned up
-  and six strings ringing, about 35%. The audio budget is 5.8 ms a block, and fm1-dock's rule is to stay under half.
+- On the emulated FM-1 at 240 MHz it takes 34% of the chip at worst (eight notes with the BOOST on, on all twelve
+  styles, `FM1_STRICT=1`). The audio budget is 5.8 ms a block, and fm1-dock's rule is to stay under half.
 - Settings go to flash only after 2 s without a change and when nothing is sounding, because a flash erase stops the
   sound.
 

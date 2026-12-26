@@ -37,7 +37,6 @@
 #define NV 6
 #define BLK 16
 #define FI static inline __attribute__((always_inline))
-#define DNZ 1e-18f                               /* in each feedback loop: never down into denormals */
 
 /* ------------------------------------------------------------------------------------------------ the patch */
 enum { S_PIANO, S_FELT, S_ORGAN, S_STRINGS, S_BELL, N_SRC };
@@ -55,10 +54,10 @@ static const patch_t PRESETS[N_PRESETS] = {
     {S_PIANO,    45, 0,  40,  20, 30, 20, 20,  100, 80, 55, 30,  15, 50, 30, 30, "SUNDAY TAPE"},
     {S_STRINGS,  50, 40, 70,  85, 35, 15, 30,  100, 80, 70, 35,  20, 60, 40, 45, "DISINTEGRATE"},
     {S_FELT,     30, 3,  60,  35, 45, 25, 35,  100, 85, 60, 25,  25, 55, 35, 50, "FELT DIARY"},
-    {S_ORGAN,    55, 2,  30,  25, 55, 40, 40,  100, 80, 55, 45,  10, 40, 25, 55, "CASSETTE ORGN"},
+    {S_ORGAN,    55, 2,  30,  25, 55, 40, 40,  100, 80, 55, 45,  10, 40, 25, 55, "CASSETTE ORG"},
     {S_PIANO,    60, 0,  50,  30, 25, 15, 25,  50,  85, 65, 30,  20, 70, 35, 40, "HALF SPEED"},
     {S_BELL,     40, 0,  60,  40, 50, 35, 30,  100, 75, 60, 20,  30, 45, 40, 35, "MUSIC BOX"},
-    {S_STRINGS,  65, 25, 60,  50, 40, 30, 45,  100, 80, 65, 40,  15, 50, 30, 60, "ATTIC STRINGS"},
+    {S_STRINGS,  65, 25, 60,  50, 40, 30, 45,  100, 80, 65, 40,  15, 50, 30, 60, "LOFT STRINGS"},
     {S_PIANO,    50, 0,  40,  5,  10, 8,  10,  100, 80, 50, 20,  10, 40, 20, 15, "SOUND ON SND"},
     {S_FELT,     40, 5,  70,  45, 90, 45, 30,  100, 85, 60, 30,  20, 60, 40, 45, "SEASICK"},
     {S_ORGAN,    40, 2,  35,  30, 30, 25, 35,  100, 80, 60, 50,  60, 75, 65, 50, "DUB ECHO"},
@@ -540,7 +539,7 @@ static void block(int32_t *out, uint32_t n)
 static volatile uint32_t prof_us, prof_max;
 #endif
 /* denormals: a filter or an effect left ringing down to nothing sinks into numbers the FPU takes many cycles
- * over; once a block, what is that small becomes 0 (and DNZ keeps each feedback buffer just above them) */
+ * over; once a block, what is that small becomes 0 */
 FI float dnz(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
 static void flush_states(void)
 {
@@ -551,6 +550,8 @@ static void flush_states(void)
     wl = dnz(wl);
     dc_x = dnz(dc_x);
     dc_y = dnz(dc_y);
+    vis_in = dnz(vis_in);
+    vis_out = dnz(vis_out);
 }
 
 static void render(int32_t *out, uint32_t n)
@@ -575,7 +576,7 @@ static void render(int32_t *out, uint32_t n)
 /* ------------------------------------------------------------------------------------------------ the settings */
 #define SET_MAGIC 0x3154534Eu                   /* "NST1" */
 #define BANK_MAGIC 0x4254534Eu                  /* "NSTB" */
-static struct { uint32_t magic; uint8_t preset, oct, page, pad; patch_t p; } set;
+static struct { uint32_t magic; uint8_t preset, oct, page, next; patch_t p; } set;   /* next: the USER slot SAVE takes next (bits 0, 1), those it took (2..5) */
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
 static uint32_t save_slot(void);
 static uint32_t dirty, t_save, t_name, t_erase;
@@ -1302,14 +1303,16 @@ static void patch_fix(patch_t *p)
 /* SAVE from a factory sound: the first USER slot still as it came (its factory copy), then each in turn */
 static uint32_t save_slot(void)
 {
-    static uint32_t next;
     uint32_t i, k;
     for (i = 0; i < N_USER; i++) {
+        if (set.next >> (2u + i) & 1u) continue;   /* saved into: taken, even with a factory sound as it is */
         const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
         for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
-        if (k == sizeof(patch_t)) return i;
+        if (k == sizeof(patch_t)) { set.next |= (uint8_t)(4u << i); return i; }
     }
-    return next++ % N_USER;
+    i = set.next & 3u;                          /* kept with the settings: a restart goes on from here */
+    set.next = (uint8_t)((set.next & ~3u) | ((i + 1u) & 3u) | 4u << i);
+    return i;
 }
 
 static int init(const hb_host_t *h)

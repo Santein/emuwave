@@ -72,12 +72,12 @@ static const patch_t PRESETS[N_PRESETS] = {
     {15, 30, GR_G,        40,  1, 10, 0, 50,  60, 50, K_A,  25,  12, 25, 0, 30, 40, 60, 0, 45,  DR_OFF,     84, 60, 60,  60, 50, 15, 80,  TA_DRESS, {0}, "DRESS STEWART"},
     {55, 85, GR_DOUBLING, 70,  2, 20, 0, 50,  80, 75, K_A,  50,  3, 10, 0, 25,  25, 45, 0, 80,  DR_REEL,    112, 75, 70, 60, 60, 30, 80,  TA_MACLEOD, {0}, "MACLEOD"},
     {35, 70, GR_AUTO,     65,  2, 20, 0, 50,  75, 70, K_A,  40,  5, 12, 0, 30,  30, 50, 0, 70,  DR_JIG,     116, 70, 65, 60, 55, 25, 80,  TA_BUCHANAN, {0}, "BUCHANAN"},
-    {20, 55, GR_G,        25,  1, 10, 0, 50,  80, 75, K_A,  60,  15, 40, 10, 60, 80, 90, 25, 60, DR_AIR,     60, 50, 60,  60, 40, 20, 80,  TA_HUNTING, {0}, "HUNTING STEWART"},
+    {20, 55, GR_G,        25,  1, 10, 0, 50,  80, 75, K_A,  60,  15, 40, 10, 60, 80, 90, 25, 60, DR_AIR,     60, 50, 60,  60, 40, 20, 58,  TA_HUNTING, {0}, "HUNTING STEWART"},
     {25, 60, GR_E,        45,  1, 15, 1, 50,  55, 50, K_BB, 35,  8, 20, 15, 35, 45, 65, 20, 65, DR_OFF,     84, 60, 60,  70, 50, 20, 80,  TA_DOUGLAS, {0}, "BLUE DOUGLAS"},
     {35, 70, GR_STRIKE,   55,  2, 25, 0, 50,  80, 75, K_A,  45,  5, 15, 0, 30,  30, 55, 0, 70,  DR_STRATH,  90, 75, 75,  60, 50, 25, 80,  TA_MACDONALD, {0}, "MACDONALD"},
     {30, 70, GR_AUTO,     50,  3, 25, 0, 50,  80, 80, K_A,  40,  5, 18, 0, 35,  40, 70, 0, 70,  DR_RETREAT, 96, 70, 75,  60, 50, 20, 75,  TA_GORDON, {0}, "GORDON"},
     {70, 90, GR_AUTO,     60,  4, 35, 0, 50,  90, 95, K_A,  100, 3, 12, 0, 40,  35, 75, 0, 85,  DR_MARCH,   96, 90, 100, 70, 60, 50, 75,  TA_WALLACE, {0}, "WALLACE"},
-    {25, 60, GR_E,        45,  1, 15, 0, 50,  70, 65, K_D,  40,  8, 25, 0, 40,  60, 80, 15, 65, DR_OFF,     84, 60, 60,  60, 50, 20, 80,  TA_PRIDE, {0}, "PRIDE OF SCOTS"},
+    {25, 60, GR_E,        45,  1, 15, 0, 50,  70, 65, K_D,  40,  8, 25, 0, 40,  60, 80, 15, 65, DR_OFF,     84, 60, 60,  60, 50, 20, 68,  TA_PRIDE, {0}, "PRIDE OF SCOTS"},
     {45, 80, GR_BIRL,     60,  2, 40, 0, 50,  80, 80, K_A,  100, 3, 12, 0, 40,  30, 50, 0, 75,  DR_JIG,     132, 75, 70, 70, 80, 80, 80,  TA_ROSE, {0}, "ROSE"},
 };
 
@@ -488,7 +488,7 @@ static void block(int32_t *out, uint32_t n)
         pan[j] = sp * 0.6f;
     }
     fc = (1800.0f + 4200.0f * D.reed + 3500.0f * pr) * D.tone;
-    g1 = 1.0f - fexp2(-1.442695f * 2.0f * PI * clampf(fc, 200.0f, 14000.0f) / SR);
+    g1 = em1(2.0f * PI * clampf(fc, 200.0f, 14000.0f) / SR);
     f1 = 2.0f * fsin1(1150.0f / SR * 0.5f);                       /* the chanter's two formants */
     f2 = 2.0f * fsin1(2900.0f / SR * 0.5f);
 
@@ -715,6 +715,12 @@ static void flush_states(void)
     dc_xr = dnz(dc_xr);
     dc_yr = dnz(dc_yr);
     for (i = 0; i < sizeof cb_lp / sizeof(float); i++) ((float *)cb_lp)[i] = dnz(((float *)cb_lp)[i]);
+    sn_tone = dnz(sn_tone);
+    sn_nz = dnz(sn_nz);
+    te_pe = dnz(te_pe);
+    bd_pe = dnz(bd_pe);
+    velg = dnz(velg);
+    gust_tgt = dnz(gust_tgt);
 }
 
 static void render(int32_t *out, uint32_t n)
@@ -738,7 +744,7 @@ static void render(int32_t *out, uint32_t n)
 #define SET_MAGIC 0x31544C4Bu                   /* "KLT1" */
 #define BANK_MAGIC 0x42544C4Bu                  /* "KLTB" */
 enum { PG_PIPES, PG_BAND, PG_DRONES, PG_ENV, PG_GLEN, PG_DRUMS, PG_TOUCH, N_PAGES };
-static struct { uint32_t magic; uint8_t preset, oct, page, pad; patch_t p; } set;
+static struct { uint32_t magic; uint8_t preset, oct, page, next; patch_t p; } set;   /* next: the USER slot SAVE takes next (bits 0, 1), those it took (2..5) */
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
 static uint32_t save_slot(void);
 static uint32_t dirty, t_save, t_menu, menu_on, need_full;
@@ -1649,8 +1655,11 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
         break;
     case 0xF0:
         if (st == 0xF8u) { clk_cnt++; clk_seen = sample_ctr ? sample_ctr : 1u; if (clk_cnt % (24u / D.spb) == 0u) pending_steps++; }
-        else if (st == 0xFAu) { run = 1; step = GROOVES[D.drums].len - 1u; bar = ~0u; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock after Start */ }
-        else if (st == 0xFBu) run = 1;
+        else if (st == 0xFAu) {
+            clk_seen = sample_ctr ? sample_ctr : 1u;   /* the clock leads from here: no step of our own before its first tick */
+            run = 1; step = GROOVES[D.drums].len - 1u; bar = ~0u; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock after Start */
+        }
+        else if (st == 0xFBu) { clk_seen = sample_ctr ? sample_ctr : 1u; run = 1; }
         else if (st == 0xFCu) { run = 0; roll_n = 0; }
         break;
     default: break;
@@ -1678,14 +1687,16 @@ static void patch_fix(patch_t *p)
 /* SAVE from a factory sound: the first USER slot still as it came (its factory copy), then each in turn */
 static uint32_t save_slot(void)
 {
-    static uint32_t next;
     uint32_t i, k;
     for (i = 0; i < N_USER; i++) {
+        if (set.next >> (2u + i) & 1u) continue;   /* saved into: taken, even with a factory sound as it is */
         const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
         for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
-        if (k == sizeof(patch_t)) return i;
+        if (k == sizeof(patch_t)) { set.next |= (uint8_t)(4u << i); return i; }
     }
-    return next++ % N_USER;
+    i = set.next & 3u;                          /* kept with the settings: a restart goes on from here */
+    set.next = (uint8_t)((set.next & ~3u) | ((i + 1u) & 3u) | 4u << i);
+    return i;
 }
 
 static int init(const hb_host_t *h)

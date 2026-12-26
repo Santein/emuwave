@@ -52,7 +52,7 @@ The picture was made with ChatGPT's image generator (`art/night_source.png`); `a
 360 x 240 in 16 colours, sets the titles in Optima Bold as 16-level masks and makes the fog's noise tile, all into
 `carpenterian_art.h` (about 50 KB of the module's flash).
 
-On the chip it takes 48% of the 240 MHz at worst (eight-note chords with the beat running, on all twelve sounds),
+On the chip it takes 46% of the 240 MHz at worst (eight-note chords with the beat running, on all twelve sounds),
 measured in fm1-emu's realistic mode (`FM1_STRICT=1`).
 
 ## Install it on an FM-1

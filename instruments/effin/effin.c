@@ -131,7 +131,7 @@ FI float k_of_s(float sec)                      /* a one-pole's coefficient for 
     if (sec < 0.00001f) return 1.0f;
     return em1(1.0f / (sec * SR));
 }
-FI float k_of_hz(float hz, float rate) { return 1.0f - fexp2(-9.0647203f * hz / rate); }   /* 2 pi / ln 2 */
+FI float k_of_hz(float hz, float rate) { return em1(6.2831853f * hz / rate); }
 static float fsqrt(float x)
 {
     fu_t u;
@@ -827,6 +827,7 @@ static volatile uint32_t prof_now, prof_max;
 /* denormals: a filter or an effect left ringing down to nothing sinks into numbers the FPU takes many cycles
  * over; once a block, what is that small becomes 0 (and DNZ keeps each feedback buffer just above them) */
 FI float dnz(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
+static void bq_flush(bq_t *f) { f->z1 = dnz(f->z1); f->z2 = dnz(f->z2); }
 static void flush_states(void)
 {
     uint32_t i;
@@ -848,6 +849,11 @@ static void flush_states(void)
     ec_lp = dnz(ec_lp);
     for (i = 0; i < sizeof ph_z / sizeof(float); i++) ((float *)ph_z)[i] = dnz(((float *)ph_z)[i]);
     for (i = 0; i < sizeof rv_lp / sizeof(float); i++) ((float *)rv_lp)[i] = dnz(((float *)rv_lp)[i]);
+    vis_hit = dnz(vis_hit);
+    gate_g = dnz(gate_g);
+    tight = dnz(tight);
+    bq_flush(&f_pick); bq_flush(&f_bass); bq_flush(&f_mid); bq_flush(&f_treb); bq_flush(&f_pres);
+    for (i = 0; i < 5u; i++) bq_flush(&f_cab[i]);
 }
 
 static void render(int32_t *out, uint32_t n)
@@ -891,7 +897,7 @@ static void render(int32_t *out, uint32_t n)
 /* ------------------------------------------------------------------------------------------------ the settings */
 #define SET_MAGIC 0x31464645u                   /* "EFF1" */
 #define BANK_MAGIC 0x42464645u                  /* "EFFB" */
-static struct { uint32_t magic; uint8_t preset, oct, page, pad; patch_t p; } set;
+static struct { uint32_t magic; uint8_t preset, oct, page, next; patch_t p; } set;   /* next: the USER slot SAVE takes next (bits 0, 1), those it took (2..5) */
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
 static uint32_t save_slot(void);
 static uint32_t dirty, t_save, t_name, t_quiet;
@@ -1815,14 +1821,16 @@ static void patch_fix(patch_t *p)
 /* SAVE from a factory sound: the first USER slot still as it came (its factory copy), then each in turn */
 static uint32_t save_slot(void)
 {
-    static uint32_t next;
     uint32_t i, k;
     for (i = 0; i < N_USER; i++) {
+        if (set.next >> (2u + i) & 1u) continue;   /* saved into: taken, even with a factory sound as it is */
         const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
         for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
-        if (k == sizeof(patch_t)) return i;
+        if (k == sizeof(patch_t)) { set.next |= (uint8_t)(4u << i); return i; }
     }
-    return next++ % N_USER;
+    i = set.next & 3u;                          /* kept with the settings: a restart goes on from here */
+    set.next = (uint8_t)((set.next & ~3u) | ((i + 1u) & 3u) | 4u << i);
+    return i;
 }
 
 static int init(const hb_host_t *h)

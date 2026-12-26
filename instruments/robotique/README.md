@@ -38,7 +38,8 @@ MIDI: CC 1 vowel, CC 74 cutoff, CC 71 reso, CC 64 hold, CC 7 volume, PC the soun
 
 `demo.wav` is the emulator playing the first twelve (a chord, a riff, then the beat) at the FM-1's own 240 MHz.
 
-On the emulated FM-1 it uses about 20-28% of the chip.
+On the chip it takes 39% of the 240 MHz at worst (eight-note chords with the beat running, on all thirteen sounds),
+measured in fm1-emu's realistic mode (`FM1_STRICT=1`).
 
 ## Install it on an FM-1
 

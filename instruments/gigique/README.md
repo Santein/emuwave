@@ -36,6 +36,9 @@ themselves).
 MIDI: CC 1 vibrato, CC 74 cutoff, CC 71 reso, CC 64 hold, CC 7 volume, PC the sound; MIDI clock and start/stop run
 the drums.
 
+On the chip it takes 40% of the 240 MHz at worst (eight-note chords with the beat running, on all thirteen sounds),
+measured in fm1-emu's realistic mode (`FM1_STRICT=1`).
+
 ## Install it on an FM-1
 
 LA DISCO GIGIQUE is an [fm1-dock](https://github.com/joakimeriksson/fm1-dock) module: fm1-dock 1.1 or later has to be on the

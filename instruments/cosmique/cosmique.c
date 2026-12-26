@@ -183,7 +183,7 @@ static void push(uint32_t k, uint32_t a, uint32_t b)
     evw = w + 1u;
 }
 
-static uint8_t held[16], n_held, chord_of[128];
+static uint8_t held[128], n_held, chord_of[128];
 static uint32_t phys[4], n_phys, hold, latch, ped;          /* hold: REC's latch or the sustain pedal */
 static volatile uint32_t run, step, bar;
 static float step_ph;
@@ -438,7 +438,7 @@ static void held_add(uint32_t note)
 {
     uint32_t i, j;
     for (i = 0; i < n_held; i++) if (held[i] == note) return;
-    if (n_held >= 16u) return;
+    if (n_held >= 128u) return;
     for (i = 0; i < n_held && held[i] < note; i++) {}
     for (j = n_held; j > i; j--) held[j] = held[j - 1u];
     held[i] = (uint8_t)note;
@@ -754,7 +754,7 @@ static void block(int32_t *out, uint32_t n)
     if (fenv_up) { fenv += (1.0f - fenv) * clampf(D.ka * (float)BLK, 0.002f, 0.6f); if (fenv > 0.97f) fenv_up = 0; }
     else fenv *= kfd;
     cut_note = 24.0f + (float)P.cutoff * 1.0f + fenv * D.fenv_amt;
-    g = 1.0f - fexp2(-1.442695f * 2.0f * PI * note_hz(clampf(cut_note, 10.0f, 130.0f)) / (2.0f * SR));
+    g = em1(2.0f * PI * note_hz(clampf(cut_note, 10.0f, 130.0f)) / (2.0f * SR));
     if (g > 0.9f) g = 0.9f;
     fk = D.res;
     /* the phaser's sweep: a coefficient a side, a block at a time */
@@ -982,6 +982,15 @@ static void flush_states(void)
     for (i = 0; i < sizeof rv_lp / sizeof(float); i++) ((float *)rv_lp)[i] = dnz(((float *)rv_lp)[i]);
     for (i = 0; i < sizeof dc_x / sizeof(float); i++) ((float *)dc_x)[i] = dnz(((float *)dc_x)[i]);
     for (i = 0; i < sizeof dc_y / sizeof(float); i++) ((float *)dc_y)[i] = dnz(((float *)dc_y)[i]);
+    bv.fe = dnz(bv.fe);
+    bv.env = dnz(bv.env);
+    k_pe = dnz(k_pe);
+    k_click = dnz(k_click);
+    s_tone = dnz(s_tone);
+    s_nz = dnz(s_nz);
+    vis_beat = dnz(vis_beat);
+    vis_star = dnz(vis_star);
+    vis_lift = dnz(vis_lift);
 }
 
 static void render(int32_t *out, uint32_t n)
@@ -1010,7 +1019,7 @@ static void render(int32_t *out, uint32_t n)
 /* ------------------------------------------------------------------------------------------------ the settings */
 #define SET_MAGIC 0x31515343u                   /* "CSQ1" */
 #define BANK_MAGIC 0x42515343u                  /* "CSQB" */
-static struct { uint32_t magic; uint8_t preset, oct, page, pad; patch_t p; } set;
+static struct { uint32_t magic; uint8_t preset, oct, page, next; patch_t p; } set;   /* next: the USER slot SAVE takes next (bits 0, 1), those it took (2..5) */
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
 static uint32_t save_slot(void);
 static uint32_t dirty, t_save;
@@ -1713,8 +1722,11 @@ static void midi(uint32_t st_, uint32_t d1, uint32_t d2)
         break;
     case 0xF0:
         if (st_ == 0xF8u) { clk_cnt++; clk_seen = sample_ctr ? sample_ctr : 1u; if (clk_cnt % 6u == 0u) pending_steps++; }
-        else if (st_ == 0xFAu) { run = 1; step = BAR - 1u; bar = ~0u; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock after Start */ }
-        else if (st_ == 0xFBu) run = 1;
+        else if (st_ == 0xFAu) {
+            clk_seen = sample_ctr ? sample_ctr : 1u;   /* the clock leads from here: no step of our own before its first tick */
+            run = 1; step = BAR - 1u; bar = ~0u; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock after Start */
+        }
+        else if (st_ == 0xFBu) { clk_seen = sample_ctr ? sample_ctr : 1u; run = 1; }
         else if (st_ == 0xFCu) run = 0;
         break;
     default: break;
@@ -1742,14 +1754,16 @@ static void patch_fix(patch_t *p)
 /* SAVE from a factory sound: the first USER slot still as it came (its factory copy), then each in turn */
 static uint32_t save_slot(void)
 {
-    static uint32_t next;
     uint32_t i, k;
     for (i = 0; i < N_USER; i++) {
+        if (set.next >> (2u + i) & 1u) continue;   /* saved into: taken, even with a factory sound as it is */
         const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
         for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
-        if (k == sizeof(patch_t)) return i;
+        if (k == sizeof(patch_t)) { set.next |= (uint8_t)(4u << i); return i; }
     }
-    return next++ % N_USER;
+    i = set.next & 3u;                          /* kept with the settings: a restart goes on from here */
+    set.next = (uint8_t)((set.next & ~3u) | ((i + 1u) & 3u) | 4u << i);
+    return i;
 }
 
 static int init(const hb_host_t *h)

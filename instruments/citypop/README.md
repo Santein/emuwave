@@ -36,6 +36,9 @@ CITY LIGHTS, SEA BREEZE, TOKYO 1985, CRYSTAL, LATE SHOW; then USER 1-4 (SAVE sto
 MIDI: CC 1 vibrato, CC 74 cutoff, CC 71 reso, CC 64 hold, CC 7 volume, PC the sound; MIDI clock and start/stop run
 the beat.
 
+On the chip it takes 36% of the 240 MHz at worst (eight-note chords with the beat running, on all twelve sounds),
+measured in fm1-emu's realistic mode (`FM1_STRICT=1`).
+
 The picture was made with ChatGPT's image generator (`art/citypop_source.png`); `art/make_art.py` brings it down
 to 360 x 240 in 16 colours as `citypop_art.h` (43 KB of the module's flash).
 

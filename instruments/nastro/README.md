@@ -23,6 +23,9 @@ tape wear.
 
 On the chip: 37% of the audio block at worst, in fm1-emu's strict mode (eight notes held over a loop being recorded).
 
+**Version 4**: SAVE goes on to the next USER slot after a restart too, instead of starting again from USER 1; two sounds
+whose names were cut on the screen have shorter ones, CASSETTE ORG and LOFT STRINGS.
+
 **Version 3**: the notes last as long as they should (every decay, attack and release over 30 ms used to come out as
 30 ms, so the pianos and the bell were a short pluck); the dropouts really happen, and add up pass after pass; no click
 where the loop closes or as recording goes on and off; LFO twice always erases; FREEZE in the first take closes the
