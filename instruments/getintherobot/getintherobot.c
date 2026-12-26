@@ -180,7 +180,8 @@ static void push(uint32_t k, uint32_t a, uint32_t b)
     evw = w + 1u;
 }
 
-static uint8_t mono_st[16], n_mono, latched[16], n_latched;
+static uint8_t mono_st[128], n_mono;
+static uint32_t latched[4];                    /* a bit a note: what the hold keeps, however many */
 static uint32_t phys[4], hold, latch, ped;          /* hold: REC's latch or the sustain pedal */
 static volatile uint32_t run, step = 15u;
 static float step_ph, bend_wheel, wheel, chvol = 1.0f;
@@ -298,7 +299,7 @@ static voice_t *trig(uint32_t note, uint32_t vel)
         voice_t *v = &vo[0];
         uint32_t legato = v->stage == 1u;
         for (i = 0; i < n_mono; i++) if (mono_st[i] == note) break;
-        if (i == n_mono && n_mono < 16u) mono_st[n_mono++] = (uint8_t)note;
+        if (i == n_mono && n_mono < 128u) mono_st[n_mono++] = (uint8_t)note;
         v_start(v, note, vel, legato);
         return v;
     }
@@ -336,7 +337,7 @@ static void all_off(void)
     uint32_t i;
     for (i = 0; i < NV; i++) if (vo[i].stage) vo[i].stage = 2;
     n_mono = 0;
-    n_latched = 0;
+    latched[0] = latched[1] = latched[2] = latched[3] = 0;
 }
 FI uint32_t phys_has(uint32_t n) { return phys[n >> 5] >> (n & 31u) & 1u; }
 
@@ -624,6 +625,13 @@ static float drums(void)
     return s * D.level * (1.0f - wind);
 }
 
+static void latch_go(uint32_t but_phys)         /* what the hold kept goes, but for the keys still down */
+{
+    uint32_t i;
+    for (i = 0; i < 128u; i++)
+        if ((latched[i >> 5] >> (i & 31u) & 1u) && !(but_phys && phys_has(i))) untrig(i);
+    latched[0] = latched[1] = latched[2] = latched[3] = 0;
+}
 static void events(void)
 {
     while (evr != evw) {
@@ -632,12 +640,11 @@ static void events(void)
         switch (k) {
         case EV_ON:
             if (hold && !ped && !(phys[0] | phys[1] | phys[2] | phys[3])) {
-                for (i = 0; i < n_latched; i++) untrig(latched[i]);
-                n_latched = 0;
+                latch_go(0);
             }
             phys[a >> 5] |= 1u << (a & 31u);
             trig(a, b);
-            if (hold && n_latched < 16u) latched[n_latched++] = (uint8_t)a;
+            if (hold) latched[a >> 5] |= 1u << (a & 31u);
             break;
         case EV_OFF:
             phys[a >> 5] &= ~(1u << (a & 31u));
@@ -646,10 +653,8 @@ static void events(void)
         case EV_HOLD:                           /* a: on or off; 2: from the pedal (CC 64), else REC */
             if (a & 2u) ped = a & 1u; else latch = a & 1u;
             hold = latch | ped;
-            if (!hold) {
-                for (i = 0; i < n_latched; i++) if (!phys_has(latched[i])) untrig(latched[i]);
-                n_latched = 0;
-            }
+            if (hold) for (i = 0; i < 4u; i++) latched[i] |= phys[i];   /* the keys down already are held too */
+            else latch_go(1);
             break;
         case EV_PRESS:
             for (i = 0; i < NV; i++) if (vo[i].stage == 1u && vo[i].key == a) vo[i].aft = (float)b * (1.0f / 127.0f);
@@ -866,6 +871,8 @@ static void flush_states(void)
     dc_xr = dnz(dc_xr);
     dc_yr = dnz(dc_yr);
     for (i = 0; i < sizeof cl / sizeof(float); i++) ((float *)cl)[i] = dnz(((float *)cl)[i]);
+    es_sm = dnz(es_sm);
+    vis_beat = dnz(vis_beat);
 }
 
 static void render(int32_t *out, uint32_t n)
@@ -921,7 +928,7 @@ static void render(int32_t *out, uint32_t n)
 /* ------------------------------------------------------------------------------------------------ the settings */
 #define SET_MAGIC 0x31525447u                   /* "GTR1" */
 #define BANK_MAGIC 0x42525447u                  /* "GTRB" */
-static struct { uint32_t magic; uint8_t preset, oct, page, sfx_keys; patch_t p; } set;
+static struct { uint32_t magic; uint8_t preset, oct, page, sfx_keys : 1, next : 7; patch_t p; } set;   /* next: the USER slot SAVE takes next (bits 0, 1), those it took (2..5) */
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
 static uint32_t save_slot(void);
 static uint32_t dirty, t_save;
@@ -1695,8 +1702,11 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
         break;
     case 0xF0:
         if (st == 0xF8u) { clk_cnt++; clk_seen = sample_ctr ? sample_ctr : 1u; if (clk_cnt % 6u == 0u) pending_steps++; }
-        else if (st == 0xFAu) { run = 1; step = 15u; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock after Start */ }
-        else if (st == 0xFBu) run = 1;
+        else if (st == 0xFAu) {
+            clk_seen = sample_ctr ? sample_ctr : 1u;   /* the clock leads from here: no step of our own before its first tick */
+            run = 1; step = 15u; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock after Start */
+        }
+        else if (st == 0xFBu) { clk_seen = sample_ctr ? sample_ctr : 1u; run = 1; }
         else if (st == 0xFCu) run = 0;
         break;
     default: break;
@@ -1723,14 +1733,16 @@ static void patch_fix(patch_t *p)
 /* SAVE from a factory sound: the first USER slot still as it came (its factory copy), then each in turn */
 static uint32_t save_slot(void)
 {
-    static uint32_t next;
     uint32_t i, k;
     for (i = 0; i < N_USER; i++) {
+        if (set.next >> (2u + i) & 1u) continue;   /* saved into: taken, even with a factory sound as it is */
         const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
         for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
-        if (k == sizeof(patch_t)) return i;
+        if (k == sizeof(patch_t)) { set.next |= (uint8_t)(4u << i); return i; }
     }
-    return next++ % N_USER;
+    i = set.next & 3u;                          /* kept with the settings: a restart goes on from here */
+    set.next = (uint8_t)((set.next & ~3u) | ((i + 1u) & 3u) | 4u << i);
+    return i;
 }
 
 static int init(const hb_host_t *h)

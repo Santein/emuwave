@@ -247,7 +247,7 @@ static void push(uint32_t k, uint32_t a, uint32_t b)
     evw = w + 1u;
 }
 
-static uint8_t held[32], n_held;
+static uint8_t held[128], n_held;
 static uint32_t phys[4], n_phys, hold, latch, ped;
 static volatile uint32_t run, fast, step = 63u, bar;
 static float step_ph, step_len = 1.0f;
@@ -309,7 +309,7 @@ static void derive(void)
     for (i = 0; i < 4u; i++) { cb_len[i] = (uint32_t)((float)CB_BASE[i] * sz * 0.62f); if (cb_len[i] > CB_N - 1u) cb_len[i] = CB_N - 1u; }
     D.fb = 0.72f + (float)p->size * 0.0024f;
     D.drive = (float)p->drive * 0.01f;
-    D.tone = 1.0f - fexp2(-1.442695f * 2.0f * PI * (300.0f * fexp2((float)p->tone * 0.06f)) * ISR);
+    D.tone = em1(2.0f * PI * (300.0f * fexp2((float)p->tone * 0.06f)) * ISR);
     if (D.tone > 1.0f) D.tone = 1.0f;
     D.rhythm = p->rhythm < N_RH ? p->rhythm : 0u;
     D.spb = D.rhythm == RH_WALTZ || D.rhythm == RH_SWING || D.rhythm == RH_SLOW ? 3u : 4u;
@@ -361,7 +361,7 @@ static void held_add(uint32_t note)
 {
     uint32_t i;
     for (i = 0; i < n_held; i++) if (held[i] == note) return;
-    if (n_held < 32u) held[n_held++] = (uint8_t)note;
+    if (n_held < 128u) held[n_held++] = (uint8_t)note;
 }
 static void held_del(uint32_t note)
 {
@@ -688,6 +688,8 @@ static void flush_states(void)
     rv_l = dnz(rv_l); rv_r = dnz(rv_r);
     for (j = 0; j < 4u; j++) cb_lp[j] = dnz(cb_lp[j]);
     for (j = 0; j < NV; j++) { vo[j].perc = dnz(vo[j].perc); vo[j].nz = dnz(vo[j].nz); }
+    k_pe = dnz(k_pe);
+    vis_beat = dnz(vis_beat);
 }
 static void render(int32_t *out, uint32_t n)
 {
@@ -703,7 +705,7 @@ static void render(int32_t *out, uint32_t n)
 /* ------------------------------------------------------------------------------------------------ the settings */
 #define SET_MAGIC 0x314E524Fu                   /* "ORN1" */
 #define BANK_MAGIC 0x424E524Fu                  /* "ORNB" */
-static struct { uint32_t magic; uint8_t preset, oct, page, pad; patch_t p; } set;
+static struct { uint32_t magic; uint8_t preset, oct, page, next; patch_t p; } set;   /* next: the USER slot SAVE takes next (bits 0, 1), those it took (2..5) */
 static struct { uint32_t magic; patch_t p[N_USER]; } bank;
 static uint32_t save_slot(void);
 static uint32_t dirty, t_save, t_name, t_touch, t_trans;
@@ -1249,8 +1251,11 @@ static void midi(uint32_t st, uint32_t d1, uint32_t d2)
             clk_seen = sample_ctr ? sample_ctr : 1u;
             if (clk_cnt % (24u / (D.spb ? D.spb : 4u)) == 0u) pending_steps++;
         }
-        else if (st == 0xFAu) { run = P.rhythm ? 1u : 0u; step = ~0u; bar = 0; clk_cnt = 23u; pending_steps = 0; }   /* step 0 on the first clock */
-        else if (st == 0xFBu) run = P.rhythm ? 1u : 0u;
+        else if (st == 0xFAu) {
+            clk_seen = sample_ctr ? sample_ctr : 1u;   /* the clock leads from here: no step of our own before its first tick */
+            run = P.rhythm ? 1u : 0u; step = ~0u; bar = 0; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock */
+        }
+        else if (st == 0xFBu) { clk_seen = sample_ctr ? sample_ctr : 1u; run = P.rhythm ? 1u : 0u; }
         else if (st == 0xFCu) run = 0;
         break;
     default: break;
@@ -1276,14 +1281,16 @@ static void patch_fix(patch_t *p)
 /* SAVE from a factory sound: the first USER slot still as it came, then each in turn */
 static uint32_t save_slot(void)
 {
-    static uint32_t next;
     uint32_t i, k;
     for (i = 0; i < N_USER; i++) {
+        if (set.next >> (2u + i) & 1u) continue;   /* saved into: taken, even with a factory sound as it is */
         const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
         for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
-        if (k == sizeof(patch_t)) return i;
+        if (k == sizeof(patch_t)) { set.next |= (uint8_t)(4u << i); return i; }
     }
-    return next++ % N_USER;
+    i = set.next & 3u;                          /* kept with the settings: a restart goes on from here */
+    set.next = (uint8_t)((set.next & ~3u) | ((i + 1u) & 3u) | 4u << i);
+    return i;
 }
 
 static int init(const hb_host_t *h)

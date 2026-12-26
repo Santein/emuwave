@@ -113,7 +113,7 @@ The strings (mandolin, piano, guitar, second mandolin, double bass) are plucked 
 string (Karplus-Strong). The voice, the accordion, the clarinet, the violin, the brass and all the percussion are
 synthesized. Nothing is sampled.
 
-On the chip it stays under 50% of the 240 MHz in every scene (48% at most, eight notes with the band), measured in fm1-emu
+On the chip it stays under 50% of the 240 MHz in every scene (44% at most, eight notes with the band), measured in fm1-emu
 with its strict timing.
 
 ## Install it on an FM-1

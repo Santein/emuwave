@@ -940,7 +940,7 @@ static void render(int32_t *out, uint32_t n)
 /* ------------------------------------------------------------------------------------------------ the settings */
 #define SET_MAGIC 0x31464C57u                   /* "WLF1" */
 #define BANK_MAGIC 0x31424C57u                  /* "WLB1" */
-static struct { uint32_t magic; uint8_t preset, oct, pad[2]; patch_t p; } set;
+static struct { uint32_t magic; uint8_t preset, oct, next, pad; patch_t p; } set;   /* next: the USER slot SAVE takes next */
 static struct { uint32_t magic; uint8_t has[N_USER]; patch_t p[N_USER]; garden_t g[N_USER]; } bank;
 static uint32_t dirty, t_save;
 static void touched(void) { dirty = 1; t_save = H->ms(); patch_rev++; }
@@ -992,7 +992,6 @@ static void patch_fix(patch_t *p)
 /* SAVE from a factory scene: the first USER slot still as it came (its factory copy), then each in turn */
 static uint32_t save_slot(void)
 {
-    static uint32_t next;
     uint32_t i, k;
     for (i = 0; i < N_USER; i++) {
         const uint8_t *a = (const uint8_t *)&bank.p[i], *b = (const uint8_t *)&PRESETS[i];
@@ -1000,7 +999,9 @@ static uint32_t save_slot(void)
         for (k = 0; k < sizeof(patch_t) && a[k] == b[k]; k++) {}
         if (k == sizeof(patch_t)) return i;
     }
-    return next++ % N_USER;
+    i = set.next % N_USER;                      /* kept with the settings: a restart goes on from here */
+    set.next = (uint8_t)((i + 1u) % N_USER);
+    return i;
 }
 
 /* ------------------------------------------------------------------------------------------------ colours */
@@ -1550,8 +1551,11 @@ static void midi(uint32_t st_, uint32_t d1, uint32_t d2)
         break;
     case 0xF0:                                  /* the clock, in the audio interrupt (HB_F_MIDI_RT) */
         if (st_ == 0xF8u) { clk_cnt++; clk_seen = sample_ctr ? sample_ctr : 1u; if (clk_cnt % 6u == 0u) pending_steps++; }
-        else if (st_ == 0xFAu) { run = 1; tick = ~0u; clk_cnt = 23u; pending_steps = 0; }   /* step 0 on the first clock after Start */
-        else if (st_ == 0xFBu) run = 1;
+        else if (st_ == 0xFAu) {
+            clk_seen = sample_ctr ? sample_ctr : 1u;   /* the clock leads from here: no step of our own before its first tick */
+            run = 1; tick = ~0u; clk_cnt = 23u; pending_steps = 0;   /* step 0 on the first clock after Start */
+        }
+        else if (st_ == 0xFBu) { clk_seen = sample_ctr ? sample_ctr : 1u; run = 1; }
         else if (st_ == 0xFCu) run = 0;
         break;
     default: break;

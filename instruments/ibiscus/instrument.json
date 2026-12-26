@@ -3,7 +3,7 @@
  "module": "IBISCUS",
  "by": "Emuwave",
  "kind": "keys",
- "version": "4",
+ "version": "5",
  "license": "GPL-3.0-only",
  "voices": "14 (poly), a bass synth, drums",
  "description": "Chords with one finger: hold a chord pad, press a key. A voicing dial, strums, arpeggios and patterns, a bass that follows, twenty beats, a looper, and a hibiscus that blooms.",

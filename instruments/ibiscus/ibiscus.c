@@ -52,7 +52,7 @@ static struct {
     uint8_t preset, keymode, key, style;        /* key: 0..11 major, 12..23 minor */
     uint8_t bass, bmode, bpm, beat;
     uint8_t quant, open, looplen, old;          /* old: the view, once */
-    uint8_t win, bwin, vch, vba, vbe, nopads, pad[2];      /* nopads: 0, so that older settings get the pads */
+    uint8_t win, bwin, vch, vba, vbe, nopads, next, pad;   /* next: the USER slot SAVE takes next; nopads: 0, so that older settings get the pads */
     patch_t p;
 } set;
 static struct { uint32_t magic; uint8_t has[N_USER]; patch_t p[N_USER]; } bank;
@@ -810,6 +810,7 @@ static void voice_run(voice_t *v, const dsnd_t *d, uint32_t n, float *bl, float 
     da = (a1 - a0) / (float)n;
     v->fe -= v->fe * d->kfd;
     v->ie -= v->ie * d->kix;
+    if (v->ie < 1e-15f) v->ie = 0.0f;          /* (before it is a denormal) */
     note = v->note + bend + (0.03f + 0.35f * wheel) * lfo(vib_ph) * (s->s ? 1.0f : 0.3f);
     /* the filter: the cutoff as a note, a zero-delay two-pole */
     w = d->cutn + d->env * v->fe * v->vel + (v->note - 60.0f) * 0.45f + (v->vel - 0.8f) * 14.0f;
@@ -988,13 +989,17 @@ static void block(int32_t *out, uint32_t n)
             }
             for (c = 0, t = acc; c < 2u; c++) {
                 float *q = RV_AB[c], yy = q[rv_ai[c]];
-                q[rv_ai[c]] = t + yy * 0.5f; if (++rv_ai[c] >= RV_A[c]) rv_ai[c] = 0;
+                float wv = t + yy * 0.5f;
+                FLUSH(wv);
+                q[rv_ai[c]] = wv; if (++rv_ai[c] >= RV_A[c]) rv_ai[c] = 0;
                 t = yy - t;
             }
             wl1 += t * D.rev * 1.5f;
             for (c = 2, t = acc; c < 4u; c++) {
                 float *q = RV_AB[c], yy = q[rv_ai[c]];
-                q[rv_ai[c]] = t + yy * 0.5f; if (++rv_ai[c] >= RV_A[c]) rv_ai[c] = 0;
+                float wv = t + yy * 0.5f;
+                FLUSH(wv);
+                q[rv_ai[c]] = wv; if (++rv_ai[c] >= RV_A[c]) rv_ai[c] = 0;
                 t = yy - t;
             }
             wr1 += t * D.rev * 1.5f;
@@ -1112,10 +1117,11 @@ static void load_preset(uint32_t i)
 }
 static uint32_t save_slot(void)                 /* SAVE from a factory sound: the first USER slot untouched, then in turn */
 {
-    static uint32_t next;
     uint32_t i;
     for (i = 0; i < N_USER; i++) if (!bank.has[i]) return i;
-    return next++ % N_USER;
+    i = set.next % N_USER;                      /* kept with the settings: a restart goes on from here */
+    set.next = (uint8_t)((i + 1u) % N_USER);
+    return i;
 }
 static void pads_clear(void);
 static int32_t kacc[4];
@@ -1324,8 +1330,11 @@ static void midi(uint32_t st_, uint32_t d1, uint32_t d2)
         break;
     case 0xF0:                                  /* in the audio interrupt (HB_F_MIDI_RT) */
         if (st_ == 0xF8u) { clk_pend++; clk_seen = sample_ctr ? sample_ctr : 1u; }
-        else if (st_ == 0xFAu) { bt = ~0u; clk_first = 1; clk_pend = 0; beat_on = 1; if (lst == L_STOP || lst == L_PLAY) { lst = L_PLAY; lpos = ~0u; } }
-        else if (st_ == 0xFBu) { beat_on = 1; if (lst == L_STOP) lst = L_PLAY; }
+        else if (st_ == 0xFAu) {
+            clk_seen = sample_ctr ? sample_ctr : 1u;   /* the clock leads from here: no step of our own before its first tick */
+            bt = ~0u; clk_first = 1; clk_pend = 0; beat_on = 1; if (lst == L_STOP || lst == L_PLAY) { lst = L_PLAY; lpos = ~0u; }
+        }
+        else if (st_ == 0xFBu) { clk_seen = sample_ctr ? sample_ctr : 1u; beat_on = 1; if (lst == L_STOP) lst = L_PLAY; }
         else if (st_ == 0xFCu) { beat_on = 0; if (lst == L_PLAY || lst == L_DUB) { lst = L_STOP; loop_off(); } }
         break;
     default: break;

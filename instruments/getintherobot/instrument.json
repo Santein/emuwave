@@ -3,7 +3,7 @@
  "module": "GET IN THE ROBOT",
  "by": "Emuwave",
  "kind": "analog",
- "version": "3",
+ "version": "4",
  "license": "GPL-3.0-only",
  "voices": "5 (poly), or 1 gliding; the beat and the SFX board",
  "description": "A giant-robot synthesizer about getting a scared kid into the cockpit. One dial, SYNC, takes it from a lonely cello to brassy marching saws to a BERSERK roar.",

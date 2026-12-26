@@ -193,6 +193,8 @@ small print. In fm1-emu's strict mode the worst block measured was 46.7 % of the
 
 ## Versions
 
+- **5** (26 December 2026): the beat waits for the first clock after a MIDI Start; SAVE goes on to the next USER
+  slot after a restart too
 - **4** (22 December 2026): the lowest seven keys are the chord pads, for the left hand; a new screen that shows the
   chord and its notes; a look-ahead limiter, softer voice stealing and drive. The first version released on its own
 

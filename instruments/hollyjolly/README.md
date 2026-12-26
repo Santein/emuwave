@@ -52,7 +52,7 @@ The picture was made with ChatGPT's image generator (`art/village_source.png`); 
 360 x 240 in 16 colours, marks its reds and its golds, and sets the titles (Snell Roundhand, Bodoni and Copperplate,
 from macOS) as 16-level masks, all into `hollyjolly_art.h` (about 51 KB of the module's flash).
 
-On the chip it stays under 50% of the 240 MHz in all twelve sounds (47% at most, eight notes with the drums), measured in fm1-emu
+On the chip it stays under 50% of the 240 MHz in all twelve sounds (46% at most, eight notes with the drums), measured in fm1-emu
 with its strict timing.
 
 ## Install it on an FM-1
