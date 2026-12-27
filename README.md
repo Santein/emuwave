@@ -1,6 +1,6 @@
 <h1 align="center">EMUWAVE</h1>
 
-<p align="center"><b>The M-VAVE FM-1 on your computer: 58 instruments running on the real firmware, played from an Akai MPK Mini.</b></p>
+<p align="center"><b>The M-VAVE FM-1 on your computer: 59 instruments running on the real firmware, played from an Akai MPK Mini.</b></p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0--only-blue" alt="Licence: GPL-3.0-only"></a>
@@ -33,7 +33,7 @@ the FM-1 is in the bag.
 
 ## Highlights
 
-- **58 instruments, one click each**: M-VAVE's stock FM synth, every synth in the [fm1-dock](https://github.com/joakimeriksson/fm1-dock) catalog, eighteen of [Emuwave's own](#emuwaves-own-instruments), from bagpipes to one-finger chords, and four by G33nn4ro.
+- **59 instruments, one click each**: M-VAVE's stock FM synth, every synth in the [fm1-dock](https://github.com/joakimeriksson/fm1-dock) catalog, nineteen of [Emuwave's own](#emuwaves-own-instruments), from bagpipes to one-finger chords, and four by G33nn4ro.
 - **The real thing**: the original firmware on an emulated FM-1, down to the screen, the keys and the eight effects.
 - **Made for the Akai MPK Mini**: knobs, pads, keys, joystick and sustain mapped out of the box, with MIDI learn for everything.
 - **Two ways to run it**: in Chrome or Edge (nothing to install), or as a native Mac app at the FM-1's own 240 MHz.
@@ -83,7 +83,7 @@ the FM-1 is in the bag.
 | **Stock** | FM-1 Stock V15, M-VAVE's DX7-style FM synth, as the FM-1 ships (it listens on MIDI channel 2; Emuwave moves your keys there) |
 | **Analog** | COSMIQUE, CARPENTERIAN, ROBOTIQUE, EFFIN GUITARS, LA DISCO GIGIQUE, KILT, GET IN THE ROBOT, SHINJI, HARDER BETTER FARTER STRONGER, NIGHT DRIVE, VOLT SQUAD, CS-1, Scintilla, OberVave, FM-106 (Juno-106), PROPHET, FMINI-1, ATEK303, BASSLINE, FLAT-20, JT-80X0, ARP 2600, EMINENT, MINIPOPS, ENSEMBLE, ORRERY, S1Vave, VARIA, KLINGKLANG, MINIMOOG, VOCODER |
 | **Digital** | CONTINUE?, FM-1 SID, GATOR, FM6, ARTIHIVE, VECTOR37 (with its wavetable pack), ESQ-1 |
-| **Keys** | IBISCUS, ORGANS IMPLANT, HERO'S JOURNEY, A DAMN FINE CUP OF SYNTHS, PAZZIATE PAZZIÀ PAZZIATATÀ, HOLLY JOLLY XMAS, TOKYO TWILIGHT, PENDULUM, DOMENICA SPORTIVA, FiMba-1, B3 ORGAN, KEYS |
+| **Keys** | BOLLICINE, IBISCUS, ORGANS IMPLANT, HERO'S JOURNEY, A DAMN FINE CUP OF SYNTHS, PAZZIATE PAZZIÀ PAZZIATATÀ, HOLLY JOLLY XMAS, TOKYO TWILIGHT, PENDULUM, DOMENICA SPORTIVA, FiMba-1, B3 ORGAN, KEYS |
 | **Ambient** | WALK OF LIFE, NASTRO, AMB-1, FoMni, MONK-1, DUB-1, Niagara Drift |
 | **Utility** | SINE |
 
@@ -283,6 +283,9 @@ on the page of an illuminated manuscript (see `instruments/herosjourney/README.m
 drums), played live with chords or arpeggios, looped and recorded over two bars, in eight worlds that each bring their
 own sounds, tempo, echo and a song; every note is a block the heroes run over, and a game of bugs is there when you
 want it (see `instruments/continue/README.md`).
+**BOLLICINE** is a table of glasses: tap for the clink of a spoon, hold and the rim sings, bend the pitch down and water
+pours in; wine glasses, a whisky tumbler whose ice cube slides back with a clack, champagne flutes, Franklin's armonica,
+bottles and a chandelier, each with its own sound and picture (see `instruments/bollicine/README.md`).
 `tools/build_instrument.sh NAME` compiles one (it needs JieLi's
 toolchain, `vendor/fm1-dock/tools/get_toolchain.sh`, and Docker on a Mac); `tools/build_carts.py` puts every
 instrument with an `instrument.json` at the top of the library.
