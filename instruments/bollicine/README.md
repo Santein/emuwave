@@ -1,5 +1,9 @@
 # BOLLICINE
 
+**▶ [Try it now in Emuwave](https://santein.github.io/emuwave/?play=bollicine)**, in your browser, no FM-1 needed · **⬇ [Download for your FM-1](https://github.com/Santein/fm1-bollicine/releases/latest)**
+
+https://github.com/user-attachments/assets/b618a06c-e8e2-469e-aeef-17ff82108a27
+
 A table of glasses for the FM-1 (an fm1-dock module), made for Emuwave. Tap a key for the clink of a spoon. Hold it and
 the rim starts singing. Bend the pitch down and the glasses fill with water. And there is a heavy whisky tumbler with one
 ice cube: let the bend go and the cube slides back with a clack.
