@@ -8,9 +8,6 @@ A table of glasses for the FM-1 (an fm1-dock module), made for Emuwave. Tap a ke
 the rim starts singing. Bend the pitch down and the glasses fill with water. And there is a heavy whisky tumbler with one
 ice cube: let the bend go and the cube slides back with a clack.
 
-The idea came in two comments from someone who had seen IBISCUS' flower open and wanted a row of wine glasses, then the
-tumbler, and a whole beat played on the ice alone. [The story of the ice cube, with a clip](https://santein.github.io/fm1-bollicine/).
-
 ## The six glasses
 
 Each one has its own model of the sound and its own picture. The keys are where the notes are, the water stands where
@@ -86,6 +83,10 @@ With JieLi's toolchain (fm1-dock's `tools/get_toolchain.sh`; Docker on a Mac) an
 
 `bollicine.c` is the sound, `sounds.h` the glasses, the sounds and the beats, `screen.h` the pictures (all drawn in code),
 `panel.h` the controls.
+
+## Credits
+
+The singing wine glasses and the tumbler with its ice cube were an idea from the comments.
 
 ## Licence
 
