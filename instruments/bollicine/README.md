@@ -86,7 +86,8 @@ With JieLi's toolchain (fm1-dock's `tools/get_toolchain.sh`; Docker on a Mac) an
 
 ## Credits
 
-The singing wine glasses and the tumbler with its ice cube were an idea from the comments.
+The singing wine glasses and the tumbler with its ice cube were an idea by
+[u/MixAnalytic](https://www.reddit.com/user/MixAnalytic/).
 
 ## Licence
 
