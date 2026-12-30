@@ -9,7 +9,7 @@ the rim starts singing. Bend the pitch down and the glasses fill with water. And
 ice cube: let the bend go and the cube slides back with a clack.
 
 The idea came in two comments from someone who had seen IBISCUS' flower open and wanted a row of wine glasses, then the
-tumbler, and a whole beat played on the ice alone.
+tumbler, and a whole beat played on the ice alone. [The story of the ice cube, with a clip](https://santein.github.io/fm1-bollicine/).
 
 ## The six glasses
 
